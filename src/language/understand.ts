@@ -127,6 +127,22 @@ export function findReason(text: string): Reason | null {
 		"వాలా",
 		"ఎందుకంటే",
 		"tender",
+		// Filler that is not a reason.
+		"the",
+		"one",
+		"is",
+		"a",
+		"an",
+		"of",
+		"us",
+		"for",
+		"not",
+		"please",
+		"ko",
+		"isko",
+		"bhi",
+		"को",
+		"भी",
 	]);
 	return rest.length >= 4 ? { code: "other", comment: rest } : null;
 }

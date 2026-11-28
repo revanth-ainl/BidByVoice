@@ -78,6 +78,30 @@ test("Telugu: the briefing and keep work in Telugu", async ({ talk, page }) => {
 	await expect(talk.conversation()).toContainText("ఉంచాను");
 });
 
+test("Kannada: the briefing and keep work in Kannada", async ({
+	talk,
+	page,
+}) => {
+	await talk.open();
+	await page.getByLabel("Language you speak").selectOption("kn");
+	await talk.say("ಇವತ್ತಿನ ಬಿಡ್ ಮಾಹಿತಿ ಹೇಳಿ");
+	// The answer is in Kannada script.
+	await expect(talk.lastAnswer()).toContainText(/[\u0C80-\u0CFF]{3}/);
+	await talk.say("ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ");
+	await talk.willHear("ಹೌದು");
+	await talk.say("ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ");
+	await expect(talk.conversation()).toContainText("ಇಟ್ಟುಕೊಂಡೆ");
+	const spoken = await talk.spoken();
+	expect(spoken.some((t) => /[\u0C80-\u0CFF]/.test(t))).toBe(true);
+	// Saved after the spoken yes, and logged with what was heard, in Kannada.
+	await page.getByRole("link", { name: "Activity log" }).first().click();
+	await expect(page.getByText(/Kept in Our tenders/)).toBeVisible();
+	await expect(page.getByText("ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ")).toBeVisible();
+	await expect(
+		page.getByRole("main").getByText("ಕನ್ನಡ", { exact: true }),
+	).toBeVisible();
+});
+
 test.describe("a browser without speech recognition", () => {
 	test.use({ noMic: true });
 

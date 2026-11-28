@@ -1,0 +1,71 @@
+// The Tenders and Activity screens, the details panel, saved state and Reset demo (26, 44, F10, C4).
+import { expect, test } from "./fixtures";
+
+test("Tenders: tabs, details panel with eligibility, filters spoken on Talk show as chips", async ({
+	page,
+	talk,
+}) => {
+	await page.goto("/tenders");
+	await expect(page.getByRole("tab", { name: /Matched 8/ })).toBeVisible();
+	await page.getByText("CCTV upgrade for zonal offices").click();
+	const panel = page.getByRole("dialog");
+	await expect(panel).toContainText("Eligibility");
+	await expect(panel).toContainText("Why this match %");
+	await page.keyboard.press("Escape");
+	await expect(panel).toHaveCount(0);
+
+	await talk.open();
+	await talk.tap("Naye tender batao");
+	await page
+		.getByRole("button", { name: "No microphone? Type instead" })
+		.click();
+	await page.getByLabel("Type instead").fill("sirf 50 lakh se upar wale");
+	await page.getByRole("button", { name: "Send" }).click();
+	await page.goto("/tenders");
+	await expect(page.getByText("Value from ₹50 L")).toBeVisible();
+	await page.getByRole("button", { name: "Clear filters" }).click();
+	await expect(page.getByText("Value from ₹50 L")).toHaveCount(0);
+});
+
+test("changes survive a reload and Reset demo starts again (task 44)", async ({
+	page,
+	talk,
+}) => {
+	await talk.open();
+	await talk.tap("Naye tender batao");
+	await talk.tap("Isko rakh lo");
+	await talk.lastAnswer().getByRole("button", { name: "Haan" }).click();
+	await page.reload();
+	await page.goto("/tenders");
+	await expect(page.getByRole("tab", { name: /Our tenders 6/ })).toBeVisible();
+
+	await page.getByRole("button", { name: /Reset demo/ }).click();
+	await page
+		.getByRole("dialog", { name: "Reset demo" })
+		.getByRole("button", { name: "Reset" })
+		.click();
+	await expect(page.getByRole("tab", { name: /Our tenders 5/ })).toBeVisible();
+	await page.goto("/activity");
+	await expect(page.getByText("No changes yet")).toBeVisible();
+});
+
+test("the top bar says the bid platform is not connected (task 27)", async ({
+	page,
+	request,
+}) => {
+	await page.goto("/talk");
+	const chip = page.getByTitle(
+		"Bid platform not connected; using sample data.",
+	);
+	await expect(chip).toBeVisible();
+	await expect(chip).toContainText("Sample data");
+	const status = await (await request.get("/api/connection")).json();
+	expect(status).toMatchObject({ source: "sample", connected: false });
+});
+
+test("theme switch keeps the choice", async ({ page }) => {
+	await page.goto("/talk");
+	await page.getByRole("button", { name: "Switch to light theme" }).click();
+	await page.reload();
+	await expect(page.locator("html")).not.toHaveClass(/dark/);
+});

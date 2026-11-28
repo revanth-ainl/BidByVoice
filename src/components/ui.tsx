@@ -9,22 +9,23 @@ export function cx(...parts: Array<string | false | null | undefined>) {
 type Variant = "primary" | "voice" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg";
 
+// Classic, quiet buttons: a filled accent for the one main action, a grey fill for the rest.
 const VARIANT: Record<Variant, string> = {
-	primary: "bg-primary text-primary-fg hover:brightness-110 shadow-sm",
-	voice: "bg-voice-solid text-white hover:brightness-110 shadow-sm",
-	outline: "border border-border bg-card text-ink hover:bg-surface",
-	ghost: "text-ink hover:bg-surface",
+	primary: "bg-primary text-primary-fg hover:brightness-[1.08]",
+	voice: "bg-voice-solid text-white hover:brightness-[1.08]",
+	outline: "bg-fill text-ink hover:brightness-[0.97] dark:hover:brightness-125",
+	ghost: "text-voice hover:bg-fill",
 };
 
 const SIZE: Record<Size, string> = {
-	sm: "h-8 px-3 text-sm gap-1.5",
-	md: "h-10 px-4 text-sm gap-2",
-	lg: "h-12 px-6 text-base gap-2",
+	sm: "h-8 px-3.5 text-[13px] gap-1.5",
+	md: "h-9 px-4 text-sm gap-1.5",
+	lg: "h-11 px-6 text-[15px] gap-2",
 };
 
 export function buttonClass(variant: Variant = "outline", size: Size = "md") {
 	return cx(
-		"inline-flex items-center justify-center rounded-xl font-medium transition-[background-color,filter,transform] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap",
+		"inline-flex items-center justify-center rounded-full font-medium transition-[background-color,filter,transform] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap",
 		VARIANT[variant],
 		SIZE[size],
 	);
@@ -80,7 +81,7 @@ export function Badge({
 	return (
 		<span
 			className={cx(
-				"inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+				"inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap",
 				TONE[tone],
 				className,
 			)}
@@ -97,7 +98,7 @@ export function Card({
 	return (
 		<section
 			className={cx(
-				"rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(11,18,32,0.04)]",
+				"rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]",
 				className,
 			)}
 			{...props}

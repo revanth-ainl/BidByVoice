@@ -24,7 +24,9 @@ test("Round 2 core flow: briefing → details → eligibility → Go with a reas
 	await expect(
 		page.getByText("Campus networking and Wi-Fi for 12 district offices"),
 	).toBeVisible();
-	await expect(page.getByText("Go", { exact: true }).first()).toBeVisible();
+	await expect(
+		page.getByText("Go", { exact: true }).filter({ visible: true }).first(),
+	).toBeVisible();
 });
 
 test("not for us asks the reason, offers reasons, and can be undone", async ({
@@ -69,10 +71,10 @@ test("approvals, results and status questions (C6, C7, C8)", async ({
 
 test("asking it to submit is refused politely (F8)", async ({ page, talk }) => {
 	await talk.open();
-	await page
-		.getByRole("button", { name: "No microphone? Type instead" })
-		.click();
-	await page.getByLabel("Type instead").fill("submit kar do");
+	// Talking is the default: the typing field appears only after the keyboard button.
+	await expect(page.getByLabel("Type a sentence")).toHaveCount(0);
+	await page.getByRole("button", { name: "Type instead" }).click();
+	await page.getByLabel("Type a sentence").fill("submit kar do");
 	await page.getByRole("button", { name: "Send" }).click();
 	await expect(talk.lastAnswer()).toContainText(
 		"portal पर bid submit नहीं करता",

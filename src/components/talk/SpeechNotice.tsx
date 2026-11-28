@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LANGUAGE_LABEL, type Language } from "@/domain/types";
 import type { SpeechErrorKind, Support } from "@/speech/engine";
 import { clearError, getEngine } from "@/speech/voice";
-import { IconQuestion, IconX } from "../icons";
+import { IconQuestion, IconSpeaker, IconX } from "../icons";
 
 const MESSAGES: Record<SpeechErrorKind, { title: string; body: string }> = {
 	"not-allowed": {
@@ -75,7 +75,7 @@ export function SpeechNotice({
 			{kind && (
 				<div
 					role="alert"
-					className="flex gap-3 rounded-2xl border border-warn/40 bg-warn-soft p-4 text-sm"
+					className="flex gap-3 rounded-2xl bg-warn-soft p-4 text-sm"
 				>
 					<IconQuestion className="mt-0.5 size-5 shrink-0 text-warn" />
 					<div className="flex-1">
@@ -95,7 +95,8 @@ export function SpeechNotice({
 				</div>
 			)}
 			{voiceMissing && (
-				<p className="rounded-2xl border border-border bg-card p-3 text-sm text-muted">
+				<p className="flex items-start gap-2 px-1 text-[13px] text-muted">
+					<IconSpeaker className="mt-0.5 size-4 shrink-0" />
 					This browser has no {LANGUAGE_LABEL[language]} voice, so replies are
 					shown as text. Listening still works.
 				</p>

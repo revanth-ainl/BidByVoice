@@ -1,48 +1,38 @@
 "use client";
-// A tender's details in a side panel: facts, every check with its result, flags, corrigenda, documents.
-// Changes are made by voice; the panel says what to say.
+// A tender's details in a side sheet, laid out like a settings page: grouped rows of facts, eligibility
+// as a checklist (gaps first), why it matched, and our bid. Changes are made by voice.
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { setFocus } from "@/conversation/engine";
 import { eligibility, type PqKey } from "@/domain/eligibility";
-import { dateTime, inr, inrShort } from "@/domain/format";
+import {
+	dateTime,
+	daysLeftText,
+	inr,
+	inrShort,
+	isUrgent,
+	shortDate,
+} from "@/domain/format";
 import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons } from "@/domain/scoring";
 import {
-	BID_STATUS_LABEL,
+	BAND_LABEL,
 	type CheckResult,
 	NFU_REASONS,
 	PORTAL_NAME,
 	type ScoredTender,
 } from "@/domain/types";
 import { markSeen } from "@/state/store";
-import { IconCheck, IconFile, IconMic, IconQuestion, IconX } from "../icons";
-import { Badge, ButtonLink, cx } from "../ui";
+import { IconCheck, IconMic, IconQuestion, IconX } from "../icons";
+import { ButtonLink, cx } from "../ui";
 import {
-	BandChip,
-	BidChip,
-	ClosesCell,
-	Flags,
-	MatchBar,
+	FlagText,
+	MatchScore,
 	placeLine,
+	StatusLabel,
 	sourceLine,
 } from "./parts";
 
-const RESULT_ICON: Record<CheckResult, typeof IconCheck> = {
-	pass: IconCheck,
-	fail: IconX,
-	unknown: IconQuestion,
-};
-const RESULT_STYLE: Record<CheckResult, string> = {
-	pass: "bg-success-soft text-success",
-	fail: "bg-danger-soft text-danger",
-	unknown: "bg-neutral-soft text-muted",
-};
-const RESULT_WORD: Record<CheckResult, string> = {
-	pass: "Passed",
-	fail: "Did not match",
-	unknown: "Not known",
-};
 const CHECK_LABEL: Record<string, string> = {
 	category: "What you do",
 	excluded: "What you don't do",
@@ -52,24 +42,9 @@ const CHECK_LABEL: Record<string, string> = {
 	time: "Time left",
 };
 
-function Fact({
-	label,
-	children,
-}: {
-	label: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<div className="rounded-xl bg-surface p-3">
-			<dt className="text-xs text-muted">{label}</dt>
-			<dd className="mt-0.5 font-medium">{children}</dd>
-		</div>
-	);
-}
-
 const PQ_LABEL: Record<PqKey, string> = {
 	turnover: "Average turnover",
-	experience: "Similar work experience",
+	experience: "Similar work",
 	oem: "OEM authorisation letter",
 	iso: "ISO 9001",
 	office: "Service centre in the state",
@@ -106,97 +81,58 @@ function pqDetail(key: PqKey, d: Record<string, unknown>): string {
 	}
 }
 
-function BidSection({ t }: { t: ScoredTender }) {
-	const b = t.bid;
-	if (!b) return null;
-	const rows: Array<[string, string]> = [
-		["Bid", b.bid_id],
-		["Status", BID_STATUS_LABEL[b.bid_status]],
-	];
-	if (b.decision)
-		rows.push([
-			"Decision",
-			`${b.decision === "go" ? "Go" : "No-Go"}${b.decision_reason ? `: “${b.decision_reason}”` : ""}`,
-		]);
-	if (b.submitted_at) rows.push(["Submitted", dateTime(b.submitted_at)]);
-	if (b.result === "won" && b.awarded_value)
-		rows.push(["Won at", inr(b.awarded_value)]);
-	if (b.result === "lost" && b.our_rank)
-		rows.push(["Our rank", `L${b.our_rank}`]);
-	if (b.agent_job)
-		rows.push([
-			"Bid Manager",
-			`Working since ${dateTime(b.agent_job.started_at)}${b.agent_job.mode === "sample" ? " (sample job)" : ""}`,
-		]);
-	rows.push([
-		"EMD",
-		b.emd_paid
-			? b.emd_returned
-				? "Paid, returned"
-				: "Paid, not back yet"
-			: "Not paid",
-	]);
+/** A titled group of rows, like a section in Settings. */
+function Group({
+	title,
+	aside,
+	children,
+}: {
+	title: string;
+	aside?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
 		<section>
-			<h3 className="text-sm font-semibold">Our bid</h3>
-			<dl className="mt-2 divide-y divide-border rounded-xl border border-border text-sm">
-				{rows.map(([k, v]) => (
-					<div key={k} className="flex justify-between gap-4 px-3 py-2">
-						<dt className="text-muted">{k}</dt>
-						<dd className="text-right font-medium">{v}</dd>
-					</div>
-				))}
-			</dl>
+			<h3 className="flex items-center justify-between px-1 text-[13px] font-medium text-muted">
+				{title}
+				{aside}
+			</h3>
+			<div className="mt-1.5 divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+				{children}
+			</div>
 		</section>
 	);
 }
 
-function EligibilitySection({ t }: { t: ScoredTender }) {
-	const e = eligibility(t, SAMPLE_CREDENTIALS);
+function Row({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<section>
-			<h3 className="flex items-center gap-2 text-sm font-semibold">
-				Eligibility
-				<Badge tone={e.eligible ? "green" : "amber"}>
-					{e.eligible
-						? "Eligible"
-						: `${e.gaps.length} gap${e.gaps.length === 1 ? "" : "s"}`}
-				</Badge>
-			</h3>
-			<ul className="mt-2 space-y-1.5">
-				{e.items.map((i) => (
-					<li
-						key={i.key}
-						className="flex items-start gap-2.5 rounded-xl border border-border p-2.5 text-sm"
-					>
-						<span
-							className={cx(
-								"mt-0.5 grid size-5 shrink-0 place-items-center rounded-full",
-								i.met
-									? "bg-success-soft text-success"
-									: "bg-danger-soft text-danger",
-							)}
-						>
-							{i.met ? (
-								<IconCheck className="size-3.5" />
-							) : (
-								<IconX className="size-3.5" />
-							)}
-							<span className="sr-only">{i.met ? "Met" : "Gap"}</span>
-						</span>
-						<span className="flex-1">
-							<span className="font-medium">{PQ_LABEL[i.key]}</span>
-							<span className="text-muted"> · {pqDetail(i.key, i.data)}</span>
-							{!i.met && PQ_FIX[i.key] && (
-								<span className="mt-1 block text-xs text-ink">
-									To close it: {PQ_FIX[i.key]}
-								</span>
-							)}
-						</span>
-					</li>
-				))}
-			</ul>
-		</section>
+		<div className="flex gap-4 px-4 py-2.5 text-[15px]">
+			<dt className="w-28 shrink-0 text-muted">{label}</dt>
+			<dd className="min-w-0 flex-1 text-right">{children}</dd>
+		</div>
+	);
+}
+
+function Mark({ result }: { result: CheckResult | "met" | "gap" }) {
+	const ok = result === "pass" || result === "met";
+	const unknown = result === "unknown";
+	const Icon = ok ? IconCheck : unknown ? IconQuestion : IconX;
+	return (
+		<span
+			className={cx(
+				"mt-0.5 grid size-5 shrink-0 place-items-center rounded-full",
+				ok
+					? "bg-success-soft text-success"
+					: unknown
+						? "bg-fill text-muted"
+						: "bg-danger-soft text-danger",
+			)}
+		>
+			<Icon className="size-3" strokeWidth={2.4} />
+			<span className="sr-only">
+				{ok ? "Met" : unknown ? "Not known" : "Gap"}
+			</span>
+		</span>
 	);
 }
 
@@ -219,13 +155,17 @@ export function TenderDrawer({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [tender, onClose]);
 
+	const e = tender ? eligibility(tender, SAMPLE_CREDENTIALS) : null;
+	const r = tender ? reasons(tender) : null;
+	const b = tender?.bid ?? null;
+
 	return (
 		<AnimatePresence>
-			{tender && (
+			{tender && e && r && (
 				<>
 					<motion.div
 						key="scrim"
-						className="fixed inset-0 z-40 bg-black/40"
+						className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px]"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -237,166 +177,212 @@ export function TenderDrawer({
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="tender-title"
-						className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-border bg-card shadow-2xl"
+						className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-surface shadow-[0_0_60px_rgba(0,0,0,0.18)] dark:bg-[#111113]"
 						initial={{ x: "100%" }}
 						animate={{ x: 0 }}
 						exit={{ x: "100%" }}
-						transition={{ type: "spring", stiffness: 420, damping: 40 }}
+						transition={{ type: "spring", bounce: 0, duration: 0.38 }}
 					>
-						<div className="flex items-start gap-3 border-b border-border p-5">
+						<div className="flex items-start gap-3 px-5 pb-4 pt-5">
 							<div className="min-w-0 flex-1">
-								<p className="text-xs text-muted">{sourceLine(tender)}</p>
-								<h2 id="tender-title" className="mt-1 text-lg font-semibold">
+								<p className="text-[13px] text-muted">{sourceLine(tender)}</p>
+								<h2
+									id="tender-title"
+									className="mt-1 text-[20px] font-semibold leading-snug"
+								>
 									{tender.title}
 								</h2>
-								<div className="mt-2 flex flex-wrap items-center gap-2">
-									<MatchBar score={tender.score} band={tender.band} />
-									<BandChip band={tender.band} />
-									<BidChip t={tender} />
-									{tender.status === "kept" && !tender.bid && (
-										<Badge tone="violet">In our tenders</Badge>
+								<p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+									<MatchScore score={tender.score} band={tender.band} />
+									<span>{BAND_LABEL[tender.band]}</span>
+									{b && (
+										<span className="font-medium text-ink">
+											<StatusLabel status={b.bid_status} />
+										</span>
 									)}
-									{tender.status === "not_for_us" && (
-										<Badge tone="neutral">Not for us</Badge>
-									)}
-								</div>
+									{tender.status === "not_for_us" && <span>Not for us</span>}
+									<FlagText flags={tender.flags} />
+								</p>
 							</div>
 							<button
 								ref={closeRef}
 								type="button"
 								onClick={onClose}
-								className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+								className="grid size-8 shrink-0 place-items-center rounded-full bg-fill text-muted hover:text-ink"
 								aria-label="Close"
 							>
-								<IconX className="size-5" />
+								<IconX className="size-4" />
 							</button>
 						</div>
 
-						<div className="flex-1 space-y-6 overflow-y-auto p-5">
-							<p className="text-sm leading-relaxed text-muted">
+						<div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
+							<p className="text-[15px] leading-relaxed text-muted">
 								{tender.summary}
 							</p>
 
-							<dl className="grid grid-cols-2 gap-2 text-sm">
-								<Fact label="Buyer">{tender.authority}</Fact>
-								<Fact label="Portal">{PORTAL_NAME[tender.portal]}</Fact>
-								<Fact label="Value">{inr(tender.value)}</Fact>
-								<Fact label="EMD">{inr(tender.emd)}</Fact>
-								<Fact label="Last date">
-									<ClosesCell t={tender} />
-								</Fact>
-								<Fact label="Location">{placeLine(tender)}</Fact>
-								<Fact label="Reference">{tender.reference}</Fact>
-								<Fact label="Category">{tender.category}</Fact>
-							</dl>
+							<Group title="Details">
+								<dl className="divide-y divide-border">
+									<Row label="Buyer">{tender.authority}</Row>
+									<Row label="Portal">{PORTAL_NAME[tender.portal]}</Row>
+									<Row label="Value">{inr(tender.value)}</Row>
+									<Row label="EMD">{inr(tender.emd)}</Row>
+									<Row label="Last date">
+										{shortDate(tender.closing_at)} ·{" "}
+										<span
+											className={
+												isUrgent(tender.days_to_close)
+													? "text-danger"
+													: "text-muted"
+											}
+										>
+											{daysLeftText(tender.days_to_close)}
+										</span>
+									</Row>
+									<Row label="Location">{placeLine(tender)}</Row>
+									<Row label="Reference">{tender.reference}</Row>
+								</dl>
+							</Group>
 
 							{tender.status === "not_for_us" && tender.nfu_reason_code && (
-								<p className="rounded-xl bg-surface p-3 text-sm">
-									Set aside: {NFU_REASONS[tender.nfu_reason_code]}
-									{tender.nfu_comment ? ` (“${tender.nfu_comment}”)` : ""}
-								</p>
+								<Group title="Set aside">
+									<p className="px-4 py-3 text-[15px]">
+										{NFU_REASONS[tender.nfu_reason_code]}
+										{tender.nfu_comment ? ` (“${tender.nfu_comment}”)` : ""}
+									</p>
+								</Group>
 							)}
 
-							<BidSection t={tender} />
-							<EligibilitySection t={tender} />
+							{b && (
+								<Group title="Our bid">
+									<dl className="divide-y divide-border">
+										<Row label="Bid">{b.bid_id}</Row>
+										<Row label="Status">
+											<StatusLabel status={b.bid_status} />
+										</Row>
+										{b.decision && (
+											<Row label="Decision">
+												{b.decision === "go" ? "Go" : "No-Go"}
+												{b.decision_reason ? ` · “${b.decision_reason}”` : ""}
+											</Row>
+										)}
+										{b.agent_job && (
+											<Row label="Bid Manager">
+												Since {dateTime(b.agent_job.started_at)}
+												{b.agent_job.mode === "sample" ? " (sample)" : ""}
+											</Row>
+										)}
+										{b.submitted_at && (
+											<Row label="Submitted">{dateTime(b.submitted_at)}</Row>
+										)}
+										{b.result === "won" && b.awarded_value && (
+											<Row label="Won at">{inr(b.awarded_value)}</Row>
+										)}
+										{b.result === "lost" && b.our_rank && (
+											<Row label="Our rank">L{b.our_rank}</Row>
+										)}
+										<Row label="EMD">
+											{b.emd_paid
+												? b.emd_returned
+													? "Paid, returned"
+													: "Paid, not back yet"
+												: "Not paid"}
+										</Row>
+									</dl>
+								</Group>
+							)}
 
-							<section>
-								<h3 className="text-sm font-semibold">Why this match %</h3>
-								<ul className="mt-2 space-y-1.5">
-									{(() => {
-										const r = reasons(tender);
-										return [...r.passed, ...r.failed, ...r.unknown];
-									})().map((c) => {
-										const Icon = RESULT_ICON[c.result];
-										return (
-											<li
-												key={c.name}
-												className="flex items-start gap-2.5 rounded-xl border border-border p-2.5 text-sm"
-											>
-												<span
-													className={cx(
-														"mt-0.5 grid size-5 shrink-0 place-items-center rounded-full",
-														RESULT_STYLE[c.result],
-													)}
-												>
-													<Icon className="size-3.5" />
-													<span className="sr-only">
-														{RESULT_WORD[c.result]}
+							<Group
+								title="Eligibility"
+								aside={
+									<span className={e.eligible ? "text-success" : "text-warn"}>
+										{e.eligible
+											? "Eligible"
+											: `${e.gaps.length} gap${e.gaps.length === 1 ? "" : "s"}`}
+									</span>
+								}
+							>
+								<ul className="divide-y divide-border">
+									{[...e.gaps, ...e.items.filter((i) => i.met)].map((i) => (
+										<li key={i.key} className="flex gap-3 px-4 py-3">
+											<Mark result={i.met ? "met" : "gap"} />
+											<span className="min-w-0 flex-1 text-[15px]">
+												<span className="font-medium">{PQ_LABEL[i.key]}</span>
+												<span className="block text-[13px] text-muted">
+													{pqDetail(i.key, i.data)}
+												</span>
+												{!i.met && PQ_FIX[i.key] && (
+													<span className="mt-1 block text-[13px]">
+														To close it: {PQ_FIX[i.key]}
 													</span>
-												</span>
-												<span className="flex-1">
-													<span className="font-medium">
-														{CHECK_LABEL[c.name] ?? c.name}
-													</span>
-													<span className="text-muted"> · {c.detail}</span>
-												</span>
-												<span className="text-xs tabular-nums text-muted">
-													+{c.points}
-												</span>
-											</li>
-										);
-									})}
+												)}
+											</span>
+										</li>
+									))}
 								</ul>
-							</section>
+							</Group>
 
-							{tender.flags.length > 0 && (
-								<section>
-									<h3 className="text-sm font-semibold">Flags</h3>
-									<div className="mt-2">
-										<Flags flags={tender.flags} />
-									</div>
-								</section>
-							)}
+							<Group title="Why this match %">
+								<ul className="divide-y divide-border">
+									{[...r.failed, ...r.unknown, ...r.passed].map((c) => (
+										<li key={c.name} className="flex gap-3 px-4 py-3">
+											<Mark result={c.result} />
+											<span className="min-w-0 flex-1 text-[15px]">
+												<span className="font-medium">
+													{CHECK_LABEL[c.name] ?? c.name}
+												</span>
+												<span className="block text-[13px] text-muted">
+													{c.detail}
+												</span>
+											</span>
+										</li>
+									))}
+								</ul>
+							</Group>
 
 							{tender.corrigenda.length > 0 && (
-								<section>
-									<h3 className="text-sm font-semibold">Corrigenda</h3>
-									<ul className="mt-2 space-y-1.5 text-sm">
+								<Group title="Corrigenda">
+									<ul className="divide-y divide-border">
 										{tender.corrigenda.map((c) => (
-											<li key={c.number} className="rounded-xl bg-surface p-3">
+											<li key={c.number} className="px-4 py-3 text-[15px]">
 												<span className="font-medium">
 													Corrigendum {c.number}
-												</span>{" "}
-												<span className="text-muted">· {dateTime(c.date)}</span>
-												<p className="mt-1 text-muted">{c.summary}</p>
+												</span>
+												<span className="text-[13px] text-muted">
+													{" "}
+													· {dateTime(c.date)}
+												</span>
+												<span className="block text-[13px] text-muted">
+													{c.summary}
+												</span>
 											</li>
 										))}
 									</ul>
-								</section>
+								</Group>
 							)}
 
 							{tender.documents.length > 0 && (
-								<section>
-									<h3 className="text-sm font-semibold">Documents</h3>
-									<ul className="mt-2 flex flex-wrap gap-2 text-sm">
-										{tender.documents.map((d) => (
-											<li
-												key={d}
-												className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1"
-											>
-												<IconFile className="size-4 text-muted" />
-												{d}
-											</li>
-										))}
-									</ul>
-								</section>
+								<Group title="Documents">
+									<p className="px-4 py-3 text-[15px]">
+										{tender.documents.join(" · ")}
+									</p>
+								</Group>
 							)}
 						</div>
 
-						<div className="border-t border-border bg-surface p-4">
-							<p className="text-xs text-muted">
-								Changes are made by voice. Say “Isko rakh lo”, “Kya hum eligible
-								hain?” or “Is mein Go karo” with a reason.
-							</p>
+						<div className="border-t border-border bg-background/80 px-5 py-4 backdrop-blur-xl">
 							<ButtonLink
 								href="/talk"
-								variant="voice"
-								size="md"
-								className="mt-3 w-full"
+								variant="primary"
+								size="lg"
+								className="w-full"
 							>
 								<IconMic className="size-4" />
 								Ask about it by voice
 							</ButtonLink>
+							<p className="mt-2 text-center text-[12px] text-muted">
+								Try “Isko rakh lo”, “Kya hum eligible hain?” or “Is mein Go
+								karo”.
+							</p>
 						</div>
 					</motion.aside>
 				</>

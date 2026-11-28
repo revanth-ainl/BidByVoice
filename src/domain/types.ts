@@ -89,7 +89,7 @@ export const BID_STATUS_LABEL: Record<BidStatus, string> = {
 	no_go: "No-Go",
 	submitted: "Submitted",
 	under_evaluation: "Under evaluation",
-	awarded: "Won",
+	awarded: "Awarded",
 	lost: "Lost",
 	cancelled: "Cancelled",
 };
@@ -147,7 +147,7 @@ export type PendingRequest = {
 	id: string;
 	tender_id: string;
 	agent: string;
-	ask: Record<"hi" | "te" | "en", string>;
+	ask: Record<Language, string>;
 	status: RequestStatus;
 	asked_at: string;
 	answered_at: string | null;
@@ -230,11 +230,12 @@ export type ScoredTender = MatchedTender & {
 	days_to_close: number;
 };
 
-export type Language = "hi" | "te" | "en";
+export type Language = "hi" | "te" | "kn" | "en";
 
 export const LANGUAGE_LABEL: Record<Language, string> = {
-	hi: "हिंदी + English",
+	hi: "हिंदी",
 	te: "తెలుగు",
+	kn: "ಕನ್ನಡ",
 	en: "English",
 };
 
@@ -242,6 +243,7 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 export const LANGUAGE_TAG: Record<Language, string> = {
 	hi: "hi-IN",
 	te: "te-IN",
+	kn: "kn-IN",
 	en: "en-IN",
 };
 

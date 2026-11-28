@@ -1,7 +1,7 @@
-// Small pieces shared by the Tenders screen and Talk: match bar, band chip, days left, flags, filter chips.
-// Colour always comes with words.
+// Small pieces shared by the Tenders screen, its panel and Talk: the match score, a bid's status, flags,
+// filter chips and source and place lines. Colour always comes with words.
 import type { TenderFilter } from "@/domain/filters";
-import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
+import { inrShort } from "@/domain/format";
 import {
 	BAND_LABEL,
 	type Band,
@@ -10,81 +10,7 @@ import {
 	type ScoredTender,
 } from "@/domain/types";
 import { IconFlag } from "../icons";
-import { Badge, cx, type Tone } from "../ui";
-
-const BAND_TONE: Record<Band, "green" | "amber" | "neutral"> = {
-	matched: "green",
-	related: "amber",
-	low: "neutral",
-};
-
-const BAR_FILL: Record<Band, string> = {
-	matched: "bg-success",
-	related: "bg-warn",
-	low: "bg-muted",
-};
-
-export function BandChip({ band }: { band: Band }) {
-	return <Badge tone={BAND_TONE[band]}>{BAND_LABEL[band]}</Badge>;
-}
-
-export function MatchBar({ score, band }: { score: number; band: Band }) {
-	return (
-		<span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-			<span
-				aria-hidden
-				className="relative h-1.5 w-14 overflow-hidden rounded-full bg-border"
-			>
-				<span
-					className={cx(
-						"absolute inset-y-0 left-0 rounded-full",
-						BAR_FILL[band],
-					)}
-					style={{ width: `${Math.max(3, Math.min(100, score))}%` }}
-				/>
-			</span>
-			<span className="font-semibold tabular-nums">
-				{score}
-				<span className="text-xs font-normal text-muted"> %</span>
-			</span>
-		</span>
-	);
-}
-
-export function ClosesCell({ t }: { t: ScoredTender }) {
-	const urgent = isUrgent(t.days_to_close);
-	return (
-		<span className="flex flex-col">
-			<span className="tabular-nums">{shortDate(t.closing_at)}</span>
-			<span
-				className={cx(
-					"text-xs",
-					urgent
-						? "font-semibold text-danger"
-						: t.days_to_close < 0
-							? "text-muted"
-							: "text-muted",
-				)}
-			>
-				{daysLeftText(t.days_to_close)}
-			</span>
-		</span>
-	);
-}
-
-export function Flags({ flags }: { flags: string[] }) {
-	if (!flags.length) return null;
-	return (
-		<span className="flex flex-wrap gap-1">
-			{flags.map((f) => (
-				<Badge key={f} tone={f === "Brand-specific" ? "red" : "blue"}>
-					<IconFlag className="size-3" />
-					{f}
-				</Badge>
-			))}
-		</span>
-	);
-}
+import { cx } from "../ui";
 
 /** Plain words for each part of the filter, as chips. */
 export function filterChips(
@@ -114,32 +40,12 @@ export function filterChips(
 	if (f.states.length)
 		chips.push({ key: "states", label: `State: ${f.states.join(", ")}` });
 	if (f.keyword) chips.push({ key: "keyword", label: `“${f.keyword}”` });
-	if (f.sort === "closing")
+	// Spoken sorts show as chips; a sort from a column header shows on the column instead.
+	if (!f.order && f.sort === "closing")
 		chips.push({ key: "sort", label: "Closing soonest first" });
-	if (f.sort === "value") chips.push({ key: "sort", label: "Biggest first" });
+	if (!f.order && f.sort === "value")
+		chips.push({ key: "sort", label: "Biggest first" });
 	return chips;
-}
-
-const BID_TONE: Partial<Record<BidStatus, Tone>> = {
-	go: "green",
-	awarded: "green",
-	no_go: "red",
-	submitted: "blue",
-	under_evaluation: "blue",
-	lost: "neutral",
-	cancelled: "neutral",
-};
-
-/** Where our bid is: Go, Submitted, Won, Lost… (shown only for tenders we bid on). */
-export function BidChip({ t }: { t: ScoredTender }) {
-	if (!t.bid) return null;
-	const st = t.bid.bid_status;
-	return (
-		<Badge tone={BID_TONE[st] ?? "violet"}>
-			{BID_STATUS_LABEL[st]}
-			{st === "lost" && t.bid.our_rank ? ` · L${t.bid.our_rank}` : ""}
-		</Badge>
-	);
 }
 
 /** "GHMC · TGTS · TGTS-2026-1219": buyer, portal and tender number, without repeating a name. */
@@ -161,4 +67,161 @@ export function placeLine(t: Pick<ScoredTender, "location" | "state">): string {
 	return t.location.includes(t.state)
 		? t.location
 		: `${t.location}, ${t.state}`;
+}
+
+const DOT: Record<Band, string> = {
+	matched: "bg-success",
+	related: "bg-warn",
+	low: "bg-muted/50",
+};
+
+/** "● 95%": the match as a quiet number with a small band dot; the band name is read by screen readers. */
+export function MatchScore({ score, band }: { score: number; band: Band }) {
+	return (
+		<span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+			<span aria-hidden className={cx("size-1.5 rounded-full", DOT[band])} />
+			<span className="font-medium">{score}%</span>
+			<span className="sr-only">{BAND_LABEL[band]}</span>
+		</span>
+	);
+}
+
+/** Flags as quiet text: "Corrigendum issued · Brand-specific". */
+export function FlagText({ flags }: { flags: string[] }) {
+	if (!flags.length) return null;
+	return (
+		<span className="inline-flex flex-wrap items-center gap-x-2 text-[12px]">
+			{flags.map((f) => (
+				<span
+					key={f}
+					className={cx(
+						"inline-flex items-center gap-1",
+						f === "Brand-specific" ? "text-warn" : "text-muted",
+					)}
+				>
+					<IconFlag className="size-3" />
+					{f}
+				</span>
+			))}
+		</span>
+	);
+}
+
+type Stage =
+	| "draft"
+	| "progress"
+	| "fixing"
+	| "sent"
+	| "awarded"
+	| "lost"
+	| "closed";
+
+function stageOf(s: BidStatus): Stage {
+	switch (s) {
+		case "draft":
+			return "draft";
+		case "pq_fix_loop":
+		case "tq_fix_loop":
+			return "fixing";
+		case "submitted":
+		case "under_evaluation":
+			return "sent";
+		case "awarded":
+			return "awarded";
+		case "lost":
+			return "lost";
+		case "cancelled":
+		case "no_go":
+			return "closed";
+		default:
+			return "progress";
+	}
+}
+
+const STAGE_COLOR: Record<Stage, string> = {
+	draft: "text-muted",
+	progress: "text-warn",
+	fixing: "text-danger",
+	sent: "text-voice",
+	awarded: "text-success",
+	lost: "text-danger",
+	closed: "text-muted",
+};
+
+/** A bid's stage as a small mark, as Linear shows an issue's status: empty, part-filled, done or stopped. */
+export function StatusIcon({ status }: { status: BidStatus }) {
+	const stage = stageOf(status);
+	return (
+		<svg
+			viewBox="0 0 14 14"
+			className={cx("size-3.5 shrink-0", STAGE_COLOR[stage])}
+			aria-hidden
+		>
+			{stage === "draft" && (
+				<circle
+					cx="7"
+					cy="7"
+					r="5.5"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.5"
+					strokeDasharray="2.2 1.6"
+				/>
+			)}
+			{(stage === "progress" || stage === "fixing" || stage === "sent") && (
+				<>
+					<circle
+						cx="7"
+						cy="7"
+						r="5.5"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.5"
+					/>
+					<path
+						d={
+							stage === "sent"
+								? "M7 3.5 A3.5 3.5 0 1 1 3.5 7 L7 7 Z"
+								: "M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z"
+						}
+						fill="currentColor"
+					/>
+				</>
+			)}
+			{stage === "awarded" && (
+				<>
+					<circle cx="7" cy="7" r="6.5" fill="currentColor" />
+					<path
+						d="M4.3 7.2 6.2 9 9.8 5.2"
+						fill="none"
+						stroke="white"
+						strokeWidth="1.6"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					/>
+				</>
+			)}
+			{(stage === "lost" || stage === "closed") && (
+				<>
+					<circle cx="7" cy="7" r="6.5" fill="currentColor" />
+					<path
+						d="M5 5 9 9M9 5 5 9"
+						stroke="white"
+						strokeWidth="1.5"
+						strokeLinecap="round"
+					/>
+				</>
+			)}
+		</svg>
+	);
+}
+
+/** "◔ Submitted": the mark and the stage's name. */
+export function StatusLabel({ status }: { status: BidStatus }) {
+	return (
+		<span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+			<StatusIcon status={status} />
+			{BID_STATUS_LABEL[status]}
+		</span>
+	);
 }

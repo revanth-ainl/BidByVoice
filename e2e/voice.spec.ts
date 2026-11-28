@@ -49,11 +49,15 @@ test("hands-free listens after every answer and stops after two silences (task 3
 	page,
 }) => {
 	await talk.open();
-	await page.getByText("Hands-free", { exact: true }).click();
-	await expect(page.getByText(/Hands-free is on/)).toBeVisible();
-	// One tap, then three sentences in a row without touching anything.
-	await talk.willHear("Naye tender batao", "Aur batao");
-	await talk.say("Aaj ka bid haal batao");
+	// Turning hands-free on is the one tap: it listens at once, then after every answer, so three
+	// sentences are heard in a row without touching anything. They are queued first, because the
+	// fake microphone hears silence at once where a real one would wait.
+	await talk.willHear(
+		"Aaj ka bid haal batao",
+		"Naye tender batao",
+		"Aur batao",
+	);
+	await page.getByRole("switch", { name: "Hands-free" }).click();
 	await expect(talk.conversation()).toContainText("Aur batao");
 	// "Aur batao" read the next page: the cards are numbered from 4.
 	await expect(talk.lastAnswer()).toContainText("2 और हैं");
@@ -63,15 +67,78 @@ test("hands-free listens after every answer and stops after two silences (task 3
 	});
 });
 
-test("Telugu: the briefing and keep work in Telugu", async ({ talk, page }) => {
+test("Telugu: the briefing and keep work in Telugu", async ({ talk }) => {
 	await talk.open();
-	await page.getByLabel("Language you speak").selectOption("te");
+	await talk.chooseLanguages("Telugu", "English");
 	await talk.say("ఈ రోజు బిడ్ సమాచారం చెప్పు");
 	await expect(talk.lastAnswer()).toContainText("టెండర్లు");
 	await talk.say("కొత్త టెండర్లు చెప్పు");
 	await talk.willHear("అవును");
 	await talk.say("దీన్ని ఉంచు");
 	await expect(talk.conversation()).toContainText("ఉంచాను");
+});
+
+test("Kannada: the briefing and keep work in Kannada", async ({
+	talk,
+	page,
+}) => {
+	await talk.open();
+	await talk.chooseLanguages("Kannada", "English");
+	await talk.say("ಇವತ್ತಿನ ಬಿಡ್ ಮಾಹಿತಿ ಹೇಳಿ");
+	// The answer is in Kannada script.
+	await expect(talk.lastAnswer()).toContainText(/[\u0C80-\u0CFF]{3}/);
+	await talk.say("ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ");
+	await talk.willHear("ಹೌದು");
+	await talk.say("ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ");
+	await expect(talk.conversation()).toContainText("ಇಟ್ಟುಕೊಂಡೆ");
+	const spoken = await talk.spoken();
+	expect(spoken.some((t) => /[\u0C80-\u0CFF]/.test(t))).toBe(true);
+	// Saved after the spoken yes, and logged with what was heard, in Kannada.
+	await page.getByRole("link", { name: "Activity log" }).first().click();
+	await expect(page.getByText(/Kept in Our tenders/)).toBeVisible();
+	await expect(page.getByText("ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ")).toBeVisible();
+	await expect(
+		page.getByRole("main").getByText("ಕನ್ನಡ", { exact: true }),
+	).toBeVisible();
+});
+
+test("two languages: it answers in whichever one is spoken", async ({
+	talk,
+	page,
+}) => {
+	await talk.open();
+	await talk.chooseLanguages("Telugu", "English");
+	await talk.say("ఈ రోజు బిడ్ సమాచారం చెప్పు");
+	await expect(talk.lastAnswer()).toContainText(/[\u0C00-\u0C7F]{3}/);
+	await talk.say("Read the new tenders.");
+	await expect(talk.lastAnswer()).toContainText("matched tender");
+	await expect(talk.lastAnswer()).not.toContainText(/[\u0C00-\u0C7F]/);
+	// The mic listens in Telugu, whose recogniser also takes English words.
+	await expect(
+		page.getByRole("button", { name: /^Start speaking \(తెలుగు\)/ }),
+	).toBeVisible();
+});
+
+test("languages: up to two, and never none", async ({ page, talk }) => {
+	await talk.open();
+	await page.getByRole("button", { name: /^Languages you speak/ }).click();
+	const box = (n: string) =>
+		page
+			.getByRole("dialog", { name: "Languages you speak" })
+			.getByRole("checkbox", { name: new RegExp(n) });
+	// Hindi and English to start with: a third cannot be added.
+	await expect(box("English")).toBeChecked();
+	await expect(box("Hindi")).toBeChecked();
+	await expect(box("Telugu")).toBeDisabled();
+	await expect(box("Kannada")).toBeDisabled();
+	// Remove English: Hindi alone stays and cannot be removed; any other can be added.
+	await box("English").uncheck();
+	await expect(box("Hindi")).toBeDisabled();
+	await expect(box("Kannada")).toBeEnabled();
+	await box("Kannada").check();
+	await expect(
+		page.getByRole("button", { name: "Languages you speak: हिंदी and ಕನ್ನಡ" }),
+	).toBeVisible();
 });
 
 test.describe("a browser without speech recognition", () => {

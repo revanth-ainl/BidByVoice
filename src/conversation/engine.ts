@@ -160,8 +160,8 @@ function reply(text: string, opts: Partial<Omit<Reply, "text">> = {}): Reply {
 }
 
 /** Pick the phrase for the current language. */
-function say(lang: Language, hi: string, te: string, en: string) {
-	return lang === "hi" ? hi : lang === "te" ? te : en;
+function say(lang: Language, hi: string, te: string, kn: string, en: string) {
+	return lang === "hi" ? hi : lang === "te" ? te : lang === "kn" ? kn : en;
 }
 
 function scored(s: DemoState): ScoredTender[] {
@@ -198,6 +198,7 @@ function readPage(s: DemoState, lang: Language, intro: string): Reply {
 				lang,
 				"बस इतने ही थे। 'filter हटाओ' या 'नए tender ढूंढो' कह सकते हैं।",
 				"ఇంతే ఉన్నాయి. 'అన్నీ చూపించు' అని చెప్పండి.",
+				"ಇಷ್ಟೇ ಇದ್ದವು. 'ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ' ಅಥವಾ 'ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹುಡುಕಿ' ಅನ್ನಿ.",
 				"That's all of them. You can say 'clear filters' or 'search for new tenders'.",
 			),
 			{ suggest: ["clear", "briefing"] },
@@ -213,13 +214,14 @@ function readPage(s: DemoState, lang: Language, intro: string): Reply {
 					lang,
 					`${left} और हैं। 'और बताओ' कहिए।`,
 					`ఇంకా ${left} ఉన్నాయి. 'ఇంకా చెప్పు' అనండి.`,
+					`ಇನ್ನೂ ${left} ಇವೆ. 'ಇನ್ನೂ ಹೇಳಿ' ಅನ್ನಿ.`,
 					`${left} more. Say 'next'.`,
 				)
 			: "";
 	return reply([intro, ...lines, tail].filter(Boolean).join(" "), {
 		display:
 			[intro, tail].filter(Boolean).join(" ") ||
-			say(lang, "ये रहे:", "ఇవిగో:", "Here they are:"),
+			say(lang, "ये रहे:", "ఇవిగో:", "ಇಲ್ಲಿವೆ:", "Here they are:"),
 		numberFrom: start + 1,
 		tenders: page.map((t) => t.id),
 		suggest: left > 0 ? ["more", "why", "keep"] : ["why", "keep", "not_for_us"],
@@ -240,6 +242,7 @@ function startList(
 				lang,
 				"इस filter में कोई tender नहीं है। 'filter हटाओ' कहिए।",
 				"ఈ filterలో టెండర్లు లేవు. 'అన్నీ చూపించు' అనండి.",
+				"ಈ filterನಲ್ಲಿ ಯಾವ ಟೆಂಡರ್ ಕೂಡ ಇಲ್ಲ. 'ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ' ಅನ್ನಿ.",
 				"No tender fits that. Say 'clear filters'.",
 			),
 			{ suggest: ["clear"] },
@@ -331,6 +334,7 @@ function resolve(
 					lang,
 					`अभी सूची में ${ref.n} नंबर का tender नहीं है। पहले 'नए tender बताओ' कहिए।`,
 					`జాబితాలో ${ref.n}వ టెండర్ లేదు. ముందు 'కొత్త టెండర్లు చెప్పు' అనండి.`,
+					`ಪಟ್ಟಿಯಲ್ಲಿ ${ref.n}ನೇ ಟೆಂಡರ್ ಇಲ್ಲ. ಮೊದಲು 'ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ' ಅನ್ನಿ.`,
 					`There is no number ${ref.n} in the list. Say 'read the new tenders' first.`,
 				),
 				{ suggest: ["list"] },
@@ -365,6 +369,7 @@ function resolve(
 						lang,
 						`${ref.name.toUpperCase()} के ${options.length} tender हैं। कौन सा?`,
 						`${ref.name.toUpperCase()}వి ${options.length} టెండర్లు ఉన్నాయి. ఏది?`,
+						`${ref.name.toUpperCase()}ನ ${options.length} ಟೆಂಡರ್‌ಗಳಿವೆ. ಯಾವುದು?`,
 						`There are ${options.length} ${ref.name.toUpperCase()} tenders. Which one?`,
 					),
 				);
@@ -390,6 +395,7 @@ function resolve(
 				lang,
 				"कौन सा tender? नंबर या buyer का नाम बोलिए।",
 				"ఏ టెండర్? నంబర్ లేదా buyer పేరు చెప్పండి.",
+				"ಯಾವ ಟೆಂಡರ್? ನಂಬರ್ ಅಥವಾ buyer ಹೆಸರು ಹೇಳಿ.",
 				"Which tender? Say the number or the buyer's name.",
 			),
 		);
@@ -401,6 +407,7 @@ function resolve(
 				lang,
 				"कौन सा tender? 'पहला', 'दूसरा' या buyer का नाम बोलिए।",
 				"ఏ టెండర్? 'మొదటిది', 'రెండోది' లేదా buyer పేరు చెప్పండి.",
+				"ಯಾವ ಟೆಂಡರ್? 'ಮೊದಲನೆಯದು', 'ಎರಡನೆಯದು' ಅಥವಾ buyer ಹೆಸರು ಹೇಳಿ.",
 				"Which tender? Say 'the first one', 'the second one', or the buyer's name.",
 			),
 			{ suggest: ["list"] },
@@ -450,16 +457,27 @@ function briefing(s: DemoState, lang: Language): Reply {
 						waiting ? `${waiting} approvals మీ కోసం వేచి ఉన్నాయి.` : "",
 						"వినడానికి 'కొత్త టెండర్లు చెప్పు' అనండి.",
 					]
-				: [
-						`You have ${newMatched.length} new matched tenders today.`,
-						soonest
-							? `Closing soonest: ${tenderName(soonest, "en")}, ${daysLeft(soonest.days_to_close, "en")}, ${soonest.score}% match.`
-							: "",
-						urgent > 1 ? `${urgent} close within three days.` : "",
-						corrigenda ? `${corrigenda} has a corrigendum.` : "",
-						waiting ? `${waiting} approvals are waiting for you.` : "",
-						"Say 'read the new tenders' to hear them.",
-					];
+				: lang === "kn"
+					? [
+							`ಇವತ್ತು ${newMatched.length} ಹೊಸ matched ಟೆಂಡರ್‌ಗಳಿವೆ.`,
+							soonest
+								? `ಬೇಗ ಮುಗಿಯುವುದು: ${tenderName(soonest, "kn")}, ${daysLeft(soonest.days_to_close, "kn")}, ${soonest.score}% match.`
+								: "",
+							urgent > 1 ? `${urgent} ಟೆಂಡರ್‌ಗಳು ಮೂರು ದಿನಗಳೊಳಗೆ ಮುಗಿಯುತ್ತವೆ.` : "",
+							corrigenda ? `${corrigenda} ಟೆಂಡರ್‌ನಲ್ಲಿ corrigendum ಬಂದಿದೆ.` : "",
+							waiting ? `${waiting} approvals ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿವೆ.` : "",
+							"ಕೇಳಲು 'ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ' ಅನ್ನಿ.",
+						]
+					: [
+							`You have ${newMatched.length} new matched tenders today.`,
+							soonest
+								? `Closing soonest: ${tenderName(soonest, "en")}, ${daysLeft(soonest.days_to_close, "en")}, ${soonest.score}% match.`
+								: "",
+							urgent > 1 ? `${urgent} close within three days.` : "",
+							corrigenda ? `${corrigenda} has a corrigendum.` : "",
+							waiting ? `${waiting} approvals are waiting for you.` : "",
+							"Say 'read the new tenders' to hear them.",
+						];
 	return reply(parts.filter(Boolean).join(" "), {
 		tenders: soonest ? [soonest.id] : [],
 		suggest: ["list", "about", "why"],
@@ -477,6 +495,7 @@ function why(s: DemoState, t: ScoredTender, lang: Language): Reply {
 		lang,
 		`${tenderName(t, "hi")}: ${t.score}% match।`,
 		`${tenderName(t, "te")}: ${t.score}% match.`,
+		`${tenderName(t, "kn")}: ${t.score}% match.`,
 		`${tenderName(t, "en")}: ${t.score}% match.`,
 	);
 	const plus = good.length
@@ -484,6 +503,7 @@ function why(s: DemoState, t: ScoredTender, lang: Language): Reply {
 				lang,
 				`सही: ${joinList(good, "hi")}।`,
 				`సరిపోయేవి: ${joinList(good, "te")}.`,
+				`ಹೊಂದುವವು: ${joinList(good, "kn")}.`,
 				`Matches: ${joinList(good, "en")}.`,
 			)
 		: "";
@@ -492,9 +512,16 @@ function why(s: DemoState, t: ScoredTender, lang: Language): Reply {
 				lang,
 				`कमी: ${joinList(bad, "hi")}।`,
 				`లోపాలు: ${joinList(bad, "te")}.`,
+				`ಕೊರತೆಗಳು: ${joinList(bad, "kn")}.`,
 				`Not matching: ${joinList(bad, "en")}.`,
 			)
-		: say(lang, "कोई कमी नहीं।", "లోపాలు లేవు.", "Nothing against it.");
+		: say(
+				lang,
+				"कोई कमी नहीं।",
+				"లోపాలు లేవు.",
+				"ಯಾವ ಕೊರತೆಯೂ ಇಲ್ಲ.",
+				"Nothing against it.",
+			);
 	return reply([head, plus, minus].filter(Boolean).join(" "), {
 		tenders: [t.id],
 		suggest: ["about", "keep", "not_for_us"],
@@ -513,6 +540,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`${name} का EMD ${amount(t.emd, "hi")} है।`,
 					`${name} EMD ${amount(t.emd, "te")}.`,
+					`${name} EMD ${amount(t.emd, "kn")}.`,
 					`The EMD for ${name} is ${amount(t.emd, "en")}.`,
 				);
 			case "value":
@@ -520,6 +548,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`${name} की value ${amount(t.value, "hi")} है।`,
 					`${name} విలువ ${amount(t.value, "te")}.`,
+					`${name} ಮೌಲ್ಯ ${amount(t.value, "kn")}.`,
 					`${name} is worth ${amount(t.value, "en")}.`,
 				);
 			case "closing":
@@ -527,6 +556,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`${name} की last date: ${date}।`,
 					`${name} చివరి తేదీ: ${date}.`,
+					`${name} ಕೊನೆಯ ದಿನಾಂಕ: ${date}.`,
 					`Last date for ${name}: ${date}.`,
 				);
 			case "buyer":
@@ -534,6 +564,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`Buyer है ${t.authority}।`,
 					`కొనుగోలుదారు ${t.authority}.`,
+					`ಖರೀದಿದಾರರು ${t.authority}.`,
 					`The buyer is ${t.authority}.`,
 				);
 			case "portal":
@@ -541,6 +572,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`यह ${t.portal} portal पर है।`,
 					`ఇది ${t.portal} portalలో ఉంది.`,
+					`ಇದು ${t.portal} portalನಲ್ಲಿದೆ.`,
 					`It is on the ${t.portal} portal.`,
 				);
 			case "id":
@@ -548,6 +580,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`Tender number ${t.portal_tender_id} है।`,
 					`టెండర్ నంబర్ ${t.portal_tender_id}.`,
+					`ಟೆಂಡರ್ ನಂಬರ್ ${t.portal_tender_id}.`,
 					`The tender number is ${t.portal_tender_id}.`,
 				);
 			default:
@@ -555,6 +588,7 @@ function detail(t: ScoredTender, field: DetailField, lang: Language): Reply {
 					lang,
 					`${t.title}। Buyer: ${t.authority}। Value ${amount(t.value, "hi")}, EMD ${amount(t.emd, "hi")}। Last date ${date}। ${t.portal} portal, ${t.score}% match।`,
 					`${t.title}. కొనుగోలుదారు: ${t.authority}. విలువ ${amount(t.value, "te")}, EMD ${amount(t.emd, "te")}. చివరి తేదీ ${date}. ${t.portal} portal, ${t.score}% match.`,
+					`${t.title}. ಖರೀದಿದಾರರು: ${t.authority}. ಮೌಲ್ಯ ${amount(t.value, "kn")}, EMD ${amount(t.emd, "kn")}. ಕೊನೆಯ ದಿನಾಂಕ ${date}. ${t.portal} portal, ${t.score}% match.`,
 					`${t.title}. Buyer: ${t.authority}. Value ${amount(t.value, "en")}, EMD ${amount(t.emd, "en")}. Last date ${date}. On ${t.portal}, ${t.score}% match.`,
 				);
 		}
@@ -576,6 +610,7 @@ function profileRead(s: DemoState, lang: Language): Reply {
 			lang,
 			`${p.company_name}: काम ${joinList(p.keywords_include, "hi")}। नहीं करते: ${joinList(p.keywords_exclude, "hi") || "कुछ नहीं"}। States: ${joinList(p.states, "hi")}। Value ${range}। EMD ${p.emd_max ? amount(p.emd_max, "hi") : "—"} तक। कम से कम ${p.min_days_to_close} दिन बाकी हों।`,
 			`${p.company_name}: పని ${joinList(p.keywords_include, "te")}. చేయనివి: ${joinList(p.keywords_exclude, "te") || "ఏమీ లేదు"}. రాష్ట్రాలు: ${joinList(p.states, "te")}. విలువ ${range}. EMD ${p.emd_max ? amount(p.emd_max, "te") : "—"} వరకు. కనీసం ${p.min_days_to_close} రోజులు ఉండాలి.`,
+			`${p.company_name}: ಕೆಲಸ ${joinList(p.keywords_include, "kn")}. ಮಾಡದವು: ${joinList(p.keywords_exclude, "kn") || "ಏನೂ ಇಲ್ಲ"}. ರಾಜ್ಯಗಳು: ${joinList(p.states, "kn")}. ಮೌಲ್ಯ ${range}. EMD ${p.emd_max ? amount(p.emd_max, "kn") : "—"} ವರೆಗೆ. ಕನಿಷ್ಠ ${p.min_days_to_close} ದಿನ ಉಳಿದಿರಬೇಕು.`,
 			`${p.company_name}: you do ${joinList(p.keywords_include, "en")}. Not: ${joinList(p.keywords_exclude, "en") || "nothing"}. States: ${joinList(p.states, "en")}. Value ${range}. EMD up to ${p.emd_max ? amount(p.emd_max, "en") : "—"}. At least ${p.min_days_to_close} days left.`,
 		),
 		{ suggest: ["briefing", "list"] },
@@ -588,6 +623,7 @@ function help(lang: Language): Reply {
 			lang,
 			"आप कह सकते हैं: 'आज का bid हाल बताओ', 'नए tender बताओ', 'दूसरा वाला match क्यों है', 'GHMC वाले की EMD कितनी है', 'सिर्फ 50 लाख से ऊपर वाले', 'हमारी profile बताओ'।",
 			"మీరు ఇలా చెప్పవచ్చు: 'ఈ రోజు బిడ్ సమాచారం చెప్పు', 'కొత్త టెండర్లు చెప్పు', 'రెండోది ఎందుకు సరిపోతుంది', 'మన profile చెప్పు'.",
+			"ನೀವು ಹೀಗೆ ಹೇಳಬಹುದು: 'ಇವತ್ತಿನ ಬಿಡ್ ಮಾಹಿತಿ ಹೇಳಿ', 'ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ', 'ಎರಡನೆಯದು ಯಾಕೆ ಹೊಂದುತ್ತದೆ', 'GHMC ಟೆಂಡರ್ EMD ಎಷ್ಟು', '50 ಲಕ್ಷಕ್ಕಿಂತ ಮೇಲೆ ಮಾತ್ರ', 'ನಮ್ಮ profile ಹೇಳಿ'.",
 			"You can say: 'what's today's bid update', 'read the new tenders', 'why is the second one a match', 'what is the EMD of the GHMC one', 'only above 50 lakh', 'read our profile'.",
 		),
 		{ suggest: ["briefing", "list", "why", "detail"] },
@@ -603,6 +639,7 @@ function unclear(lang: Language): Reply {
 				lang,
 				"माफ़ कीजिए, समझ नहीं आया। नीचे से कोई एक चुनिए, या फिर से बोलिए।",
 				"క్షమించండి, అర్థం కాలేదు. కింద ఒకటి ఎంచుకోండి, లేదా మళ్ళీ చెప్పండి.",
+				"ಕ್ಷಮಿಸಿ, ಅರ್ಥ ಆಗಲಿಲ್ಲ. ಕೆಳಗಿನಿಂದ ಒಂದನ್ನು ಆರಿಸಿ, ಅಥವಾ ಮತ್ತೆ ಹೇಳಿ.",
 				"Sorry, I didn't get that. Pick one below, or say it again.",
 			),
 			{ suggest: ["briefing", "list", "why", "detail", "help"] },
@@ -613,6 +650,7 @@ function unclear(lang: Language): Reply {
 			lang,
 			"समझ नहीं आया। फिर से बोलिए?",
 			"అర్థం కాలేదు. మళ్ళీ చెప్పండి?",
+			"ಅರ್ಥ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳುತ್ತೀರಾ?",
 			"I didn't catch that. Could you say it again?",
 		),
 		{ suggest: [] },
@@ -622,31 +660,50 @@ function unclear(lang: Language): Reply {
 // ── Module 2 and 3: eligibility, decisions, results, approvals, status ──────────────────────────
 
 const STATUS_WORDS: Partial<Record<BidStatus, Record<Language, string>>> = {
-	draft: { hi: "तैयारी में", te: "తయారీలో", en: "being prepared" },
-	details_complete: { hi: "तैयारी में", te: "తయారీలో", en: "being prepared" },
+	draft: { hi: "तैयारी में", te: "తయారీలో", kn: "ತಯಾರಿಯಲ್ಲಿದೆ", en: "being prepared" },
+	details_complete: {
+		hi: "तैयारी में",
+		te: "తయారీలో",
+		kn: "ತಯಾರಿಯಲ್ಲಿದೆ",
+		en: "being prepared",
+	},
 	pq_fix_loop: {
 		hi: "eligibility ठीक हो रही है",
 		te: "అర్హత సరిచేస్తున్నాం",
+		kn: "ಅರ್ಹತೆ ಸರಿಪಡಿಸುತ್ತಿದ್ದೇವೆ",
 		en: "fixing eligibility",
 	},
 	pq_eligible: {
 		hi: "eligible, तैयारी में",
 		te: "అర్హత ఉంది, తయారీలో",
+		kn: "ಅರ್ಹತೆ ಇದೆ, ತಯಾರಿಯಲ್ಲಿದೆ",
 		en: "eligible, being prepared",
 	},
-	go: { hi: "Go, तैयारी में", te: "Go, తయారీలో", en: "Go, being prepared" },
-	no_go: { hi: "No-Go", te: "No-Go", en: "No-Go" },
-	submitted: { hi: "submit हो गया", te: "submit అయింది", en: "submitted" },
+	go: {
+		hi: "Go, तैयारी में",
+		te: "Go, తయారీలో",
+		kn: "Go, ತಯಾರಿಯಲ್ಲಿದೆ",
+		en: "Go, being prepared",
+	},
+	no_go: { hi: "No-Go", te: "No-Go", kn: "No-Go", en: "No-Go" },
+	submitted: {
+		hi: "submit हो गया",
+		te: "submit అయింది",
+		kn: "submit ಆಗಿದೆ",
+		en: "submitted",
+	},
 	under_evaluation: {
 		hi: "evaluation में",
 		te: "పరిశీలనలో",
+		kn: "ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ",
 		en: "under evaluation",
 	},
-	awarded: { hi: "मिल गया", te: "వచ్చింది", en: "won" },
-	lost: { hi: "नहीं मिला", te: "రాలేదు", en: "lost" },
+	awarded: { hi: "मिल गया", te: "వచ్చింది", kn: "ಸಿಕ್ಕಿದೆ", en: "won" },
+	lost: { hi: "नहीं मिला", te: "రాలేదు", kn: "ಸಿಗಲಿಲ್ಲ", en: "lost" },
 	cancelled: {
 		hi: "buyer ने रद्द किया",
 		te: "రద్దు అయింది",
+		kn: "buyer ರದ್ದು ಮಾಡಿದ್ದಾರೆ",
 		en: "cancelled by the buyer",
 	},
 };
@@ -666,12 +723,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 					lang,
 					`औसत turnover ${a(d.need)} चाहिए, आपका ${a(d.have)} है`,
 					`సగటు turnover ${a(d.need)} కావాలి, మీది ${a(d.have)}`,
+					`ಸರಾಸರಿ turnover ${a(d.need)} ಬೇಕು, ನಿಮ್ಮದು ${a(d.have)}`,
 					`average turnover of ${a(d.need)} is needed; yours is ${a(d.have)}`,
 				),
 				fix: say(
 					lang,
 					"consortium partner की turnover जोड़ें",
 					"consortium partner turnover కలపండి",
+					"consortium partner turnover ಸೇರಿಸಿ",
 					"add a consortium partner's turnover",
 				),
 			};
@@ -681,12 +740,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 					lang,
 					`similar काम का experience certificate कम है: एक काम ${a(d.need_one)} का या दो काम ${a(d.need_two)} के चाहिए${d.best ? `, आपका सबसे बड़ा ${a(d.best)} का है` : ", ऐसा कोई काम नहीं है"}`,
 					`similar పని experience certificate సరిపోదు: ${a(d.need_one)} పని ఒకటి లేదా ${a(d.need_two)} పనులు రెండు కావాలి${d.best ? `, మీ పెద్దది ${a(d.best)}` : ", అలాంటి పని లేదు"}`,
+					`similar ಕೆಲಸದ experience certificate ಸಾಲದು: ${a(d.need_one)} ಮೌಲ್ಯದ ಒಂದು ಕೆಲಸ ಅಥವಾ ${a(d.need_two)} ಮೌಲ್ಯದ ಎರಡು ಕೆಲಸಗಳು ಬೇಕು${d.best ? `, ನಿಮ್ಮ ದೊಡ್ಡದು ${a(d.best)}` : ", ಅಂಥ ಕೆಲಸ ಇಲ್ಲ"}`,
 					`the similar-work experience certificate falls short: one work of ${a(d.need_one)} or two of ${a(d.need_two)} are needed${d.best ? `; your largest is ${a(d.best)}` : "; you have none"}`,
 				),
 				fix: say(
 					lang,
 					"pre-bid query में 50% के दो काम माँगें, या certificate वाले partner के साथ JV करें",
 					"pre-bid queryలో 50% రెండు పనులు అడగండి, లేదా certificate ఉన్న partnerతో JV చేయండి",
+					"pre-bid queryಯಲ್ಲಿ 50% ಮೌಲ್ಯದ ಎರಡು ಕೆಲಸಗಳನ್ನು ಒಪ್ಪಲು ಕೇಳಿ, ಅಥವಾ certificate ಇರುವ partner ಜೊತೆ JV ಮಾಡಿ",
 					"ask in a pre-bid query to accept two works of 50%, or bid as a JV with a partner who has the certificate",
 				),
 			};
@@ -696,12 +757,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 					lang,
 					`${d.subject} के OEM का authorisation letter नहीं है`,
 					`${d.subject} OEM authorisation letter లేదు`,
+					`${d.subject} OEM authorisation letter ಇಲ್ಲ`,
 					`there is no OEM authorisation letter for ${d.subject}`,
 				),
 				fix: say(
 					lang,
 					"OEM से इस tender के लिए authorisation letter माँगें",
 					"OEM నుండి ఈ టెండర్ కోసం authorisation letter అడగండి",
+					"ಈ ಟೆಂಡರ್‌ಗಾಗಿ OEMನಿಂದ authorisation letter ಕೇಳಿ",
 					"ask the OEM for an authorisation letter for this tender",
 				),
 			};
@@ -711,12 +774,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 					lang,
 					"ISO 9001 certificate चाहिए",
 					"ISO 9001 certificate కావాలి",
+					"ISO 9001 certificate ಬೇಕು",
 					"an ISO 9001 certificate is needed",
 				),
 				fix: say(
 					lang,
 					"certificate renew करवाएँ",
 					"certificate renew చేయించండి",
+					"certificate renew ಮಾಡಿಸಿ",
 					"renew the certificate",
 				),
 			};
@@ -726,12 +791,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 					lang,
 					`${d.state} में service centre चाहिए, आपका office सिर्फ Telangana में है`,
 					`${d.state}లో service centre కావాలి, మీ office Telanganaలో మాత్రమే`,
+					`${d.state}ನಲ್ಲಿ service centre ಬೇಕು, ನಿಮ್ಮ office Telanganaದಲ್ಲಿ ಮಾತ್ರ ಇದೆ`,
 					`a service centre in ${d.state} is needed; your office is only in Telangana`,
 				),
 				fix: say(
 					lang,
 					"award के 30 दिन में service centre खोलने का undertaking दें",
 					"award అయిన 30 రోజుల్లో service centre తెరుస్తామని undertaking ఇవ్వండి",
+					"award ಆದ 30 ದಿನಗಳಲ್ಲಿ service centre ತೆರೆಯುತ್ತೇವೆ ಎಂದು undertaking ಕೊಡಿ",
 					"give an undertaking to open a service centre within 30 days of award",
 				),
 			};
@@ -742,12 +809,14 @@ function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
 							lang,
 							"MSE होने से EMD नहीं भरना पड़ेगा",
 							"MSE కాబట్టి EMD కట్టనక్కర్లేదు",
+							"MSE ಆಗಿರುವುದರಿಂದ EMD ಕಟ್ಟಬೇಕಿಲ್ಲ",
 							"as an MSE you are exempt from the EMD",
 						)
 					: say(
 							lang,
 							`EMD ${a(d.emd)} भरना होगा`,
 							`EMD ${a(d.emd)} కట్టాలి`,
+							`EMD ${a(d.emd)} ಕಟ್ಟಬೇಕು`,
 							`an EMD of ${a(d.emd)} is to be paid`,
 						),
 				fix: "",
@@ -766,6 +835,7 @@ function eligibilityReply(t: ScoredTender, lang: Language): Reply {
 				lang,
 				`हाँ, ${tenderName(t, "hi")} के लिए आप eligible हैं। Turnover, experience और बाकी शर्तें पूरी हैं। ${emdLine}।`,
 				`అవును, ${tenderName(t, "te")}కి మీకు అర్హత ఉంది. Turnover, experience, ఇతర షరతులు సరిపోతాయి. ${emdLine}.`,
+				`ಹೌದು, ${tenderName(t, "kn")}ಗೆ ನೀವು ಅರ್ಹರು. Turnover, experience ಮತ್ತು ಉಳಿದ ಷರತ್ತುಗಳು ಪೂರೈಸಿವೆ. ${emdLine}.`,
 				`Yes, you are eligible for ${tenderName(t, "en")}. Turnover, experience and the other criteria are met. ${cap(emdLine)}.`,
 			),
 			{ tenders: [t.id], suggest: ["go", "keep", "why"] },
@@ -777,6 +847,7 @@ function eligibilityReply(t: ScoredTender, lang: Language): Reply {
 			lang,
 			`${i + 1}) ${w.what}। उपाय: ${w.fix}।`,
 			`${i + 1}) ${w.what}. పరిష్కారం: ${w.fix}.`,
+			`${i + 1}) ${w.what}. ಪರಿಹಾರ: ${w.fix}.`,
 			`${i + 1}) ${cap(w.what)}. To close it: ${w.fix}.`,
 		);
 	});
@@ -786,11 +857,18 @@ function eligibilityReply(t: ScoredTender, lang: Language): Reply {
 				lang,
 				`अभी नहीं: ${tenderName(t, "hi")} में ${e.gaps.length} कमी है।`,
 				`ఇప్పుడు కాదు: ${tenderName(t, "te")}లో ${e.gaps.length} లోపం ఉంది.`,
+				`ಈಗಲ್ಲ: ${tenderName(t, "kn")}ನಲ್ಲಿ ${e.gaps.length} ಕೊರತೆ ಇದೆ.`,
 				`Not yet: ${tenderName(t, "en")} has ${e.gaps.length} gap${e.gaps.length === 1 ? "" : "s"}.`,
 			),
 			...gaps,
 			emdLine
-				? say(lang, `${emdLine}।`, `${emdLine}.`, `${cap(emdLine)}.`)
+				? say(
+						lang,
+						`${emdLine}।`,
+						`${emdLine}.`,
+						`${emdLine}.`,
+						`${cap(emdLine)}.`,
+					)
 				: "",
 		]
 			.filter(Boolean)
@@ -817,6 +895,7 @@ function askFor(
 					lang,
 					`${decision === "go" ? "Go" : "No-Go"}, किस वजह से?`,
 					`${decision === "go" ? "Go" : "No-Go"}, ఏ కారణంతో?`,
+					`${decision === "go" ? "Go" : "No-Go"}, ಯಾವ ಕಾರಣಕ್ಕೆ?`,
 					`${decision === "go" ? "Go" : "No-Go"} for what reason?`,
 				)
 			: what === "won_value"
@@ -824,12 +903,14 @@ function askFor(
 						lang,
 						`${tenderName(t, "hi")} कितने का मिला?`,
 						`${tenderName(t, "te")} ఎంతకు వచ్చింది?`,
+						`${tenderName(t, "kn")} ಎಷ್ಟಕ್ಕೆ ಸಿಕ್ಕಿತು?`,
 						`At what value did you win ${tenderName(t, "en")}?`,
 					)
 				: say(
 						lang,
 						`${tenderName(t, "hi")} में हम कौन से नंबर पर रहे?`,
 						`${tenderName(t, "te")}లో మనం ఎన్నో స్థానం?`,
+						`${tenderName(t, "kn")}ನಲ್ಲಿ ನಾವು ಎಷ್ಟನೇ ಸ್ಥಾನದಲ್ಲಿದ್ದೆವು?`,
 						`What was our rank in ${tenderName(t, "en")}?`,
 					);
 	return reply(text, { tenders: [t.id] });
@@ -841,6 +922,7 @@ function submitRefusal(lang: Language): Reply {
 			lang,
 			"मैं portal पर bid submit नहीं करता: वो आप अपने digital signature से करते हैं। Submit करने के बाद कहिए 'TGTS वाला submit हो गया', मैं लिख लूँगा।",
 			"నేను portalలో bid submit చేయను: అది మీరు మీ digital signatureతో చేస్తారు. Submit చేశాక 'TGTS టెండర్ submit అయింది' అనండి, నేను రాసుకుంటాను.",
+			"ನಾನು portalನಲ್ಲಿ bid submit ಮಾಡುವುದಿಲ್ಲ: ಅದನ್ನು ನೀವು ನಿಮ್ಮ digital signature ಬಳಸಿ ಮಾಡುತ್ತೀರಿ. Submit ಮಾಡಿದ ಮೇಲೆ 'TGTS ಟೆಂಡರ್ submit ಆಯಿತು' ಅನ್ನಿ, ನಾನು ಬರೆದುಕೊಳ್ಳುತ್ತೇನೆ.",
 			"I never submit a bid on a portal: you do that with your digital signature. Once you have, say 'the TGTS tender is submitted' and I will record it.",
 		),
 		{ suggest: ["status"] },
@@ -861,6 +943,7 @@ function approvalsList(s: DemoState, lang: Language): Reply {
 				lang,
 				"अभी कुछ भी आपका इंतज़ार नहीं कर रहा।",
 				"ప్రస్తుతం మీ కోసం ఏదీ వేచి లేదు.",
+				"ಈಗ ನಿಮಗಾಗಿ ಏನೂ ಕಾಯುತ್ತಿಲ್ಲ.",
 				"Nothing is waiting for you right now.",
 			),
 			{ suggest: ["briefing", "status"] },
@@ -870,6 +953,7 @@ function approvalsList(s: DemoState, lang: Language): Reply {
 			lang,
 			["पहला", "दूसरा", "तीसरा", "चौथा"][n] ?? `${n + 1}`,
 			["మొదటిది", "రెండోది", "మూడోది", "నాలుగోది"][n] ?? `${n + 1}`,
+			["ಮೊದಲನೆಯದು", "ಎರಡನೆಯದು", "ಮೂರನೆಯದು", "ನಾಲ್ಕನೆಯದು"][n] ?? `${n + 1}`,
 			["First", "Second", "Third", "Fourth"][n] ?? `${n + 1}`,
 		);
 	const lines = list.map((r, i) => `${ord(i)}: ${r.ask[lang]}`);
@@ -879,6 +963,7 @@ function approvalsList(s: DemoState, lang: Language): Reply {
 				lang,
 				`${list.length} चीज़ें आपका इंतज़ार कर रही हैं।`,
 				`${list.length} విషయాలు మీ కోసం వేచి ఉన్నాయి.`,
+				`${list.length} ವಿಷಯಗಳು ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿವೆ.`,
 				`${list.length} requests are waiting for you.`,
 			),
 			...lines,
@@ -886,6 +971,7 @@ function approvalsList(s: DemoState, lang: Language): Reply {
 				lang,
 				"कहिए 'पहला approve करो' या 'reject करो'।",
 				"'మొదటిది ఆమోదించు' లేదా 'తిరస్కరించు' అనండి.",
+				"'ಮೊದಲನೆಯದನ್ನು ಅನುಮೋದಿಸಿ' ಅಥವಾ 'ತಿರಸ್ಕರಿಸಿ' ಅನ್ನಿ.",
 				"Say 'approve the first' or 'reject it'.",
 			),
 		].join(" "),
@@ -926,6 +1012,7 @@ function runningBids(s: DemoState, lang: Language): Reply {
 				lang,
 				"अभी कोई bid नहीं चल रही।",
 				"ప్రస్తుతం నడుస్తున్న బిడ్లు లేవు.",
+				"ಈಗ ಯಾವ ಬಿಡ್ ಕೂಡ ನಡೆಯುತ್ತಿಲ್ಲ.",
 				"No bids are running right now.",
 			),
 		);
@@ -935,6 +1022,7 @@ function runningBids(s: DemoState, lang: Language): Reply {
 			lang,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "hi")}।`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "te")}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "kn")}.`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "en")}.`,
 		),
 	);
@@ -942,6 +1030,7 @@ function runningBids(s: DemoState, lang: Language): Reply {
 		lang,
 		`${list.length} bid चल रही हैं।`,
 		`${list.length} బిడ్లు నడుస్తున్నాయి.`,
+		`${list.length} ಬಿಡ್‌ಗಳು ನಡೆಯುತ್ತಿವೆ.`,
 		`${list.length} bids are running.`,
 	);
 	return reply([head, ...lines].join(" "), {
@@ -979,6 +1068,7 @@ function deadlines(s: DemoState, lang: Language): Reply {
 				lang,
 				"इस हफ़्ते कोई deadline नहीं है।",
 				"ఈ వారం గడువులు లేవు.",
+				"ಈ ವಾರ ಯಾವ ಗಡುವೂ ಇಲ್ಲ.",
 				"No deadlines this week.",
 			),
 		);
@@ -989,6 +1079,7 @@ function deadlines(s: DemoState, lang: Language): Reply {
 			lang,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "hi")}, ${daysLeft(t.days_to_close, "hi")}${ours ? " (हमारा bid)" : ""}।`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "te")}, ${daysLeft(t.days_to_close, "te")}${ours ? " (మన బిడ్)" : ""}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "kn")}, ${daysLeft(t.days_to_close, "kn")}${ours ? " (ನಮ್ಮ ಬಿಡ್)" : ""}.`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "en")}, ${daysLeft(t.days_to_close, "en")}${ours ? " (our bid)" : ""}.`,
 		);
 	});
@@ -996,6 +1087,7 @@ function deadlines(s: DemoState, lang: Language): Reply {
 		lang,
 		`इस हफ़्ते ${list.length} deadline हैं।`,
 		`ఈ వారం ${list.length} గడువులు.`,
+		`ಈ ವಾರ ${list.length} ಗಡುವುಗಳಿವೆ.`,
 		`${list.length} deadlines this week.`,
 	);
 	return reply([head, ...lines].join(" "), {
@@ -1022,6 +1114,7 @@ function emdDue(s: DemoState, lang: Language): Reply {
 			lang,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "hi")} (${statusWords(t, "hi")})।`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "te")} (${statusWords(t, "te")}).`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "kn")} (${statusWords(t, "kn")}).`,
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "en")} (${statusWords(t, "en")}).`,
 		),
 	);
@@ -1030,12 +1123,14 @@ function emdDue(s: DemoState, lang: Language): Reply {
 				lang,
 				`${due.length} EMD वापस आने हैं, कुल ${amount(sum(due), "hi")}।`,
 				`${due.length} EMDలు తిరిగి రావాలి, మొత్తం ${amount(sum(due), "te")}.`,
+				`${due.length} EMDಗಳು ವಾಪಸ್ ಬರಬೇಕು, ಒಟ್ಟು ${amount(sum(due), "kn")}.`,
 				`${due.length} EMDs are due back, ${amount(sum(due), "en")} in all.`,
 			)
 		: say(
 				lang,
 				"अभी कोई EMD वापस आना बाकी नहीं।",
 				"తిరిగి రావాల్సిన EMDలు లేవు.",
+				"ವಾಪಸ್ ಬರಬೇಕಾದ EMD ಯಾವುದೂ ಇಲ್ಲ.",
 				"No EMD is due back right now.",
 			);
 	const tail = locked.length
@@ -1043,6 +1138,7 @@ function emdDue(s: DemoState, lang: Language): Reply {
 				lang,
 				`${locked.length} bid के result का इंतज़ार है, उनमें ${amount(sum(locked), "hi")} EMD लगा है।`,
 				`${locked.length} బిడ్ల ఫలితం కోసం వేచి ఉంది, వాటిలో ${amount(sum(locked), "te")} EMD ఉంది.`,
+				`${locked.length} ಬಿಡ್‌ಗಳ ಫಲಿತಾಂಶಕ್ಕೆ ಕಾಯುತ್ತಿದ್ದೇವೆ, ಅವುಗಳಲ್ಲಿ ${amount(sum(locked), "kn")} EMD ಇದೆ.`,
 				`${amount(sum(locked), "en")} more is held in ${locked.length} bids awaiting results.`,
 			)
 		: "";
@@ -1100,6 +1196,7 @@ function askReason(
 			lang,
 			`${tenderName(t, "hi")} किस वजह से हमारे लिए नहीं है?`,
 			`${tenderName(t, "te")} ఏ కారణంతో మనకు వద్దు?`,
+			`${tenderName(t, "kn")} ಯಾವ ಕಾರಣಕ್ಕೆ ನಮಗೆ ಬೇಡ?`,
 			`Why is ${tenderName(t, "en")} not for us?`,
 		),
 		{ tenders: [t.id], choices: reasonChoices(lang) },
@@ -1130,6 +1227,7 @@ function searchNow(
 				lang,
 				"Search पूरी हुई। कोई नया tender नहीं मिला।",
 				"Search పూర్తయింది. కొత్త టెండర్లు లేవు.",
+				"Search ಮುಗಿಯಿತು. ಹೊಸ ಟೆಂಡರ್ ಏನೂ ಸಿಗಲಿಲ್ಲ.",
 				"Search done. Nothing new found.",
 			),
 			{ suggest: ["list", "briefing"] },
@@ -1144,6 +1242,7 @@ function searchNow(
 			lang,
 			`Search पूरी हुई। ${fresh.length} नए tender मिले, ${matched.length} matched।`,
 			`Search పూర్తయింది. ${fresh.length} కొత్త టెండర్లు, ${matched.length} matched.`,
+			`Search ಮುಗಿಯಿತು. ${fresh.length} ಹೊಸ ಟೆಂಡರ್‌ಗಳು ಸಿಕ್ಕಿವೆ, ${matched.length} matched.`,
 			`Search done. ${fresh.length} new tenders found, ${matched.length} matched.`,
 		),
 	);
@@ -1385,13 +1484,20 @@ export function respond(
 						lang,
 						`${n} matched tender हैं, सबसे अच्छे पहले।`,
 						`${n} matched టెండర్లు, మంచివి ముందు.`,
+						`${n} matched ಟೆಂಡರ್‌ಗಳು, ಉತ್ತಮವಾದವು ಮೊದಲು.`,
 						`${n} matched tenders, best first.`,
 					),
 				);
 			case "more":
 				if (!ctx.list.length)
 					return startList(s, lang, (n) =>
-						say(lang, `${n} tender हैं।`, `${n} టెండర్లు.`, `${n} tenders.`),
+						say(
+							lang,
+							`${n} tender हैं।`,
+							`${n} టెండర్లు.`,
+							`${n} ಟೆಂಡರ್‌ಗಳಿವೆ.`,
+							`${n} tenders.`,
+						),
 					);
 				ctx.page += 1;
 				return readPage(s, lang, "");
@@ -1414,6 +1520,7 @@ export function respond(
 						lang,
 						`इस filter में ${n} tender हैं।`,
 						`ఈ filterలో ${n} టెండర్లు.`,
+						`ಈ filterನಲ್ಲಿ ${n} ಟೆಂಡರ್‌ಗಳಿವೆ.`,
 						`${n} tenders fit.`,
 					),
 				);
@@ -1424,6 +1531,7 @@ export function respond(
 						lang,
 						`Filter हटा दिया। ${n} matched tender हैं।`,
 						`Filter తీసేశాను. ${n} matched టెండర్లు.`,
+						`Filter ತೆಗೆದೆ. ${n} matched ಟೆಂಡರ್‌ಗಳಿವೆ.`,
 						`Filters cleared. ${n} matched tenders.`,
 					),
 				);
@@ -1436,12 +1544,14 @@ export function respond(
 								lang,
 								`पिछली search ${day(s.last_search_at, "hi")} को हुई थी।`,
 								`చివరి search ${day(s.last_search_at, "te")}.`,
+								`ಕೊನೆಯ search ${day(s.last_search_at, "kn")} ರಂದು ನಡೆಯಿತು.`,
 								`The last search ran on ${day(s.last_search_at, "en")}.`,
 							)
 						: say(
 								lang,
 								"अभी तक कोई search नहीं हुई।",
 								"ఇంకా search జరగలేదు.",
+								"ಇನ್ನೂ ಯಾವ search ಕೂಡ ನಡೆದಿಲ್ಲ.",
 								"No search has run yet.",
 							),
 				);
@@ -1462,6 +1572,7 @@ export function respond(
 							lang,
 							`${tenderName(r.tender, "hi")} पहले से Our tenders में है।`,
 							`${tenderName(r.tender, "te")} ఇప్పటికే Our tendersలో ఉంది.`,
+							`${tenderName(r.tender, "kn")} ಈಗಾಗಲೇ Our tendersನಲ್ಲಿದೆ.`,
 							`${tenderName(r.tender, "en")} is already in Our tenders.`,
 						),
 						{ tenders: [r.tender.id], suggest: ["list"] },
@@ -1501,6 +1612,7 @@ export function respond(
 								lang,
 								"कोई tender हटाया हुआ नहीं है।",
 								"పక్కన పెట్టిన టెండర్లు లేవు.",
+								"ಪಕ್ಕಕ್ಕಿಟ್ಟ ಟೆಂಡರ್ ಯಾವುದೂ ಇಲ್ಲ.",
 								"No tender has been set aside.",
 							),
 						);
@@ -1521,6 +1633,7 @@ export function respond(
 							lang,
 							"Profile में यह पहले से है। 'हमारी profile बताओ' कहकर सुन सकते हैं।",
 							"Profileలో ఇది ఇప్పటికే ఉంది. 'మన profile చెప్పు' అని వినవచ్చు.",
+							"Profileನಲ್ಲಿ ಇದು ಈಗಾಗಲೇ ಇದೆ. 'ನಮ್ಮ profile ಹೇಳಿ' ಎಂದು ಕೇಳಬಹುದು.",
 							"The profile already says that. Say 'read our profile' to hear it.",
 						),
 						{ suggest: ["profile"] },
@@ -1537,6 +1650,7 @@ export function respond(
 							lang,
 							"वापस करने को कुछ नहीं है।",
 							"వెనక్కి తీసుకోవడానికి ఏమీ లేదు.",
+							"ವಾಪಸ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
 							"There is nothing to undo.",
 						),
 					);
@@ -1579,6 +1693,7 @@ export function respond(
 							lang,
 							`${tenderName(r.tender, "hi")} पर Bid Manager पहले से काम कर रहा है।`,
 							`${tenderName(r.tender, "te")} పై Bid Manager ఇప్పటికే పని చేస్తోంది.`,
+							`${tenderName(r.tender, "kn")} ಮೇಲೆ Bid Manager ಈಗಾಗಲೇ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ.`,
 							`The Bid Manager is already working on ${tenderName(r.tender, "en")}.`,
 						),
 						{ tenders: [r.tender.id], suggest: ["pending", "status"] },
@@ -1642,6 +1757,7 @@ export function respond(
 							lang,
 							"अभी कोई approval pending नहीं है।",
 							"ప్రస్తుతం pending approvals లేవు.",
+							"ಈಗ ಯಾವ approval ಕೂಡ pending ಇಲ್ಲ.",
 							"Nothing is waiting for approval.",
 						),
 						{ suggest: ["status"] },
@@ -1650,7 +1766,7 @@ export function respond(
 				if (id === "many") {
 					const list = approvalsList(s, lang);
 					return reply(
-						`${say(lang, "किसको?", "దేనిని?", "Which one?")} ${list.text}`,
+						`${say(lang, "किसको?", "దేనిని?", "ಯಾವುದನ್ನು?", "Which one?")} ${list.text}`,
 						{ tenders: list.tenders, suggest: ["approve", "reject"] },
 					);
 				}
@@ -1678,6 +1794,7 @@ export function respond(
 						lang,
 						"अभी कुछ भी हाँ या ना का इंतज़ार नहीं कर रहा।",
 						"ప్రస్తుతం ఏదీ మీ అవును కోసం వేచి లేదు.",
+						"ಈಗ ಯಾವುದೂ ನಿಮ್ಮ ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯುತ್ತಿಲ್ಲ.",
 						"Nothing is waiting for a yes or no right now.",
 					),
 					{ suggest: ["briefing", "list"] },

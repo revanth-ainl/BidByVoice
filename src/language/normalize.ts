@@ -1,13 +1,15 @@
 // First step of understanding: one clean form of what was heard (F2).
 // Speech engines write Hindi in Devanagari, often spelling English words in Devanagari too ("टेंडर",
-// "ईएमडी"); Telugu speech mixes English words in Telugu script. Those loan words are mapped to one Latin
-// form, digits in any script become 0-9, and punctuation goes. Hindi and Telugu words otherwise stay in
-// their own script; the phrase tables list them in both scripts.
+// "ईएमडी"); Telugu and Kannada speech mix English words in their own script. Those loan words are mapped
+// to one Latin form, digits in any script become 0-9, and punctuation goes. Hindi, Telugu and Kannada words
+// otherwise stay in their own script; the phrase tables list them in both scripts. Kannada adds case endings
+// to loan words ("ಟೆಂಡರ್‌ಗಳನ್ನು", "EMDಗಳು"): the ending is split off, so the loan word is found.
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 const TELUGU_DIGITS = "౦౧౨౩౪౫౬౭౮౯";
+const KANNADA_DIGITS = "೦೧೨೩೪೫೬೭೮೯";
 
-/** English words as speech engines spell them in Devanagari or Telugu script → one Latin form. */
+/** English words as speech engines spell them in Devanagari, Telugu or Kannada script → one Latin form. */
 const LOAN_WORDS: Record<string, string> = {
 	// Devanagari
 	टेंडर: "tender",
@@ -115,6 +117,67 @@ const LOAN_WORDS: Record<string, string> = {
 	రిజెక్ట్: "reject",
 	మార్జిన్: "margin",
 	డెడ్‌లైన్: "deadline",
+	// Kannada
+	ಟೆಂಡರ್: "tender",
+	ಟೆಂಡರ್ಸ್: "tenders",
+	ಟೆಂಡರ್ಗಳು: "tenders",
+	ಇಎಂಡಿ: "emd",
+	ಈಎಂಡಿ: "emd",
+	ಇಎಮ್ಡಿ: "emd",
+	ಸಿಸಿಟಿವಿ: "cctv",
+	ಜಿಎಚ್ಎಂಸಿ: "ghmc",
+	ಜಿಹೆಚ್ಎಂಸಿ: "ghmc",
+	ಟಿಜಿಟಿಎಸ್: "tgts",
+	ಎಪಿಟಿಎಸ್: "apts",
+	ಸಿಪಿಪಿಪಿ: "cppp",
+	ಜೆಮ್: "gem",
+	ಬಿಡ್: "bid",
+	ಬಿಡ್ಸ್: "bids",
+	ವ್ಯಾಲ್ಯೂ: "value",
+	ಲಾಸ್ಟ್: "last",
+	ಡೇಟ್: "date",
+	ಡೆಡ್ಲೈನ್: "deadline",
+	ಪೋರ್ಟಲ್: "portal",
+	ಪ್ರೊಫೈಲ್: "profile",
+	ಪ್ರೊಫೈಲ: "profile",
+	ಫಿಲ್ಟರ್: "filter",
+	ಮ್ಯಾಚ್: "match",
+	ಮ್ಯಾಚ್ಡ್: "matched",
+	ಲಿಸ್ಟ್: "list",
+	ಅಪ್ಡೇಟ್: "update",
+	ಡೀಟೇಲ್ಸ್: "details",
+	ಸರ್ಚ್: "search",
+	ಡೆಮೊ: "demo",
+	ಡೆಮೋ: "demo",
+	ರೀಸೆಟ್: "reset",
+	ಓಕೆ: "ok",
+	ಗೋ: "go",
+	ನೋ: "no",
+	ನೋಗೋ: "nogo",
+	ನೆಟ್ವರ್ಕಿಂಗ್: "networking",
+	ನೆಟ್ವರ್ಕ್: "network",
+	ವೈಫೈ: "wifi",
+	ಫೈರ್ವಾಲ್: "firewall",
+	ಸರ್ವರ್: "server",
+	ಸೋಲಾರ್: "solar",
+	ಯುಪಿಎಸ್: "ups",
+	ಕ್ಯಾಮೆರಾ: "camera",
+	ಕ್ಯಾಮರಾ: "camera",
+	ಹಾರ್ಡ್ವೇರ್: "hardware",
+	ಕಂಪ್ಯೂಟರ್: "computer",
+	ಸಿವಿಲ್: "civil",
+	ಕೇಟರಿಂಗ್: "catering",
+	ಬಯೋಮೆಟ್ರಿಕ್: "biometric",
+	ಫರ್ನಿಚರ್: "furniture",
+	ನಂಬರ್: "number",
+	ಪರ್ಸೆಂಟ್: "percent",
+	ಸಬ್ಮಿಟ್: "submit",
+	ಎಲಿಜಿಬಲ್: "eligible",
+	ಅಪ್ರೂವ್: "approve",
+	ಅಪ್ರೂವಲ್: "approval",
+	ಪೆಂಡಿಂಗ್: "pending",
+	ರಿಜೆಕ್ಟ್: "reject",
+	ಮಾರ್ಜಿನ್: "margin",
 };
 
 /** Latin spellings that speech engines and people vary: one form each. */
@@ -152,14 +215,36 @@ function mapDigits(text: string): string {
 	for (const ch of text) {
 		const d = DEVANAGARI_DIGITS.indexOf(ch);
 		const t = TELUGU_DIGITS.indexOf(ch);
-		out += d >= 0 ? String(d) : t >= 0 ? String(t) : ch;
+		const k = KANNADA_DIGITS.indexOf(ch);
+		out += d >= 0 ? String(d) : t >= 0 ? String(t) : k >= 0 ? String(k) : ch;
 	}
 	return out;
 }
 
+const KANNADA = /[\u0C80-\u0CFF]/;
+
+/** Kannada loan words, longest first, for splitting off case endings. */
+const KANNADA_LOANS = Object.keys(LOAN_WORDS)
+	.filter((k) => KANNADA.test(k) && k.length >= 3)
+	.sort((a, z) => z.length - a.length);
+
+/** "ಟೆಂಡರ್ಗಳನ್ನು" → "tender ಗಳನ್ನು": a Kannada loan word with a case ending, the ending kept apart. */
+function splitKannadaLoan(word: string): string | null {
+	if (!KANNADA.test(word)) return null;
+	const stem = KANNADA_LOANS.find(
+		(k) =>
+			word.startsWith(k) && KANNADA.test(word.slice(k.length, k.length + 1)),
+	);
+	return stem ? `${LOAN_WORDS[stem]} ${word.slice(stem.length)}` : null;
+}
+
 /** Lower case, digits 0-9, no punctuation (except a decimal point and %), loan words in Latin. */
 export function normalize(raw: string): string {
-	let text = mapDigits(raw.normalize("NFC").toLowerCase());
+	let text = mapDigits(raw.normalize("NFC").toLowerCase())
+		// Kannada writes a zero-width non-joiner inside words ("ಟೆಂಡರ್‌ಗಳು"): one word, without it.
+		.replace(/([\u0C80-\u0CFF])[\u200C\u200D](?=[\u0C80-\u0CFF])/gu, "$1")
+		// "EMDಗಳು", "50ಲಕ್ಷ": a Latin word or number with a Kannada ending → two words.
+		.replace(/([a-z0-9])(?=[\u0C80-\u0CFF])/g, "$1 ");
 	// Keep letters of any script, combining marks, digits, decimal points, % and spaces.
 	text = text
 		.replace(/[^\p{L}\p{M}\p{N}.%\s-]/gu, " ")
@@ -173,7 +258,9 @@ export function normalize(raw: string): string {
 	}
 	const words = text.split(" ").map((w) => {
 		const bare = w.replace(/^-+|-+$/g, "");
-		return LOAN_WORDS[bare] ?? LATIN_VARIANTS[bare] ?? bare;
+		return (
+			LOAN_WORDS[bare] ?? LATIN_VARIANTS[bare] ?? splitKannadaLoan(bare) ?? bare
+		);
 	});
 	return words.join(" ").replace(/\s+/g, " ").trim();
 }
@@ -186,9 +273,9 @@ export function hasAny(text: string, phrases: readonly string[]): boolean {
 	);
 }
 
-/** Indic words take suffixes ("टेंडरों", "లక్షలు"): a phrase may also start a longer word. */
+/** Indic words take suffixes ("टेंडरों", "లక్షలు", "ಲಕ್ಷಕ್ಕಿಂತ"): a phrase may also start a longer word. */
 function startsWord(padded: string, phrase: string): boolean {
-	if (!/[ऀ-ॿఀ-౿]$/.test(phrase)) return false;
+	if (!/[ऀ-ॿఀ-౿ಀ-೿]$/.test(phrase)) return false;
 	return padded.includes(` ${phrase}`);
 }
 

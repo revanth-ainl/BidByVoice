@@ -1,5 +1,6 @@
 "use client";
-// The Tenders screen: tabs by relevance and status, filter chips set by voice, rows, and a details panel.
+// The Tenders screen: a summary row, then one clean list under a segmented control, with search, and a
+// details panel.
 // It follows the shared filter, so what is read out on Talk is what is listed here.
 import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
@@ -7,20 +8,29 @@ import {
 	applyFilter,
 	counts,
 	DEFAULT_FILTER,
+	NATURAL_ORDER,
+	type Order,
+	type Sort,
 	type TenderFilter,
 } from "@/domain/filters";
-import { inrShort } from "@/domain/format";
+import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
+import { todayFigures } from "@/domain/today";
 import type { ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
-import { IconMic, IconX } from "../icons";
-import { Badge, ButtonLink, Card, cx } from "../ui";
 import {
-	BandChip,
-	BidChip,
-	ClosesCell,
-	Flags,
+	IconChevronDown,
+	IconChevronRight,
+	IconMic,
+	IconSearch,
+	IconX,
+} from "../icons";
+import { PageActions } from "../PageActions";
+import { ButtonLink, cx } from "../ui";
+import {
+	FlagText,
 	filterChips,
-	MatchBar,
+	MatchScore,
+	StatusLabel,
 	sourceLine,
 } from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
@@ -48,30 +58,89 @@ function tabFilter(f: TenderFilter, key: TabKey): TenderFilter {
 	return { ...f, view: "active", bands: [key] };
 }
 
+/** The columns: Tender, Value, EMD, Closes, [Status,] Match, and the chevron. */
+const COLS = "md:grid-cols-[minmax(0,1fr)_6rem_5.5rem_7rem_5rem_1rem]";
+const COLS_KEPT =
+	"md:grid-cols-[minmax(0,1fr)_6rem_5.5rem_7rem_9.5rem_4.5rem_1rem]";
+
+const SORT_WORDS: Record<Sort, Record<Order, string>> = {
+	score: { desc: "best match first", asc: "lowest match first" },
+	closing: { asc: "closing soonest first", desc: "closing latest first" },
+	value: { desc: "highest value first", asc: "lowest value first" },
+	emd: { desc: "highest EMD first", asc: "lowest EMD first" },
+	status: { asc: "earliest stage first", desc: "latest stage first" },
+};
+
+/** A column header that sorts the list; a second click turns the order round. */
+function SortHeader({
+	sort,
+	label,
+	filter,
+	align = "right",
+}: {
+	sort: Sort;
+	label: string;
+	filter: TenderFilter;
+	align?: "left" | "right";
+}) {
+	const active = filter.sort === sort;
+	const order = active ? (filter.order ?? NATURAL_ORDER[sort]) : null;
+	const next: Order =
+		active && order ? (order === "asc" ? "desc" : "asc") : NATURAL_ORDER[sort];
+	return (
+		<button
+			type="button"
+			onClick={() => setFilter((f) => ({ ...f, sort, order: next }))}
+			aria-label={`Sort by ${label}, ${SORT_WORDS[sort][next]}`}
+			className={cx(
+				"group inline-flex items-center gap-1 hover:text-ink",
+				align === "right" ? "justify-self-end" : "justify-self-start",
+				active && "text-ink",
+			)}
+		>
+			{label}
+			<IconChevronDown
+				aria-hidden
+				className={cx(
+					"size-3 transition-transform",
+					active ? "opacity-100" : "opacity-0 group-hover:opacity-40",
+					order === "asc" && "rotate-180",
+				)}
+			/>
+			{active && order && (
+				<span className="sr-only">(sorted, {SORT_WORDS[sort][order]})</span>
+			)}
+		</button>
+	);
+}
+
 function Row({
 	t,
+	kept,
 	onOpen,
 }: {
 	t: ScoredTender;
+	/** Our tenders: show the bid's stage in its own column. */
+	kept: boolean;
 	onOpen: (t: ScoredTender) => void;
 }) {
+	const urgent = isUrgent(t.days_to_close);
+	const today = t.days_to_close === 0;
 	return (
-		<motion.li
-			layout
-			initial={{ opacity: 0, y: 6 }}
-			animate={{ opacity: 1, y: 0 }}
-			exit={{ opacity: 0 }}
-			transition={{ duration: 0.18 }}
+		<li
+			className={cx(
+				today &&
+					"bg-danger-soft/60 shadow-[inset_3px_0_0_var(--color-danger)] dark:bg-danger-soft/30",
+			)}
 		>
 			<button
 				type="button"
 				onClick={() => onOpen(t)}
-				className="grid w-full gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-voice/50 hover:bg-surface md:grid-cols-[7rem_minmax(0,1fr)_6.5rem_6rem_6.5rem] md:items-center"
+				className={cx(
+					"grid w-full items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left transition-colors hover:bg-fill/60 md:px-5",
+					kept ? COLS_KEPT : COLS,
+				)}
 			>
-				<span className="flex items-center gap-2 md:flex-col md:items-start">
-					<MatchBar score={t.score} band={t.band} />
-					{t.bid ? <BidChip t={t} /> : <BandChip band={t.band} />}
-				</span>
 				<span className="min-w-0">
 					<span className="flex items-center gap-2">
 						{t.status === "new" && (
@@ -82,36 +151,56 @@ function Row({
 								<span className="sr-only">New</span>
 							</span>
 						)}
-						<span className="truncate font-medium">{t.title}</span>
+						<span className="truncate text-[15px] font-medium">{t.title}</span>
 					</span>
-					<span className="mt-0.5 block truncate text-sm text-muted">
-						{sourceLine(t)}
+					<span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+						<span className="truncate">{sourceLine(t)}</span>
+						<FlagText flags={t.flags} />
 					</span>
-					{t.flags.length > 0 && (
-						<span className="mt-1.5 block">
-							<Flags flags={t.flags} />
-						</span>
-					)}
-				</span>
-				{/* On phones the three figures sit side by side under the title; on wide screens they are columns. */}
-				<span className="grid grid-cols-3 gap-3 border-t border-border pt-3 text-sm md:contents md:border-0 md:pt-0">
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">Value</span>
-						<span className="font-medium tabular-nums">
-							{inrShort(t.value)}
-						</span>
-					</span>
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">EMD</span>
-						<span className="tabular-nums">{inrShort(t.emd)}</span>
-					</span>
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">Closes</span>
-						<ClosesCell t={t} />
+					{/* Phones: the figures on one line under the title. */}
+					<span className="mt-1 flex flex-wrap items-center gap-x-1 text-[13px] text-muted md:hidden">
+						{inrShort(t.value)} · EMD {inrShort(t.emd)} ·{" "}
+						<span className={urgent ? "font-medium text-danger" : undefined}>
+							{daysLeftText(t.days_to_close)}
+						</span>{" "}
+						·{" "}
+						{t.bid ? <StatusLabel status={t.bid.bid_status} /> : `${t.score}%`}
 					</span>
 				</span>
+				<span className="hidden text-right text-[15px] tabular-nums md:block">
+					{inrShort(t.value)}
+				</span>
+				<span className="hidden text-right text-[13px] tabular-nums text-muted md:block">
+					{inrShort(t.emd)}
+				</span>
+				<span className="hidden text-right md:block">
+					<span className="block text-[13px] tabular-nums">
+						{shortDate(t.closing_at)}
+					</span>
+					<span
+						className={cx(
+							"block text-[12px]",
+							urgent ? "font-medium text-danger" : "text-muted",
+						)}
+					>
+						{daysLeftText(t.days_to_close)}
+					</span>
+				</span>
+				{kept && (
+					<span className="hidden text-[13px] md:block">
+						{t.bid ? (
+							<StatusLabel status={t.bid.bid_status} />
+						) : (
+							<span className="text-muted">No bid yet</span>
+						)}
+					</span>
+				)}
+				<span className="hidden text-right text-[13px] md:block">
+					<MatchScore score={t.score} band={t.band} />
+				</span>
+				<IconChevronRight className="hidden size-4 text-muted/60 md:block" />
 			</button>
-		</motion.li>
+		</li>
 	);
 }
 
@@ -120,9 +209,17 @@ export function TendersView() {
 	const filter = useDemoSelect((s) => s.filter);
 	const [openId, setOpenId] = useState<string | null>(null);
 
+	// The active view with no band chosen means Matched, as on Talk.
+	const shownFilter = useMemo<TenderFilter | null>(
+		() =>
+			filter && filter.view === "active" && filter.bands.length === 0
+				? { ...filter, bands: ["matched"] }
+				: filter,
+		[filter],
+	);
 	const list = useMemo(
-		() => (scored && filter ? applyFilter(scored, filter) : []),
-		[scored, filter],
+		() => (scored && shownFilter ? applyFilter(scored, shownFilter) : []),
+		[scored, shownFilter],
 	);
 	const tally = useMemo(() => (scored ? counts(scored) : null), [scored]);
 	const open = useMemo(
@@ -131,86 +228,147 @@ export function TendersView() {
 	);
 	const onClose = useCallback(() => setOpenId(null), []);
 
-	if (!scored || !filter || !tally) {
+	if (!scored || !filter || !shownFilter || !tally) {
 		return (
-			<div className="space-y-3" aria-busy="true">
-				{[0, 1, 2, 3].map((i) => (
-					<div
-						key={i}
-						className="h-20 animate-pulse rounded-2xl border border-border bg-card"
-					/>
-				))}
-			</div>
+			<div
+				className="mx-auto h-96 max-w-5xl animate-pulse rounded-2xl bg-fill"
+				aria-busy="true"
+			/>
 		);
 	}
 
-	const activeTab = tabOf(filter);
-	const chips = filterChips(filter);
+	const activeTab = tabOf(shownFilter);
+	const kept = activeTab === "kept";
+	const matched = scored.filter(
+		(t) => t.band === "matched" && (t.status === "new" || t.status === "seen"),
+	);
+	const soon = todayFigures(scored, []).closingSoon.length;
+	const summary = [
+		{
+			label: "Matched",
+			value: String(tally.matched),
+			note:
+				tally.new > 0 ? `${tally.new} new since you last looked` : "All seen",
+		},
+		{
+			label: "Closing in 3 days",
+			value: String(soon),
+			note: "Matched or kept, not yet submitted",
+			alert: soon > 0,
+		},
+		{
+			label: "Value matched",
+			value: inrShort(matched.reduce((n, t) => n + t.value, 0)),
+			note: "Total of the matched tenders",
+		},
+		{
+			label: "EMD to lodge",
+			value: inrShort(matched.reduce((n, t) => n + t.emd, 0)),
+			note: "If you bid on all of them",
+		},
+	];
+	const chips = filterChips(filter).filter((c) => c.key !== "keyword");
 
 	return (
-		<div>
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<h1 className="text-2xl font-semibold tracking-tight">Tenders</h1>
-					<p className="mt-1 text-sm text-muted">
-						Found for your company and scored against your profile.{" "}
-						{tally.new > 0 && (
-							<span className="text-ink">
-								{tally.new} new matched tender{tally.new === 1 ? "" : "s"}.
-							</span>
-						)}
-					</p>
-				</div>
-				<ButtonLink href="/talk" variant="voice" size="md">
+		<div className="mx-auto max-w-5xl">
+			<PageActions>
+				<ButtonLink href="/talk" variant="ghost" size="sm" className="h-7">
 					<IconMic className="size-4" />
 					Ask by voice
 				</ButtonLink>
+			</PageActions>
+
+			{/* Summary, as in a Stripe dashboard: the matched list in four figures. */}
+			<dl className="grid grid-cols-2 overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08] lg:grid-cols-4">
+				{summary.map((f, i) => (
+					<div
+						key={f.label}
+						className={cx(
+							"px-5 py-4",
+							i % 2 === 1 && "border-l border-border",
+							i >= 2 && "border-t border-border lg:border-t-0",
+							i === 2 && "lg:border-l",
+						)}
+					>
+						<dt className="text-[13px] text-muted">{f.label}</dt>
+						<dd
+							className={cx(
+								"mt-1 text-[24px] font-semibold leading-tight tabular-nums",
+								f.alert && "text-danger",
+							)}
+						>
+							{f.value}
+						</dd>
+						<dd className="mt-0.5 text-[12px] text-muted">{f.note}</dd>
+					</div>
+				))}
+			</dl>
+
+			<div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
+				<LayoutGroup>
+					<div
+						role="tablist"
+						aria-label="Tender lists"
+						className="flex gap-0.5 overflow-x-auto rounded-[10px] bg-fill p-0.5 [scrollbar-width:none]"
+					>
+						{TABS.map((tab) => {
+							const selected = activeTab === tab.key;
+							return (
+								<button
+									key={tab.key}
+									type="button"
+									role="tab"
+									aria-selected={selected}
+									onClick={() => setFilter((f) => tabFilter(f, tab.key))}
+									className={cx(
+										"relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium",
+										selected ? "text-ink" : "text-muted hover:text-ink",
+									)}
+								>
+									{selected && (
+										<motion.span
+											layoutId="tab-pill"
+											className="absolute inset-0 rounded-lg bg-card shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+											transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+										/>
+									)}
+									<span className="relative">{tab.label}</span>
+									<span className="relative tabular-nums text-muted">
+										{tally[tab.key]}
+									</span>
+								</button>
+							);
+						})}
+					</div>
+				</LayoutGroup>
+				<label className="relative md:ml-auto md:w-64">
+					<span className="sr-only">Search tenders</span>
+					<IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+					<input
+						type="search"
+						value={filter.keyword ?? ""}
+						onChange={(e) =>
+							setFilter((f) => ({
+								...f,
+								keyword: e.target.value.trim() ? e.target.value : null,
+							}))
+						}
+						placeholder="Search"
+						className="h-9 w-full rounded-[10px] bg-fill pl-9 pr-3 text-[15px] placeholder:text-muted"
+					/>
+				</label>
 			</div>
 
-			<LayoutGroup>
-				<div
-					role="tablist"
-					aria-label="Tender lists"
-					className="mt-6 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1"
-				>
-					{TABS.map((tab) => {
-						const selected = activeTab === tab.key;
-						return (
-							<button
-								key={tab.key}
-								type="button"
-								role="tab"
-								aria-selected={selected}
-								onClick={() => setFilter((f) => tabFilter(f, tab.key))}
-								className={cx(
-									"relative flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium",
-									selected ? "text-ink" : "text-muted hover:text-ink",
-								)}
-							>
-								{selected && (
-									<motion.span
-										layoutId="tab-pill"
-										className="absolute inset-0 rounded-xl bg-surface ring-1 ring-border"
-										transition={{ type: "spring", stiffness: 500, damping: 40 }}
-									/>
-								)}
-								<span className="relative">{tab.label}</span>
-								<span className="relative rounded-full bg-neutral-soft px-1.5 text-xs tabular-nums">
-									{tally[tab.key]}
-								</span>
-							</button>
-						);
-					})}
-				</div>
-			</LayoutGroup>
-
 			{chips.length > 0 && (
-				<div className="mt-4 flex flex-wrap items-center gap-2">
-					<span className="text-xs text-muted">Filtered by voice:</span>
+				<div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+					<span className="text-muted">Filtered by voice:</span>
 					{chips.map((c) => (
-						<Badge key={c.key} tone="violet" className="py-1">
+						<span
+							key={c.key}
+							className="rounded-full bg-voice-soft px-2.5 py-1 font-medium text-voice"
+						>
 							{c.label}
-						</Badge>
+						</span>
 					))}
 					<button
 						type="button"
@@ -221,44 +379,61 @@ export function TendersView() {
 								bands: f.bands,
 							}))
 						}
-						className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-muted hover:bg-surface hover:text-ink"
+						className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-muted hover:bg-fill hover:text-ink"
 					>
 						<IconX className="size-3.5" /> Clear filters
 					</button>
 				</div>
 			)}
 
-			<div
-				className="mt-4 hidden px-4 text-xs font-medium text-muted md:grid md:grid-cols-[7rem_minmax(0,1fr)_6.5rem_6rem_6.5rem] md:gap-3"
-				aria-hidden
-			>
-				<span>Match</span>
-				<span>Tender</span>
-				<span>Value</span>
-				<span>EMD</span>
-				<span>Closes</span>
+			<div className="mt-4 overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+				<div
+					className={cx(
+						"hidden gap-x-4 border-b border-border px-5 py-2.5 text-[12px] font-medium text-muted md:grid",
+						kept ? COLS_KEPT : COLS,
+					)}
+				>
+					<span>Tender</span>
+					<SortHeader sort="value" label="Value" filter={shownFilter} />
+					<SortHeader sort="emd" label="EMD" filter={shownFilter} />
+					<SortHeader sort="closing" label="Closes" filter={shownFilter} />
+					{kept && (
+						<SortHeader
+							sort="status"
+							label="Status"
+							filter={shownFilter}
+							align="left"
+						/>
+					)}
+					<SortHeader sort="score" label="Match" filter={shownFilter} />
+					<span />
+				</div>
+				{list.length === 0 ? (
+					<div className="px-6 py-14 text-center">
+						<p className="font-medium">Nothing here</p>
+						<p className="mt-1 text-[13px] text-muted">
+							{chips.length || filter.keyword
+								? "No tender fits these filters. Clear them, or say “filter hatao”."
+								: activeTab === "kept"
+									? "Tenders you keep appear here. Say “Isko rakh lo” about a matched tender."
+									: activeTab === "not_for_us"
+										? "Tenders you set aside appear here, with the reason."
+										: "No tenders in this list yet. Say “Naye tender dhoondo”."}
+						</p>
+					</div>
+				) : (
+					<ul className="divide-y divide-border">
+						{list.map((t) => (
+							<Row
+								key={t.id}
+								t={t}
+								kept={kept}
+								onOpen={(x) => setOpenId(x.id)}
+							/>
+						))}
+					</ul>
+				)}
 			</div>
-
-			{list.length === 0 ? (
-				<Card className="mt-3 p-10 text-center">
-					<p className="font-medium">Nothing here</p>
-					<p className="mt-1 text-sm text-muted">
-						{chips.length
-							? "No tender fits these filters. Say “filter hatao” or clear them."
-							: activeTab === "kept"
-								? "Kept tenders appear here. Say “Isko rakh lo” about a matched tender."
-								: activeTab === "not_for_us"
-									? "Tenders you set aside appear here, with the reason."
-									: "No tenders in this list yet. Say “Naye tender dhoondo”."}
-					</p>
-				</Card>
-			) : (
-				<ul className="mt-2 space-y-2">
-					{list.map((t) => (
-						<Row key={t.id} t={t} onOpen={(x) => setOpenId(x.id)} />
-					))}
-				</ul>
-			)}
 
 			<TenderDrawer tender={open} onClose={onClose} />
 		</div>

@@ -1,13 +1,22 @@
 "use client";
-// The app frame: a left sidebar on wide screens, a bottom bar on phones, and a top bar.
+// The app frame, in the manner of Linear and Stripe: a quiet sidebar with live counts and the company it
+// works for, a slim top bar with the screen's title and its actions, and a tab bar on phones.
 // There is no sign-in anywhere: every screen opens directly.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import {
+	type ComponentType,
+	type ReactNode,
+	type SVGProps,
+	useMemo,
+} from "react";
+import { todayFigures } from "@/domain/today";
+import { useDemoSelect, useScored } from "@/state/store";
 import { Brand } from "./Brand";
 import { ConnectionChip } from "./ConnectionChip";
 import { IconClock, IconList, IconMic } from "./icons";
-import { ThemeToggle } from "./ThemeToggle";
+import { LogoMark } from "./Logo";
+import { PAGE_ACTIONS_ID } from "./PageActions";
 import { cx } from "./ui";
 
 type NavItem = {
@@ -26,76 +35,113 @@ function isActive(pathname: string, href: string) {
 	return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Live counts beside the menu: approvals waiting on Talk, new matches on Tenders. */
+function useCounts(): Record<string, number> {
+	const scored = useScored();
+	const requests = useDemoSelect((s) => s.requests);
+	return useMemo(() => {
+		if (!scored || !requests) return {} as Record<string, number>;
+		const f = todayFigures(scored, requests);
+		return { "/talk": f.waiting, "/tenders": f.newMatches };
+	}, [scored, requests]);
+}
+
+function initials(name: string) {
+	return name
+		.split(/\s+/)
+		.filter((w) => /^[A-Za-z]/.test(w))
+		.slice(0, 2)
+		.map((w) => w[0]?.toUpperCase())
+		.join("");
+}
+
 export function AppShell({
 	children,
 	topBarExtra,
 }: {
 	children: ReactNode;
-	/** Controls placed in the top bar before the theme switch (language, reset). */
+	/** Controls at the right of the top bar (language, settings). */
 	topBarExtra?: ReactNode;
 }) {
 	const pathname = usePathname();
+	const counts = useCounts();
+	const company = useDemoSelect((s) => s.profile.company_name);
+	const title =
+		NAV.find((n) => isActive(pathname, n.href))?.label ?? "BidByVoice";
 
 	return (
-		<div className="flex min-h-dvh bg-surface">
+		<div className="flex min-h-dvh bg-background">
 			{/* Sidebar (wide screens) */}
-			<aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-card px-3 py-4 md:flex">
+			<aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface px-3 pb-3 pt-4 md:flex">
 				<Brand className="px-2" />
-				<nav aria-label="Main" className="mt-8">
-					<ul className="space-y-1">
+				<nav aria-label="Main" className="mt-6">
+					<ul className="space-y-px">
 						{NAV.map((item) => {
 							const active = isActive(pathname, item.href);
+							const n = counts[item.href] ?? 0;
 							return (
 								<li key={item.href}>
 									<Link
 										href={item.href}
 										aria-current={active ? "page" : undefined}
 										className={cx(
-											"flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+											"flex h-8 items-center gap-2.5 rounded-md px-2 text-[14px] transition-colors",
 											active
-												? "bg-voice-soft text-voice"
-												: "text-muted hover:bg-surface hover:text-ink",
+												? "bg-black/[0.06] font-medium text-ink dark:bg-white/10"
+												: "text-ink/75 hover:bg-black/[0.04] hover:text-ink dark:hover:bg-white/5",
 										)}
 									>
-										<item.icon className="size-5" />
-										{item.label}
+										<item.icon
+											className={cx(
+												"size-4",
+												active ? "text-ink" : "text-muted",
+											)}
+										/>
+										<span className="flex-1">{item.label}</span>
+										{n > 0 && (
+											<span className="min-w-5 rounded-full bg-black/[0.06] px-1.5 text-center text-[11px] font-semibold tabular-nums text-muted dark:bg-white/10">
+												{n}
+											</span>
+										)}
 									</Link>
 								</li>
 							);
 						})}
 					</ul>
 				</nav>
-				<div className="mt-auto rounded-xl border border-border bg-surface p-3 text-xs leading-relaxed text-muted">
-					<p className="font-medium text-ink">No login needed</p>
-					<p className="mt-1">
-						A prototype on sample data. Your changes stay in this browser.
-					</p>
+
+				{/* The company it works for, and where its tenders come from. */}
+				<div className="mt-auto flex items-center gap-2.5 rounded-lg px-2 py-2">
+					<span className="grid size-8 shrink-0 place-items-center rounded-md bg-ink text-[12px] font-semibold text-background">
+						{company ? initials(company) : ""}
+					</span>
+					<span className="min-w-0 flex-1 leading-tight">
+						<span className="block truncate text-[13px] font-medium">
+							{company ?? "Your company"}
+						</span>
+						<ConnectionChip className="text-[12px] text-muted" />
+					</span>
 				</div>
 			</aside>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Top bar */}
-				<header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-card/90 px-4 backdrop-blur md:px-6">
-					<Brand className="md:hidden" />
-					<span className="hidden text-sm text-muted md:inline">
-						Find bids for your company, by voice
-					</span>
-					<div className="ml-auto flex items-center gap-2">
-						<ConnectionChip />
-						{topBarExtra}
-						<ThemeToggle />
-					</div>
+				{/* Top bar: the screen's title and actions, then language and settings. */}
+				<header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl md:px-6">
+					<LogoMark size={24} className="shrink-0 md:hidden" />
+					<h1 className="text-[15px] font-semibold">{title}</h1>
+					<div id={PAGE_ACTIONS_ID} className="flex items-center gap-2" />
+					<div className="ml-auto flex items-center gap-2">{topBarExtra}</div>
 				</header>
 
-				<main id="main" className="flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10">
+				<main id="main" className="flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10">
 					{children}
 				</main>
 			</div>
 
-			{/* Bottom bar (phones) */}
+			{/* Tab bar (phones) */}
 			<nav
 				aria-label="Main"
-				className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+				className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
 			>
 				<ul className="grid grid-cols-3">
 					{NAV.map((item) => {
@@ -106,7 +152,7 @@ export function AppShell({
 									href={item.href}
 									aria-current={active ? "page" : undefined}
 									className={cx(
-										"flex flex-col items-center gap-1 py-2.5 text-xs font-medium",
+										"flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[11px] font-medium",
 										active ? "text-voice" : "text-muted",
 									)}
 								>

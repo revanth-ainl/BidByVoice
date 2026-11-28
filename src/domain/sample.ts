@@ -603,10 +603,12 @@ const SEEDS: Seed[] = [
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Closing time is 17:00 India time on the closing day. */
+/** Tenders close at 5 pm IST; one due today closes at 11:59 pm, so the demo looks the same all day. */
 function closingIso(now: Date, days: number): string {
 	const d = new Date(now.getTime() + days * DAY);
 	const ist = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
-	ist.setUTCHours(17, 0, 0, 0);
+	if (days === 0) ist.setUTCHours(23, 59, 0, 0);
+	else ist.setUTCHours(17, 0, 0, 0);
 	return new Date(ist.getTime() - 5.5 * 60 * 60 * 1000).toISOString();
 }
 
@@ -683,6 +685,7 @@ export function sampleRequests(now: Date = new Date()): PendingRequest[] {
 			ask: {
 				hi: "TGTS स्कूल Wi-Fi tender के लिए switch OEM को authorisation letter माँगने वाला email भेजूँ?",
 				te: "TGTS స్కూల్ Wi-Fi టెండర్ కోసం switch OEMకు authorisation letter అడుగుతూ email పంపాలా?",
+				kn: "TGTS ಶಾಲೆ Wi-Fi ಟೆಂಡರ್‌ಗಾಗಿ switch OEMಗೆ authorisation letter ಕೇಳುವ email ಕಳುಹಿಸಲೇ?",
 				en: "Send the email asking the switch OEM for an authorisation letter for the TGTS schools Wi-Fi tender?",
 			},
 			status: "pending",
@@ -696,6 +699,7 @@ export function sampleRequests(now: Date = new Date()): PendingRequest[] {
 			ask: {
 				hi: "TGTS स्कूल Wi-Fi tender में 58 लाख 90 हज़ार का price भरूँ? Margin 11% है।",
 				te: "TGTS స్కూల్ Wi-Fi టెండర్‌లో 58 లక్షల 90 వేల ధర వేయాలా? Margin 11%.",
+				kn: "TGTS ಶಾಲೆ Wi-Fi ಟೆಂಡರ್‌ನಲ್ಲಿ 58 ಲಕ್ಷ 90 ಸಾವಿರ ಬೆಲೆ ಹಾಕಲೇ? Margin 11%.",
 				en: "Quote 58 lakh 90 thousand for the TGTS schools Wi-Fi tender? The margin is 11%.",
 			},
 			status: "pending",
@@ -709,6 +713,7 @@ export function sampleRequests(now: Date = new Date()): PendingRequest[] {
 			ask: {
 				hi: "GHMC CCTV tender में pre-bid query भेजूँ कि experience के लिए 50% के दो काम भी माने जाएँ?",
 				te: "GHMC CCTV టెండర్‌లో experience కోసం 50% విలువ ఉన్న రెండు పనులు అంగీకరించమని pre-bid query పంపాలా?",
+				kn: "GHMC CCTV ಟೆಂಡರ್‌ನಲ್ಲಿ experienceಗಾಗಿ 50% ಮೌಲ್ಯದ ಎರಡು ಕೆಲಸಗಳನ್ನು ಒಪ್ಪಿಕೊಳ್ಳುವಂತೆ pre-bid query ಕಳುಹಿಸಲೇ?",
 				en: "Send a pre-bid query to GHMC asking them to accept two similar works of 50% each for the experience criterion?",
 			},
 			status: "pending",

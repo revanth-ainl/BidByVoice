@@ -5,7 +5,7 @@ import { IconMoon, IconSun } from "./icons";
 import { cx } from "./ui";
 
 export function ThemeToggle({ className }: { className?: string }) {
-	const [theme, setTheme] = useState<Theme>("dark");
+	const [theme, setTheme] = useState<Theme>("light");
 	useEffect(() => setTheme(currentTheme()), []);
 
 	const next: Theme = theme === "dark" ? "light" : "dark";
@@ -17,16 +17,16 @@ export function ThemeToggle({ className }: { className?: string }) {
 				setTheme(next);
 			}}
 			className={cx(
-				"grid size-10 place-items-center rounded-xl text-muted hover:bg-surface hover:text-ink",
+				"grid size-9 place-items-center rounded-full text-muted hover:bg-fill hover:text-ink",
 				className,
 			)}
 			aria-label={`Switch to ${next} theme`}
 			title={`Switch to ${next} theme`}
 		>
 			{theme === "dark" ? (
-				<IconSun className="size-5" />
+				<IconSun className="size-[18px]" />
 			) : (
-				<IconMoon className="size-5" />
+				<IconMoon className="size-[18px]" />
 			)}
 		</button>
 	);

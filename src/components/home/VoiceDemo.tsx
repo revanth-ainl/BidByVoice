@@ -54,19 +54,14 @@ export function VoiceDemo() {
 		!reduce && shown < SCRIPT.length && SCRIPT[shown]?.who === "you";
 
 	return (
-		<div className="relative rounded-3xl border border-border bg-card p-4 shadow-xl shadow-black/5 sm:p-5">
-			<div className="flex items-center justify-between border-b border-border pb-3">
-				<div className="flex items-center gap-2 text-sm font-medium">
-					<span className="size-2 rounded-full bg-success" aria-hidden />
-					Talk
-				</div>
-				<span className="rounded-full bg-voice-soft px-2.5 py-1 text-xs font-medium text-voice">
-					हिंदी + English
-				</span>
+		<div className="overflow-hidden rounded-[32px] bg-card text-left shadow-[0_30px_80px_-20px_rgba(0,0,0,0.25)] ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
+			<div className="flex items-center justify-between px-5 pb-3 pt-4">
+				<span className="text-[17px] font-semibold">Talk</span>
+				<span className="text-[13px] text-muted">हिंदी + English</span>
 			</div>
 
 			<ol
-				className="mt-4 flex h-[22rem] flex-col justify-end gap-2.5 overflow-hidden"
+				className="flex h-[22rem] flex-col justify-end gap-2 overflow-hidden px-4 [mask-image:linear-gradient(to_bottom,transparent,black_3rem)]"
 				aria-label="Sample conversation"
 			>
 				<AnimatePresence initial={false}>
@@ -76,21 +71,19 @@ export function VoiceDemo() {
 							// biome-ignore lint/suspicious/noArrayIndexKey: fixed script
 							key={i}
 							layout={!reduce}
-							initial={reduce ? false : { opacity: 0, y: 12, scale: 0.98 }}
-							animate={{ opacity: 1, y: 0, scale: 1 }}
-							transition={{ type: "spring", stiffness: 380, damping: 32 }}
+							initial={reduce ? false : { opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ type: "spring", bounce: 0, duration: 0.4 }}
 							className={cx(
-								"max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
-								line.who === "you" &&
-									"ml-auto rounded-br-md bg-voice-solid text-white",
-								line.who === "app" && "rounded-bl-md bg-surface text-ink",
-								line.who === "confirm" &&
-									"rounded-bl-md border border-voice/40 bg-voice-soft text-ink",
+								"max-w-[82%] rounded-[20px] px-3.5 py-2 text-[15px] leading-snug",
+								line.who === "you"
+									? "ml-auto bg-voice-solid text-white"
+									: "bg-fill text-ink",
 							)}
 						>
 							{line.who === "confirm" && (
-								<span className="mb-1 flex items-center gap-1 text-xs font-semibold text-voice">
-									<IconCheck className="size-3.5" /> Waiting for your yes
+								<span className="mb-0.5 flex items-center gap-1 text-[12px] font-medium text-muted">
+									<IconCheck className="size-3" /> Waiting for your yes
 								</span>
 							)}
 							{line.text}
@@ -99,40 +92,17 @@ export function VoiceDemo() {
 				</AnimatePresence>
 			</ol>
 
-			<div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
+			<div className="mt-4 flex flex-col items-center gap-2 border-t border-border py-4">
 				<span
-					className={cx(
-						"relative grid size-12 place-items-center rounded-full text-white",
-						"bg-voice-solid",
-					)}
+					className="relative grid size-12 place-items-center rounded-full bg-voice-solid text-white"
 					aria-hidden
 				>
 					{listening && (
-						<span className="absolute inset-0 rounded-full bg-voice-solid/40 motion-safe:animate-ping" />
+						<span className="absolute inset-0 rounded-full bg-voice-solid/30 motion-safe:animate-ping" />
 					)}
 					<IconMic className="relative size-5" />
 				</span>
-				<div className="flex flex-1 items-end gap-1" aria-hidden>
-					{Array.from({ length: 22 }, (_, i) => (
-						<motion.span
-							// biome-ignore lint/suspicious/noArrayIndexKey: decorative bars
-							key={i}
-							className="w-1 rounded-full bg-voice/60"
-							animate={
-								listening
-									? { height: [6, 10 + ((i * 7) % 18), 6] }
-									: { height: 4 }
-							}
-							transition={{
-								duration: 0.9,
-								repeat: listening ? Number.POSITIVE_INFINITY : 0,
-								delay: (i % 6) * 0.08,
-							}}
-							style={{ height: 4 }}
-						/>
-					))}
-				</div>
-				<span className="text-xs text-muted">
+				<span className="text-[12px] text-muted">
 					{listening ? "Listening…" : "Tap and speak"}
 				</span>
 			</div>

@@ -16,6 +16,13 @@ describe("spoken and written amounts (F15)", () => {
 		expect(amount(57_000, "hi")).toBe("57 हज़ार");
 	});
 
+	it("speaks Kannada amounts and days in Kannada", () => {
+		expect(amount(2_89_26_880, "kn")).toBe("2 ಕೋಟಿ 89 ಲಕ್ಷ");
+		expect(amount(2_40_000, "kn")).toBe("2 ಲಕ್ಷ 40 ಸಾವಿರ");
+		expect(daysLeft(1, "kn")).toBe("ನಾಳೆ ಮುಗಿಯುತ್ತದೆ");
+		expect(daysLeft(5, "kn")).toBe("5 ದಿನ ಉಳಿದಿದೆ");
+	});
+
 	it("writes short amounts for tables", () => {
 		expect(inrShort(1_85_00_000)).toBe("₹1.85 Cr");
 		expect(inrShort(42_00_000)).toBe("₹42 L");

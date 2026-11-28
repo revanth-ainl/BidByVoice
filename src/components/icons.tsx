@@ -143,3 +143,51 @@ export const IconBolt = (p: IconProps) => (
 		<path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
 	</Svg>
 );
+
+export const IconChevronDown = (p: IconProps) => (
+	<Svg {...p}>
+		<path d="m6 9.5 6 6 6-6" />
+	</Svg>
+);
+
+export const IconChevronRight = (p: IconProps) => (
+	<Svg {...p}>
+		<path d="m9.5 6 6 6-6 6" />
+	</Svg>
+);
+
+export const IconEllipsis = (p: IconProps) => (
+	<Svg {...p}>
+		<circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none" />
+		<circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+		<circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none" />
+	</Svg>
+);
+
+export const IconKeyboard = (p: IconProps) => (
+	<Svg {...p}>
+		<rect x="3" y="6" width="18" height="12" rx="2.5" />
+		<path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8" />
+	</Svg>
+);
+
+export const IconHand = (p: IconProps) => (
+	<Svg {...p}>
+		<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5V5a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4 14.6a1.6 1.6 0 0 1 2.4-2.1L8 14" />
+	</Svg>
+);
+
+export const IconHeadphones = (p: IconProps) => (
+	<Svg {...p}>
+		<path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+		<rect x="3.5" y="14" width="4.5" height="6" rx="1.5" />
+		<rect x="16" y="14" width="4.5" height="6" rx="1.5" />
+	</Svg>
+);
+
+export const IconSidebar = (p: IconProps) => (
+	<Svg {...p}>
+		<rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+		<path d="M14.5 4.5v15" />
+	</Svg>
+);

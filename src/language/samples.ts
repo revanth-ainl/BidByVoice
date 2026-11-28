@@ -31,6 +31,7 @@ export type SampleKey =
 	| "status"
 	| "deadlines"
 	| "emd"
+	| "agent"
 	| "help";
 
 export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
@@ -151,6 +152,11 @@ export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
 		te: "ఏ EMDలు తిరిగి రావాలి?",
 		en: "Which EMDs are due back?",
 	},
+	agent: {
+		hi: "Is tender par kaam shuru karo",
+		te: "ఈ టెండర్‌పై పని మొదలుపెట్టు",
+		en: "Start work on this tender",
+	},
 	help: { hi: "Kya bol sakte hain?", te: "సహాయం", en: "What can I say?" },
 };
 
@@ -162,6 +168,7 @@ export const FLOW: SampleKey[] = [
 	"keep",
 	"eligible",
 	"go",
+	"agent",
 	"pending",
 	"status",
 	"deadlines",

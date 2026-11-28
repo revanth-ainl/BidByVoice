@@ -37,6 +37,7 @@ const EXPECTED: Record<SampleKey, string> = {
 	status: "status_running",
 	deadlines: "status_deadlines",
 	emd: "status_emd",
+	agent: "start_agent",
 	help: "help",
 };
 

@@ -175,3 +175,17 @@ describe("approvals, results and status (C6, C7, C8)", () => {
 		expect(say("Kaun se EMD wapas aane hain?").reply.text).toMatch(/EMD/);
 	});
 });
+
+describe("start the Bid Manager agent (C9)", () => {
+	it("keeps the tender and records the job after a yes, and never starts it twice", () => {
+		say("Naye tender batao");
+		const ask = say("Isko rakh lo aur kaam shuru karo");
+		expect(ask.reply.confirm).toBe(true);
+		const id = ask.reply.tenders[0];
+		expect(tender(id)?.bid?.agent_job ?? null).toBeNull();
+		say("haan");
+		expect(tender(id)?.status).toBe("kept");
+		expect(tender(id)?.bid?.agent_job).toMatchObject({ mode: "sample" });
+		expect(say("Is tender par kaam shuru karo").reply.confirm).toBe(false);
+	});
+});

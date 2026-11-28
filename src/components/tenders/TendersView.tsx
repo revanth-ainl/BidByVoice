@@ -14,7 +14,14 @@ import type { ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
 import { IconMic, IconX } from "../icons";
 import { Badge, ButtonLink, Card, cx } from "../ui";
-import { BandChip, ClosesCell, Flags, filterChips, MatchBar } from "./parts";
+import {
+	BandChip,
+	BidChip,
+	ClosesCell,
+	Flags,
+	filterChips,
+	MatchBar,
+} from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
 
 type TabKey = "matched" | "related" | "low" | "kept" | "not_for_us";
@@ -62,7 +69,7 @@ function Row({
 			>
 				<span className="flex items-center gap-2 md:flex-col md:items-start">
 					<MatchBar score={t.score} band={t.band} />
-					<BandChip band={t.band} />
+					{t.bid ? <BidChip t={t} /> : <BandChip band={t.band} />}
 				</span>
 				<span className="min-w-0">
 					<span className="flex items-center gap-2">

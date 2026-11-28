@@ -2,9 +2,15 @@
 // Colour always comes with words.
 import type { TenderFilter } from "@/domain/filters";
 import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
-import { BAND_LABEL, type Band, type ScoredTender } from "@/domain/types";
+import {
+	BAND_LABEL,
+	type Band,
+	BID_STATUS_LABEL,
+	type BidStatus,
+	type ScoredTender,
+} from "@/domain/types";
 import { IconFlag } from "../icons";
-import { Badge, cx } from "../ui";
+import { Badge, cx, type Tone } from "../ui";
 
 const BAND_TONE: Record<Band, "green" | "amber" | "neutral"> = {
 	matched: "green",
@@ -112,4 +118,26 @@ export function filterChips(
 		chips.push({ key: "sort", label: "Closing soonest first" });
 	if (f.sort === "value") chips.push({ key: "sort", label: "Biggest first" });
 	return chips;
+}
+
+const BID_TONE: Partial<Record<BidStatus, Tone>> = {
+	go: "green",
+	awarded: "green",
+	no_go: "red",
+	submitted: "blue",
+	under_evaluation: "blue",
+	lost: "neutral",
+	cancelled: "neutral",
+};
+
+/** Where our bid is: Go, Submitted, Won, Lost… (shown only for tenders we bid on). */
+export function BidChip({ t }: { t: ScoredTender }) {
+	if (!t.bid) return null;
+	const st = t.bid.bid_status;
+	return (
+		<Badge tone={BID_TONE[st] ?? "violet"}>
+			{BID_STATUS_LABEL[st]}
+			{st === "lost" && t.bid.our_rank ? ` · L${t.bid.our_rank}` : ""}
+		</Badge>
+	);
 }

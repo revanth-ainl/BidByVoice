@@ -279,7 +279,11 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 				? "In use"
 				: "Ready";
 	const langs = [
-		...new Set([...(p.listen?.languages ?? []), ...(p.speak?.languages ?? [])]),
+		...new Set([
+			...(p.listen?.languages ?? []),
+			...(p.speak?.languages ?? []),
+			...(p.live?.languages ?? []),
+		]),
 	];
 	return (
 		<li className="px-5 py-4">
@@ -295,9 +299,13 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 					</p>
 					<p className="mt-0.5 text-[13px] text-muted">{p.blurb}</p>
 					<p className="mt-1 text-[12px] text-muted">
-						{[p.listen && "Listens", p.speak && "Speaks"]
+						{[
+							p.listen && "Listens",
+							p.speak && "Speaks",
+							p.live && "Live voice-to-voice",
+						]
 							.filter(Boolean)
-							.join(" and ")}{" "}
+							.join(" · ")}{" "}
 						· {langs.map((l) => LANGUAGE_LABEL[l]).join(", ")}
 						{p.price &&
 							` · about ${[
@@ -305,6 +313,8 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 									`${money(p.price.listenPerMin, p.price.currency)}/min listening`,
 								p.price.speakPer1k !== undefined &&
 									`${money(p.price.speakPer1k, p.price.currency)}/1,000 characters spoken`,
+								p.price.livePerMin !== undefined &&
+									`${money(p.price.livePerMin, p.price.currency)}/min Live`,
 							]
 								.filter(Boolean)
 								.join(", ")}`}

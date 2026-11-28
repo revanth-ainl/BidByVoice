@@ -33,20 +33,20 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 
 ## What works today (Module 1)
 
-|                             |                                                                                                                         |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Company profile by voice    | "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak"; re-scores every tender                            |
-| Daily briefing              | New matched tenders, the one closing soonest, corrigenda                                                                |
-| Matched tenders             | Read three at a time, best first; "aur batao" for more                                                                  |
-| Why it matched              | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check                                                 |
-| Details                     | Value, EMD, last date, buyer, portal, tender number                                                                     |
-| Filters by voice            | Value, closing within, portal, state, subject, band; shown as chips on Tenders                                          |
-| Keep / not for us / restore | "Isko rakh lo", "Teesra wala hamare liye nahi, value kam hai", "Wapas lao"; asks the reason if none                     |
-| Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                    |
-| Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change |
-| Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
-| Languages                   | Hindi + English (Devanagari or Latin letters), Telugu, Kannada, English; amounts in lakh and crore                      |
-| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
+|                             |                                                                                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Company profile by voice    | "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak"; re-scores every tender                                                 |
+| Daily briefing              | New matched tenders, the one closing soonest, corrigenda                                                                                     |
+| Matched tenders             | Read three at a time, best first; "aur batao" for more                                                                                       |
+| Why it matched              | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check                                                                      |
+| Details                     | Value, EMD, last date, buyer, portal, tender number                                                                                          |
+| Filters by voice            | Value, closing within, portal, state, subject, band; shown as chips on Tenders                                                               |
+| Keep / not for us / restore | "Isko rakh lo", "Teesra wala hamare liye nahi, value kam hai", "Wapas lao"; asks the reason if none                                          |
+| Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                                         |
+| Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change                      |
+| Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                                            |
+| Languages                   | Pick one or two of Hindi (Devanagari or Latin letters), Telugu, Kannada and English; it answers in the one spoken; amounts in lakh and crore |
+| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                                                  |
 
 ## Qualify, decide and track (Modules 2 and 3)
 
@@ -83,13 +83,13 @@ pnpm build
 
 Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **207 unit tests pass** in 5 files: Indian amounts in four languages and their scripts; spoken amounts
+- **214 unit tests pass** in 5 files: Indian amounts in four languages and their scripts; spoken amounts
   and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent.
-- **20 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so
+- **22 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
   "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and
-  results, hands-free, Telugu, Kannada, a browser without speech, Tenders and Activity, saved state and Reset
+  results, hands-free, Telugu, Kannada, two languages at once, a browser without speech, Tenders and Activity, saved state and Reset
   demo, the homepage and brand assets, the 404 page, and a phone.
 
 ## Submission material

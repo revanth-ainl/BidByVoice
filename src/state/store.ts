@@ -339,15 +339,13 @@ export function setLanguage(language: Language) {
 	setState((s) => ({ ...s, language }));
 }
 
-/** Choose the languages spoken: one or two. The turn language moves to the first of them. */
+/** Choose the languages spoken: one or two. The screen moves to the Indian language chosen (else English). */
 export function setLanguages(chosen: Language[]) {
 	const languages = cleanChoice(chosen);
 	setState((s) => ({
 		...s,
 		languages,
-		language: languages.includes(s.language)
-			? s.language
-			: listenLanguage(languages),
+		language: listenLanguage(languages),
 	}));
 }
 

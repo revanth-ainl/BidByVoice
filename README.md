@@ -50,15 +50,17 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 
 ## Qualify, decide and track (Modules 2 and 3)
 
-|               |                                                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Eligibility   | "Kya hum eligible hain?": turnover, similar work, OEM letter, ISO, local office, EMD exemption; each gap with what closes it |
-| Go / No-Go    | "Is mein Go karo, margin achha hai"; a decision needs a reason and asks "kis wajah se?" if none is given                     |
-| Never submits | "Submit kar do" is answered: you submit on the portal; it records what you did                                               |
-| Approvals     | "Mere paas kya pending hai?", "Pehla approve karo", "Reject karo"                                                            |
-| Results       | "TGTS wala tender submit ho gaya", "GHMC wala mil gaya, 42 lakh", "Haar gaye, doosre number par aaye"                        |
-| Status        | "Kaun se bid chal rahe hain?", "Is hafte kaun si deadline hai?", "Kaun se EMD wapas aane hain?"                              |
-| Bid platform  | Sample data in this build; the top bar says "Bid platform not connected"                                                     |
+|                 |                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Eligibility     | "Kya hum eligible hain?": turnover, similar work, OEM letter, ISO, local office, EMD exemption; each gap with what closes it |
+| Go / No-Go      | "Is mein Go karo, margin achha hai"; a decision needs a reason and asks "kis wajah se?" if none is given                     |
+| Never submits   | "Submit kar do" is answered: you submit on the portal; it records what you did                                               |
+| Approvals       | "Mere paas kya pending hai?", "Pehla approve karo", "Reject karo"                                                            |
+| Results         | "TGTS wala tender submit ho gaya", "GHMC wala mil gaya, 42 lakh", "Haar gaye, doosre number par aaye"                        |
+| Status          | "Kaun se bid chal rahe hain?", "Is hafte kaun si deadline hai?", "Kaun se EMD wapas aane hain?"                              |
+| Bid platform    | Sample data in this build; the top bar says "Bid platform not connected"                                                     |
+| Start the agent | "Is tender par kaam shuru karo": keeps the tender and starts the Bid Manager after your "haan" (a sample job in this build)  |
+| Hands-free      | Switch it on and it listens again after every answer; two silences or "ruko" end it                                          |
 
 ## Browsers and privacy
 
@@ -74,14 +76,29 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 ```bash
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test                               # unit tests (Vitest)
+BASE_URL=http://localhost:3000 pnpm e2e # end-to-end tests (Playwright, installed Chrome) against the running app
 pnpm build
 ```
 
-Test results (28 Nov 2026): **144 tests pass** in 5 files: Indian amounts in three languages and two
-scripts; spoken amounts and dates; every sample sentence in Hindi, Telugu and English; tender
-references; scoring, bands and eligibility; and both core flows end to end (Module 1, and briefing →
-details → eligibility → Go with a reason → saved after "haan"), with approvals, results and status.
+Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
+
+- **148 unit tests pass** in 5 files: Indian amounts in three languages and two scripts; spoken amounts
+  and dates; every sample sentence in Hindi, Telugu and English; tender references; scoring, bands and
+  eligibility; both core flows, approvals, results, status and starting the agent.
+- **19 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so
+  the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
+  "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and
+  results, hands-free, Telugu, a browser without speech, Tenders and Activity, saved state and Reset
+  demo, the homepage and brand assets, the 404 page, and a phone.
+
+## Submission material
+
+|                   |                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Pitch deck        | `docs/pitch/BidByVoice-pitch.pdf` (11 pages; source `docs/pitch/deck.html`, rebuild with `node scripts/make-deck.mjs`) |
+| Demo video script | `docs/demo/script.md` (3 minutes, by voice)                                                                            |
+| Draft walkthrough | `BASE_URL=http://localhost:3000 node scripts/record-demo.mjs` writes `docs/demo/walkthrough.webm` (not committed)      |
 
 ## Layout
 
@@ -96,5 +113,7 @@ details → eligibility → Go with a reason → saved after "haan"), with appro
 | `src/state/`        | The demo state kept in the browser                                              |
 | `src/data/`         | The bid platform slot (sample data in this build)                               |
 | `tests/`            | Vitest tests for understanding, wording, scoring, eligibility and the flows     |
-| `scripts/`          | `make-icons.py`: favicon and app icons from the logo in `src/brand/logo.json`   |
+| `scripts/`          | Icons from the logo, the deck PDF, and the walkthrough recording                |
+| `e2e/`              | Playwright end-to-end tests with a fake speech engine                           |
+| `docs/`             | Pitch deck and demo script                                                      |
 | `.ai/specs/`        | The build plan                                                                  |

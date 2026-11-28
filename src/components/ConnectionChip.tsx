@@ -17,17 +17,10 @@ export function ConnectionChip() {
 	}, []);
 	return (
 		<span
-			className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted sm:inline-flex"
-			title={c?.message ?? "Using sample data"}
+			className="hidden items-center rounded-md bg-fill px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted sm:inline-flex"
+			title={c?.message ?? "Bid platform not connected; using sample data."}
 		>
-			<span aria-hidden className="size-1.5 rounded-full bg-warn" />
 			Sample data
-			<span className="hidden xl:inline">
-				·{" "}
-				{c?.configured
-					? "Bid platform set, not in use"
-					: "Bid platform not connected"}
-			</span>
 		</span>
 	);
 }

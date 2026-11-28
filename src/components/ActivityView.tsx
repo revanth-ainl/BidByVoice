@@ -1,7 +1,8 @@
 "use client";
-// The Activity log (F10): every change, grouped by day, with what was heard and how it was given.
+// The Activity log (F10): every change, grouped by day, with what was heard and how it was given;
+// searchable, and filtered by how the change was given (spoken, tapped, typed).
 import { motion } from "motion/react";
-import type { ComponentType, SVGProps } from "react";
+import { type ComponentType, type SVGProps, useMemo, useState } from "react";
 import { timeOnly } from "@/domain/format";
 import {
 	type Activity,
@@ -9,8 +10,14 @@ import {
 	LANGUAGE_LABEL,
 } from "@/domain/types";
 import { useDemoSelect } from "@/state/store";
-import { IconHand, IconKeyboard, IconMic, IconReset } from "./icons";
-import { ButtonLink } from "./ui";
+import {
+	IconHand,
+	IconKeyboard,
+	IconMic,
+	IconReset,
+	IconSearch,
+} from "./icons";
+import { ButtonLink, cx } from "./ui";
 
 const SOURCE: Record<
 	ActivitySource,
@@ -53,8 +60,37 @@ function groupByDay(
 	return groups;
 }
 
+type Show = "all" | ActivitySource;
+
 export function ActivityView() {
 	const activity = useDemoSelect((s) => s.activity);
+	const [query, setQuery] = useState("");
+	const [show, setShow] = useState<Show>("all");
+
+	const shown = useMemo(() => {
+		const q = query.trim().toLowerCase();
+		return (activity ?? []).filter(
+			(a) =>
+				(show === "all" || a.source === show) &&
+				(!q ||
+					[a.action, a.heard ?? "", LANGUAGE_LABEL[a.language]]
+						.join(" ")
+						.toLowerCase()
+						.includes(q)),
+		);
+	}, [activity, query, show]);
+
+	// All, then each way a change can be given; "On screen" only once something was done that way.
+	const options: Array<{ key: Show; label: string; count: number }> = [
+		{ key: "all", label: "All", count: activity?.length ?? 0 },
+		...(Object.keys(SOURCE) as ActivitySource[])
+			.map((k) => ({
+				key: k as Show,
+				label: SOURCE[k].label,
+				count: (activity ?? []).filter((a) => a.source === k).length,
+			}))
+			.filter((o) => o.key !== "screen" || o.count > 0),
+	];
 
 	return (
 		<div className="mx-auto max-w-3xl">
@@ -62,6 +98,42 @@ export function ActivityView() {
 				Every change, with what was heard. Say “wapas karo” to undo the last
 				one.
 			</p>
+
+			{activity && activity.length > 0 && (
+				<div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+					<fieldset className="flex gap-0.5 overflow-x-auto rounded-[10px] bg-fill p-0.5 [scrollbar-width:none]">
+						<legend className="sr-only">How the change was given</legend>
+						{options.map((o) => (
+							<button
+								key={o.key}
+								type="button"
+								onClick={() => setShow(o.key)}
+								aria-pressed={show === o.key}
+								className={cx(
+									"flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium",
+									show === o.key
+										? "bg-card text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+										: "text-muted hover:text-ink",
+								)}
+							>
+								{o.label}
+								<span className="tabular-nums text-muted">{o.count}</span>
+							</button>
+						))}
+					</fieldset>
+					<label className="relative sm:ml-auto sm:w-64">
+						<span className="sr-only">Search the activity log</span>
+						<IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+						<input
+							type="search"
+							value={query}
+							onChange={(e) => setQuery(e.target.value)}
+							placeholder="Search"
+							className="h-9 w-full rounded-[10px] bg-fill pl-9 pr-3 text-[15px] placeholder:text-muted"
+						/>
+					</label>
+				</div>
+			)}
 
 			{activity === null ? (
 				<div className="mt-6 h-40 animate-pulse rounded-2xl bg-fill" />
@@ -79,9 +151,26 @@ export function ActivityView() {
 						Start talking
 					</ButtonLink>
 				</div>
+			) : shown.length === 0 ? (
+				<div className="mt-10 py-10 text-center">
+					<p className="text-[17px] font-semibold">No change matches</p>
+					<p className="mt-1 text-[15px] text-muted">
+						Try other words, or show all changes.
+					</p>
+					<button
+						type="button"
+						onClick={() => {
+							setQuery("");
+							setShow("all");
+						}}
+						className="mt-4 text-[15px] font-medium text-voice hover:underline"
+					>
+						Show all changes
+					</button>
+				</div>
 			) : (
 				<div className="mt-6 space-y-6">
-					{groupByDay(activity).map((g) => (
+					{groupByDay(shown).map((g) => (
 						<section key={g.day}>
 							<h2 className="px-1 text-[13px] font-medium text-muted">
 								{g.day}

@@ -58,8 +58,7 @@ export function ActivityView() {
 
 	return (
 		<div className="mx-auto max-w-3xl">
-			<h1 className="text-[28px] font-semibold">Activity log</h1>
-			<p className="mt-1 text-[15px] text-muted">
+			<p className="text-[15px] text-muted">
 				Every change, with what was heard. Say “wapas karo” to undo the last
 				one.
 			</p>

@@ -631,6 +631,7 @@ function makeBid(
 		our_rank: b.our_rank ?? null,
 		emd_paid: b.emd_paid ?? false,
 		emd_returned: b.emd_returned ?? false,
+		agent_job: null,
 	};
 }
 

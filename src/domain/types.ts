@@ -109,6 +109,15 @@ export type Bid = {
 	our_rank: number | null;
 	emd_paid: boolean;
 	emd_returned: boolean;
+	/** The Bid Manager agent working on this bid (C9). */
+	agent_job: AgentJob | null;
+};
+
+/** A Bid Manager job. "sample": recorded in this prototype; "live": started on the bid platform. */
+export type AgentJob = {
+	job_id: string;
+	started_at: string;
+	mode: "sample" | "live";
 };
 
 /** What the company can show for pre-qualification (C4). */

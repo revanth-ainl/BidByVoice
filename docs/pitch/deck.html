@@ -9,7 +9,7 @@
 	* { box-sizing: border-box; }
 	html, body { margin: 0; padding: 0; }
 	body {
-		font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, sans-serif;
+		font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
 		color: #eef1f6;
 		background: #090c12;
 		-webkit-print-color-adjust: exact;
@@ -59,7 +59,7 @@
 <section class="slide">
 	<div class="brand"><svg class="mark" viewBox="0 0 64 64"><title>BidByVoice</title><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2997FF"/><stop offset="1" stop-color="#0066E0"/></linearGradient></defs><rect width="64" height="64" rx="14.5" fill="url(#g1)"/><g><path d="M21 9 H38 L47 18 V43 a4 4 0 0 1 -4 4 H28 L21 55 V47 a4 4 0 0 1 -4 -4 V13 a4 4 0 0 1 4 -4 Z" fill="#FFFFFF"/><path d="M38 9 V14 a4 4 0 0 0 4 4 H47 Z" fill="#A9CFFF"/><rect x="20.35" y="23.5" width="3.8" height="9" rx="1.9" fill="#0071E3"/><rect x="26.85" y="18.5" width="3.8" height="19" rx="1.9" fill="#0071E3"/><rect x="33.35" y="21.5" width="3.8" height="13" rx="1.9" fill="#0071E3"/><rect x="39.85" y="25" width="3.8" height="6" rx="1.9" fill="#0071E3"/></g></svg><span>BidByVoice</span></div>
 	<h1>Find government tenders<br/>by speaking.</h1>
-	<p class="lead" style="margin-top:24px">For owners and bid heads of small firms who sell to government and spend the day on the road. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu or English. No login.</p>
+	<p class="lead" style="margin-top:24px">For owners and bid heads of small firms who sell to government and spend the day on the road. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu, Kannada or English. No login.</p>
 	<div class="foot"><span>India Runs on Voice · Round 2 · Theme: Small business</span><span>A new idea, built during the hackathon</span></div>
 </section>
 
@@ -95,7 +95,7 @@
 	</div>
 	<ul style="margin-top:28px">
 		<li>Every change is read back and saved only after a spoken yes. It never submits a bid on a portal.</li>
-		<li>Hindi and English mixed in one sentence, Telugu, English. Amounts in lakh and crore, the way people say them.</li>
+		<li>Hindi and English mixed in one sentence, Telugu, Kannada, English. Amounts in lakh and crore, the way people say them.</li>
 		<li>Hands-free mode: it listens again after every answer, so the eyes stay on the road.</li>
 	</ul>
 	<div class="foot"><span>Solution</span><span>3</span></div>
@@ -128,7 +128,7 @@
 	<h2>Built for a phone, a moving car and an Indian language.</h2>
 	<div class="grid3">
 		<div class="card"><h3>Hands-free</h3><p>Turn it on and it listens after every answer. Two silences or "ruko" end it. No tap, no look.</p></div>
-		<div class="card"><h3>Your language</h3><p>Hindi in Devanagari or Latin letters, English words inside Hindi, Telugu. "Dedh crore", "4 lakh 20 hazaar".</p></div>
+		<div class="card"><h3>Your language</h3><p>Hindi in Devanagari or Latin letters, English words inside Hindi, Telugu, Kannada. "Dedh crore", "4 lakh 20 hazaar".</p></div>
 		<div class="card"><h3>Nothing guessed</h3><p>Two GHMC tenders? It asks which. No reason for a No-Go? It asks why. Unclear twice? It offers choices.</p></div>
 		<div class="card"><h3>Your yes first</h3><p>Keep, set aside, decide, approve, record: each is read back and saved only after "haan".</p></div>
 		<div class="card"><h3>Never submits</h3><p>"Submit kar do" is answered: you submit on the portal with your signature; it records it.</p></div>
@@ -181,13 +181,13 @@
 	<div class="grid2">
 		<ul>
 			<li><b>Listening:</b> the browser's speech recognition (Chrome, Edge) in hi-IN, te-IN and en-IN.</li>
-			<li><b>Understanding:</b> our own rules for Hindi, Telugu and English, in any script; no language model needed. 148 unit tests.</li>
+			<li><b>Understanding:</b> our own rules for Hindi, Telugu, Kannada and English, in any script; no language model needed. 205 unit tests.</li>
 			<li><b>Speaking:</b> the browser's voices; replies are always shown as text too.</li>
 			<li><b>Data:</b> one slot with two fillings: built-in sample data now; our bid-management platform's API next.</li>
 		</ul>
 		<ul>
 			<li><b>Our own products, behind it:</b> a bid-management platform whose agents find tenders and prepare bids, and an agent platform that runs those agents. BidByVoice is their voice front; neither is third-party.</li>
-			<li><b>Prototype today:</b> one Next.js app, <code>docker compose up</code> on port 3000, no login, no .env. 19 end-to-end tests drive the real voice path in Chrome.</li>
+			<li><b>Prototype today:</b> one Next.js app, <code>docker compose up</code> on port 3000, no login, no .env. 20 end-to-end tests drive the real voice path in Chrome.</li>
 		</ul>
 	</div>
 	<div class="foot"><span>Architecture</span><span>8</span></div>
@@ -200,7 +200,7 @@
 	<table>
 		<tr><th>Dependency</th><th>Cost today</th><th>Risk</th><th>What we do</th></tr>
 		<tr><td>Browser speech recognition (Chrome, Edge)</td><td>Free</td><td>Needs the internet; audio goes to the browser's speech service; not in Firefox</td><td>Clear message, buttons and typing as fallback; privacy note on screen</td></tr>
-		<tr><td>Browser voices</td><td>Free</td><td>Telugu voices are missing on some devices</td><td>Replies always shown as text; optional cloud voices</td></tr>
+		<tr><td>Browser voices</td><td>Free</td><td>Telugu and Kannada voices are missing on some devices</td><td>Replies always shown as text; optional cloud voices</td></tr>
 		<tr><td>Optional Indian-language speech service</td><td>Per minute of audio</td><td>Cost grows with use; availability</td><td>Off by default; used only with a key; browser speech stays the fallback</td></tr>
 		<tr><td>Optional language model for unusual sentences</td><td>Per request</td><td>Cost, latency, wrong guesses</td><td>Only picks among known intents; every change still needs a spoken yes</td></tr>
 		<tr><td>Government portals (GeM, CPPP, state)</td><td>Free to read</td><td>Layout changes, CAPTCHAs, downtime</td><td>Handled by our platform's agents; BidByVoice never submits</td></tr>
@@ -216,7 +216,7 @@
 	<div class="grid2">
 		<div class="card">
 			<h3>Built in Round 2</h3>
-			<p>Homepage and Talk, Tenders, Activity screens · company profile by voice · briefing · matched list · why it matched · filters · details · keep / not for us / restore · search now · eligibility · Go / No-Go · approvals · submitted / won / lost · running bids, deadlines, EMDs due back · start the bid agent · hands-free · undo · Hindi, Telugu, English · 148 unit and 19 end-to-end tests.</p>
+			<p>Homepage and Talk, Tenders, Activity screens · company profile by voice · briefing · matched list · why it matched · filters · details · keep / not for us / restore · search now · eligibility · Go / No-Go · approvals · submitted / won / lost · running bids, deadlines, EMDs due back · start the bid agent · hands-free · undo · Hindi, Telugu, Kannada, English · 205 unit and 20 end-to-end tests.</p>
 		</div>
 		<div class="card">
 			<h3>Finale</h3>

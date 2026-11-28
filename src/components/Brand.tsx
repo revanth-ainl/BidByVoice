@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogoMark } from "./Logo";
 import { cx } from "./ui";
 
-/** The BidByVoice wordmark: the mark, "Bid" in ink, "ByVoice" in violet. */
+/** The BidByVoice wordmark: the mark beside the name, in one colour. */
 export function Brand({
 	href = "/",
 	className,
@@ -19,10 +19,8 @@ export function Brand({
 			)}
 			aria-label="BidByVoice home"
 		>
-			<LogoMark size={32} className="shrink-0 drop-shadow-sm" />
-			<span className="text-lg">
-				Bid<span className="text-voice">ByVoice</span>
-			</span>
+			<LogoMark size={28} className="shrink-0" />
+			<span className="text-[17px] tracking-[-0.01em]">BidByVoice</span>
 		</Link>
 	);
 }

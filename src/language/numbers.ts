@@ -1,5 +1,5 @@
 // Numbers and Indian amounts in speech (F3): "42 lakh", "dedh crore", "4 lakh 20 hazaar", "दो करोड़",
-// "రెండు కోట్లు", "two crore", "1.5 crore". Works on normalised text (see normalize.ts).
+// "రెండు కోట్లు", "ಎರಡು ಕೋಟಿ", "two crore", "1.5 crore". Works on normalised text (see normalize.ts).
 
 const WORD_NUMBERS: Record<string, number> = {
 	// Hindi (Latin)
@@ -93,6 +93,41 @@ const WORD_NUMBERS: Record<string, number> = {
 	ఎనభై: 80,
 	తొంభై: 90,
 	వంద: 100,
+	// Kannada
+	ಒಂದು: 1,
+	ಎರಡು: 2,
+	ಮೂರು: 3,
+	ನಾಲ್ಕು: 4,
+	ಐದು: 5,
+	ಆರು: 6,
+	ಏಳು: 7,
+	ಎಂಟು: 8,
+	ಒಂಬತ್ತು: 9,
+	ಹತ್ತು: 10,
+	ಹನ್ನೊಂದು: 11,
+	ಹನ್ನೆರಡು: 12,
+	ಹದಿನೈದು: 15,
+	ಇಪ್ಪತ್ತು: 20,
+	ಇಪ್ಪತ್ತೈದು: 25,
+	ಮೂವತ್ತು: 30,
+	ನಲವತ್ತು: 40,
+	ನಲ್ವತ್ತು: 40,
+	ಐವತ್ತು: 50,
+	ಅರವತ್ತು: 60,
+	ಎಪ್ಪತ್ತು: 70,
+	ಎಪ್ಪತ್ತೈದು: 75,
+	ಎಂಬತ್ತು: 80,
+	ತೊಂಬತ್ತು: 90,
+	ನೂರು: 100,
+	ondu: 1,
+	eradu: 2,
+	mooru: 3,
+	naalku: 4,
+	aidu: 5,
+	hattu: 10,
+	ippattu: 20,
+	aivattu: 50,
+	nooru: 100,
 	// English
 	one: 1,
 	two: 2,
@@ -134,6 +169,10 @@ const WHOLE_FRACTIONS: Record<string, number> = {
 	అర: 0.5,
 	ఒకటిన్నర: 1.5,
 	రెండున్నర: 2.5,
+	ಅರ್ಧ: 0.5,
+	ಒಂದೂವರೆ: 1.5,
+	ಎರಡೂವರೆ: 2.5,
+	ಮೂರೂವರೆ: 3.5,
 };
 
 /** Modifiers before a number: saade 3 = 3.5, sava 2 = 2.25, paune 2 = 1.75. */
@@ -150,10 +189,23 @@ const MODIFIERS: Record<string, (n: number) => number> = {
 };
 
 const MULTIPLIERS: Array<{ words: string[]; value: number }> = [
-	{ words: ["crore", "करोड़", "करोड", "కోటి", "కోట్లు", "కోట్ల"], value: 1_00_00_000 },
-	{ words: ["lakh", "लाख", "లక్ష", "లక్షలు", "లక్షల"], value: 1_00_000 },
 	{
-		words: ["hazaar", "thousand", "हज़ार", "हजार", "వేలు", "వేల", "వెయ్యి", "k"],
+		words: ["crore", "करोड़", "करोड", "కోటి", "కోట్లు", "కోట్ల", "ಕೋಟಿ"],
+		value: 1_00_00_000,
+	},
+	{ words: ["lakh", "लाख", "లక్ష", "లక్షలు", "లక్షల", "ಲಕ್ಷ"], value: 1_00_000 },
+	{
+		words: [
+			"hazaar",
+			"thousand",
+			"हज़ार",
+			"हजार",
+			"వేలు",
+			"వేల",
+			"వెయ్యి",
+			"ಸಾವಿರ",
+			"k",
+		],
 		value: 1_000,
 	},
 ];
@@ -161,10 +213,10 @@ const MULTIPLIERS: Array<{ words: string[]; value: number }> = [
 function multiplierOf(word: string): number | null {
 	for (const m of MULTIPLIERS) {
 		if (m.words.includes(word)) return m.value;
-		// Telugu and Hindi suffixes: "లక్షలకు", "करोड़ों".
+		// Telugu, Kannada and Hindi suffixes: "లక్షలకు", "ಲಕ್ಷಕ್ಕಿಂತ", "ಕೋಟಿವರೆಗೆ", "करोड़ों".
 		if (
-			/[ऀ-ॿఀ-౿]/.test(word) &&
-			m.words.some((w) => /[ऀ-ॿఀ-౿]/.test(w) && word.startsWith(w))
+			/[ऀ-ॿఀ-౿ಀ-೿]/.test(word) &&
+			m.words.some((w) => /[ऀ-ॿఀ-౿ಀ-೿]/.test(w) && word.startsWith(w))
 		)
 			return m.value;
 	}
@@ -238,6 +290,8 @@ export function findAmounts(text: string): AmountMatch[] {
 				modifier = null;
 				usedUnit = true;
 				j++;
+				// A unit with a case ending closes the amount: "10 ಲಕ್ಷದಿಂದ 2 ಕೋಟಿವರೆಗೆ" is two amounts.
+				if (!MULTIPLIERS.some((m) => m.words.includes(w))) break;
 				continue;
 			}
 			break;

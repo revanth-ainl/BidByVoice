@@ -144,6 +144,8 @@ export function findReason(text: string): Reason | null {
 		"है",
 		"వాలా",
 		"ఎందుకంటే",
+		"ಏಕೆಂದರೆ",
+		"ಯಾಕೆಂದರೆ",
 		"tender",
 		// Filler that is not a reason.
 		"the",
@@ -246,6 +248,12 @@ const PROFILE_WORK = [
 	"చేస్తాం",
 	"మా పని",
 	"కావాలి",
+	"ಮಾಡುತ್ತೇವೆ",
+	"ಮಾಡ್ತೀವಿ",
+	"ಮಾಡುವುದಿಲ್ಲ",
+	"ಮಾಡಲ್ಲ",
+	"ನಮ್ಮ ಕೆಲಸ",
+	"ಬೇಕು",
 	"chahiye",
 	"want",
 ];
@@ -260,6 +268,7 @@ const PROFILE_LIMITS = [
 	"at least",
 	"कम से कम",
 	"కనీసం",
+	"ಕನಿಷ್ಠ",
 	"zyada nahi",
 	"jyada nahi",
 	"not more than",
@@ -267,6 +276,7 @@ const PROFILE_LIMITS = [
 	"ज़्यादा नहीं",
 	"ज्यादा नहीं",
 	"మించకూడదు",
+	"ಮೀರಬಾರದು",
 ];
 
 export function parseProfile(text: string): Partial<Profile> | null {
@@ -377,6 +387,12 @@ const DECISION_FILLER = [
 	"है",
 	"क्योंकि",
 	"ఎందుకంటే",
+	"ಏಕೆಂದರೆ",
+	"ಯಾಕೆಂದರೆ",
+	"ಮಾಡಿ",
+	"ಮಾಡೋಣ",
+	"ಮತ್ತು",
+	"ಹೌದು",
 	"for",
 	"the",
 	"on",
@@ -393,6 +409,11 @@ export function decisionReason(text: string, vocab: Vocabulary): string | null {
 	let rest = ` ${text} `;
 	for (const b of vocab.buyers)
 		for (const n of b.names) if (n) rest = rest.replaceAll(` ${n} `, " ");
+	// Two-word decision phrases ("no go", "నో గో") go whole, so no half of them is left as the reason.
+	rest = ` ${remove(
+		rest.trim(),
+		[...L.NO_GO, ...L.GO].filter((p) => p.includes(" ")),
+	)} `;
 	const words = rest
 		.trim()
 		.split(" ")
@@ -575,14 +596,19 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 			"aage",
 			"और बताओ",
 			"ఇంకా చెప్పు",
+			"ಇನ್ನೂ ಹೇಳಿ",
+			"ಇನ್ನೂ ತೋರಿಸಿ",
 		]) ||
 		(isShort(text, 2) && hasAny(text, L.MORE))
 	)
 		return out({ type: "more" });
 
+	// "doosre tender ke baare mein batao", "ಎರಡನೆಯ ಟೆಂಡರ್ ಬಗ್ಗೆ ಹೇಳಿ": about one tender, not the list.
+	const aboutOne = field === "all" && ref !== null;
 	if (
 		hasAny(text, L.LIST) ||
-		(hasAny(text, ["tender", "tenders"]) &&
+		(!aboutOne &&
+			hasAny(text, ["tender", "tenders"]) &&
 			hasAny(text, [
 				"batao",
 				"dikhao",
@@ -591,6 +617,8 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 				"दिखाओ",
 				"చెప్పు",
 				"చూపించు",
+				"ಹೇಳಿ",
+				"ತೋರಿಸಿ",
 				"read",
 				"show",
 				"what",

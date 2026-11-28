@@ -1,4 +1,4 @@
-// Phrase tables: what people say for each intent, in Hindi (Latin and Devanagari), Telugu and English.
+// Phrase tables: what people say for each intent, in Hindi (Latin and Devanagari), Telugu, Kannada and English.
 // Matched as whole words on normalised text (loan words already in Latin; see normalize.ts).
 import type { NfuReasonCode, Portal, StateName } from "@/domain/types";
 
@@ -37,6 +37,21 @@ export const YES = [
 	"సరే",
 	"హా",
 	"చేయి",
+	// Kannada
+	"ಹೌದು",
+	"ಹೌದ್",
+	"ಹೂಂ",
+	"ಹೂ",
+	"ಸರಿ",
+	"ಆಯ್ತು",
+	"ಆಗಲಿ",
+	"ಮಾಡಿ",
+	"houdu",
+	"haudu",
+	"hoon",
+	"sari",
+	"aaytu",
+	"aagli",
 ];
 
 export const NO = [
@@ -60,6 +75,15 @@ export const NO = [
 	"వద్దు",
 	"కాదు",
 	"లేదు",
+	// Kannada
+	"ಬೇಡ",
+	"ಬೇಡಾ",
+	"ಇಲ್ಲ",
+	"ಬೇಡವೇ ಬೇಡ",
+	"beda",
+	"bedaa",
+	"illa",
+	"ಮಾಡಬೇಡಿ",
 ];
 
 export const BRIEFING = [
@@ -80,6 +104,16 @@ export const BRIEFING = [
 	"ఈరోజు",
 	"సమాచారం",
 	"విశేషాలు",
+	// Kannada
+	"ಇವತ್ತಿನ",
+	"ಇವತ್ತು",
+	"ಇಂದಿನ",
+	"ಇಂದು",
+	"ಮಾಹಿತಿ",
+	"ಸಾರಾಂಶ",
+	"ivattina",
+	"ivattu",
+	"indina",
 ];
 
 export const LIST = [
@@ -111,6 +145,15 @@ export const LIST = [
 	"tenders చెప్పు",
 	"tender చెప్పు",
 	"tenders చూపించు",
+	// Kannada
+	"ಹೊಸ tender",
+	"ಹೊಸ tenders",
+	"tender ಹೇಳಿ",
+	"tenders ಹೇಳಿ",
+	"tender ತೋರಿಸಿ",
+	"tenders ತೋರಿಸಿ",
+	"ಯಾವ tender",
+	"hosa tender",
 ];
 
 export const MORE = [
@@ -128,6 +171,13 @@ export const MORE = [
 	"ఇంకా",
 	"తర్వాత",
 	"ఇంకా చెప్పు",
+	// Kannada
+	"ಇನ್ನೂ",
+	"ಇನ್ನು",
+	"ಮುಂದೆ",
+	"ಮುಂದಿನ",
+	"ಇನ್ನೂ ಹೇಳಿ",
+	"innu",
 ];
 
 export const WHY = [
@@ -145,6 +195,13 @@ export const WHY = [
 	"कमी",
 	"ఎందుకు",
 	"లోపం",
+	// Kannada
+	"ಯಾಕೆ",
+	"ಏಕೆ",
+	"ಯಾಕ್",
+	"ಕೊರತೆ",
+	"yaake",
+	"yake",
 ];
 
 export const KEEP = [
@@ -165,6 +222,15 @@ export const KEEP = [
 	"ఉంచండి",
 	"ఉంచుకో",
 	"సేవ్",
+	// Kannada
+	"ಇಟ್ಟುಕೊ",
+	"ಇಟ್ಟುಕೋ",
+	"ಇಟ್ಕೋ",
+	"ಇಡಿ",
+	"ಉಳಿಸಿ",
+	"ittuko",
+	"ittukolli",
+	"itko",
 ];
 
 export const NOT_FOR_US = [
@@ -187,6 +253,14 @@ export const NOT_FOR_US = [
 	"మనకి వద్దు",
 	"అవసరం లేదు",
 	"పక్కన పెట్టు",
+	// Kannada
+	"ನಮಗೆ ಬೇಡ",
+	"ನಮಗೆ ಬೇಡಾ",
+	"ನಮಗಲ್ಲ",
+	"ಬೇಕಾಗಿಲ್ಲ",
+	"ಅಗತ್ಯವಿಲ್ಲ",
+	"ಪಕ್ಕಕ್ಕೆ ಇಡಿ",
+	"namage beda",
 ];
 
 export const RESTORE = [
@@ -201,6 +275,12 @@ export const RESTORE = [
 	"वापस ले आओ",
 	"తిరిగి తీసుకురా",
 	"వెనక్కి తీసుకురా",
+	// Kannada
+	"ವಾಪಸ್ ತನ್ನಿ",
+	"ವಾಪಸ್ ತಗೊಂಡು ಬನ್ನಿ",
+	"ಹಿಂದಕ್ಕೆ ತನ್ನಿ",
+	"ಮತ್ತೆ ತನ್ನಿ",
+	"vapas tanni",
 ];
 
 export const UNDO = [
@@ -214,6 +294,12 @@ export const UNDO = [
 	"undo చెయ్యి",
 	"రద్దు చెయ్యి",
 	"వెనక్కి చెయ్యి",
+	// Kannada
+	"ರದ್ದು ಮಾಡಿ",
+	"ರದ್ದುಮಾಡಿ",
+	"ವಾಪಸ್ ಮಾಡಿ",
+	"undo ಮಾಡಿ",
+	"raddu maadi",
 ];
 
 export const SEARCH_NOW = [
@@ -230,6 +316,11 @@ export const SEARCH_NOW = [
 	"खोजो",
 	"వెతుకు",
 	"వెతకండి",
+	// Kannada
+	"ಹುಡುಕಿ",
+	"ಹುಡುಕು",
+	"ಹುಡುಕಿರಿ",
+	"huduki",
 ];
 
 export const LAST_SEARCH = [
@@ -240,6 +331,11 @@ export const LAST_SEARCH = [
 	"when did you search",
 	"पिछली search",
 	"search कब",
+	// Kannada
+	"ಕೊನೆಯ search",
+	"ಕೊನೆಯ ಹುಡುಕಾಟ",
+	"ಯಾವಾಗ ಹುಡುಕಿದ",
+	"search ಯಾವಾಗ",
 ];
 
 export const FILTER_CLEAR = [
@@ -256,6 +352,12 @@ export const FILTER_CLEAR = [
 	"सब दिखाओ",
 	"అన్నీ చూపించు",
 	"filter తీసేయి",
+	// Kannada
+	"ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ",
+	"ಎಲ್ಲಾ ತೋರಿಸಿ",
+	"ಎಲ್ಲ ತೋರಿಸಿ",
+	"filter ತೆಗೆ",
+	"filter ತೆಗೆಯಿರಿ",
 ];
 
 export const REPEAT = [
@@ -269,6 +371,11 @@ export const REPEAT = [
 	"दोबारा",
 	"మళ్ళీ",
 	"మళ్లీ",
+	// Kannada
+	"ಮತ್ತೆ ಹೇಳಿ",
+	"ಮತ್ತೊಮ್ಮೆ",
+	"ಇನ್ನೊಮ್ಮೆ",
+	"ಮತ್ತೆ",
 ];
 
 export const STOP = [
@@ -283,6 +390,12 @@ export const STOP = [
 	"ఆపు",
 	"ఆగు",
 	"చాలు",
+	// Kannada
+	"ನಿಲ್ಲಿಸಿ",
+	"ನಿಲ್ಲು",
+	"ಸಾಕು",
+	"nilsi",
+	"saaku",
 ];
 
 export const SLOWER = [
@@ -293,6 +406,10 @@ export const SLOWER = [
 	"slower",
 	"धीरे",
 	"నెమ్మదిగా",
+	// Kannada
+	"ನಿಧಾನವಾಗಿ",
+	"ನಿಧಾನ",
+	"nidhaana",
 ];
 
 export const RESET_DEMO = ["demo reset", "reset demo", "reset", "शुरू से"];
@@ -307,6 +424,10 @@ export const HELP = [
 	"सहायता",
 	"సహాయం",
 	"ఏమి చెప్పగలను",
+	// Kannada
+	"ಸಹಾಯ",
+	"ಏನು ಹೇಳಬಹುದು",
+	"sahaaya",
 ];
 
 export const PROFILE_READ = [
@@ -321,6 +442,9 @@ export const PROFILE_READ = [
 	"हमारी profile",
 	"profile చెప్పు",
 	"మన profile",
+	// Kannada
+	"ನಮ್ಮ profile",
+	"profile ಹೇಳಿ",
 ];
 
 export const PROFILE_SET = [
@@ -342,11 +466,15 @@ export const PROFILE_SET = [
 	"మేము",
 	"మా పని",
 	"చేస్తాము",
+	// Kannada
+	"ನಾವು",
+	"ನಮ್ಮ ಕೆಲಸ",
+	"ಮಾಡುತ್ತೇವೆ",
 ];
 
 /** Ways of naming one detail of a tender (C3). */
 export const DETAIL_FIELDS = {
-	emd: ["emd", "earnest", "bayana", "बयाना", "ధరావతు"],
+	emd: ["emd", "earnest", "bayana", "बयाना", "ధరావతు", "ಠೇವಣಿ"],
 	value: [
 		"value",
 		"keemat",
@@ -359,6 +487,9 @@ export const DETAIL_FIELDS = {
 		"कितने का",
 		"విలువ",
 		"ఎంత",
+		"ಮೌಲ್ಯ",
+		"ಬೆಲೆ",
+		"ಎಷ್ಟು",
 	],
 	closing: [
 		"last date",
@@ -374,6 +505,10 @@ export const DETAIL_FIELDS = {
 		"कब तक",
 		"చివరి తేదీ",
 		"ఎప్పటి వరకు",
+		"ಕೊನೆಯ ದಿನಾಂಕ",
+		"ಕೊನೆ ದಿನ",
+		"ಗಡುವು",
+		"ಯಾವಾಗ ಮುಗಿಯುತ್ತದೆ",
 	],
 	buyer: [
 		"buyer",
@@ -386,8 +521,10 @@ export const DETAIL_FIELDS = {
 		"खरीदार",
 		"ఎవరిది",
 		"కొనుగోలుదారు",
+		"ಯಾರದು",
+		"ಖರೀದಿದಾರ",
 	],
-	portal: ["portal", "kis portal", "website", "kahan", "कहाँ", "ఎక్కడ"],
+	portal: ["portal", "kis portal", "website", "kahan", "कहाँ", "ఎక్కడ", "ಎಲ್ಲಿ"],
 	id: [
 		"tender number",
 		"number kya",
@@ -407,6 +544,8 @@ export const DETAIL_FIELDS = {
 		"बारे में",
 		"గురించి",
 		"వివరాలు",
+		"ಬಗ್ಗೆ",
+		"ವಿವರ",
 	],
 } as const;
 
@@ -430,6 +569,9 @@ export const ORDINALS: Array<{ n: number; words: string[] }> = [
 			"మొదటి",
 			"మొదటిది",
 			"ఒకటో",
+			"ಮೊದಲನೆ",
+			"ಮೊದಲನೇ",
+			"ಮೊದಲ",
 		],
 	},
 	{
@@ -448,6 +590,8 @@ export const ORDINALS: Array<{ n: number; words: string[] }> = [
 			"రెండో",
 			"రెండవ",
 			"రెండోది",
+			"ಎರಡನೆ",
+			"ಎರಡನೇ",
 		],
 	},
 	{
@@ -466,6 +610,8 @@ export const ORDINALS: Array<{ n: number; words: string[] }> = [
 			"మూడో",
 			"మూడవ",
 			"మూడోది",
+			"ಮೂರನೆ",
+			"ಮೂರನೇ",
 		],
 	},
 	{
@@ -479,13 +625,25 @@ export const ORDINALS: Array<{ n: number; words: string[] }> = [
 			"चौथे",
 			"నాలుగో",
 			"నాలుగవ",
+			"ನಾಲ್ಕನೆ",
+			"ನಾಲ್ಕನೇ",
 		],
 	},
 	{
 		n: 5,
-		words: ["paanchva", "panchva", "fifth", "5th", "पांचवां", "ఐదో", "ఐదవ"],
+		words: [
+			"paanchva",
+			"panchva",
+			"fifth",
+			"5th",
+			"पांचवां",
+			"ఐదో",
+			"ఐదవ",
+			"ಐದನೆ",
+			"ಐದನೇ",
+		],
 	},
-	{ n: 6, words: ["chhatha", "sixth", "6th", "छठा", "ఆరో"] },
+	{ n: 6, words: ["chhatha", "sixth", "6th", "छठा", "ఆరో", "ಆರನೆ", "ಆರನೇ"] },
 ];
 
 export const LAST_ONE = [
@@ -494,6 +652,9 @@ export const LAST_ONE = [
 	"last one",
 	"आखिरी वाला",
 	"చివరిది",
+	// Kannada
+	"ಕೊನೆಯದು",
+	"ಕೊನೆಯದನ್ನು",
 ];
 
 /** "this one": the tender last talked about. */
@@ -529,6 +690,16 @@ export const THIS_ONE = [
 	"దీనిపై",
 	"దాన్ని",
 	"అది",
+	// Kannada
+	"ಇದನ್ನು",
+	"ಇದು",
+	"ಇದರ",
+	"ಇದಕ್ಕೆ",
+	"ಇದರಲ್ಲಿ",
+	"ಇದರ ಮೇಲೆ",
+	"ಅದನ್ನು",
+	"ಅದು",
+	"ಈ tender",
 ];
 
 /** Phrases that look like "this one" or "first" but mean time or order. Removed before finding references. */
@@ -543,13 +714,25 @@ export const NOT_REFERENCES = [
 	"pehle dikhao",
 	"pehle batao",
 	"first show",
+	// Kannada
+	"ಈ ವಾರ",
+	"ಈ ವಾರದ",
+	"ಮೊದಲು",
 ];
 
 /** Subject words → the matching keyword used by tenders and the profile. */
 export const TOPICS: Array<{ key: string; words: string[] }> = [
 	{
 		key: "cctv",
-		words: ["cctv", "camera", "cameras", "surveillance", "निगरानी", "నిఘా"],
+		words: [
+			"cctv",
+			"camera",
+			"cameras",
+			"surveillance",
+			"निगरानी",
+			"నిఘా",
+			"ಕಣ್ಗಾವಲು",
+		],
 	},
 	{ key: "networking", words: ["networking", "network", "lan", "switches"] },
 	{ key: "wifi", words: ["wifi"] },
@@ -563,9 +746,21 @@ export const TOPICS: Array<{ key: string; words: string[] }> = [
 	{ key: "ups", words: ["ups"] },
 	{
 		key: "civil",
-		words: ["civil", "road", "construction", "सड़क", "निर्माण", "రోడ్డు"],
+		words: [
+			"civil",
+			"road",
+			"construction",
+			"सड़क",
+			"निर्माण",
+			"రోడ్డు",
+			"ರಸ್ತೆ",
+			"ನಿರ್ಮಾಣ",
+		],
 	},
-	{ key: "catering", words: ["catering", "canteen", "कैंटीन", "క్యాంటీన్"] },
+	{
+		key: "catering",
+		words: ["catering", "canteen", "कैंटीन", "క్యాంటీన్", "ಕ್ಯಾಂಟೀನ್"],
+	},
 	{ key: "biometric", words: ["biometric", "attendance"] },
 	{ key: "furniture", words: ["furniture"] },
 ];
@@ -580,13 +775,22 @@ export const PORTALS: Array<{ key: Portal; words: string[] }> = [
 export const STATES: Array<{ key: StateName; words: string[] }> = [
 	{
 		key: "Telangana",
-		words: ["telangana", "telengana", "तेलंगाना", "తెలంగాణ", "తెలంగాణా"],
+		words: ["telangana", "telengana", "तेलंगाना", "తెలంగాణ", "తెలంగాణా", "ತೆಲಂಗಾಣ"],
 	},
 	{
 		key: "Andhra Pradesh",
-		words: ["andhra", "andhra pradesh", "आंध्र", "आंध्रा", "ఆంధ్ర", "ఆంధ్రప్రదేశ్"],
+		words: [
+			"andhra",
+			"andhra pradesh",
+			"आंध्र",
+			"आंध्रा",
+			"ఆంధ్ర",
+			"ఆంధ్రప్రదేశ్",
+			"ಆಂಧ್ರ",
+			"ಆಂಧ್ರಪ್ರದೇಶ",
+		],
 	},
-	{ key: "Karnataka", words: ["karnataka", "कर्नाटक", "కర్ణాటక"] },
+	{ key: "Karnataka", words: ["karnataka", "कर्नाटक", "కర్ణాటక", "ಕರ್ನಾಟಕ"] },
 ];
 
 /** Filter words. */
@@ -607,6 +811,12 @@ export const ABOVE = [
 	"से ज्यादा",
 	"పైన",
 	"కంటే ఎక్కువ",
+	// Kannada
+	"ಮೇಲೆ",
+	"ಮೇಲ್ಪಟ್ಟ",
+	"ಹೆಚ್ಚು",
+	"ಜಾಸ್ತಿ",
+	"ಕನಿಷ್ಠ",
 ];
 export const BELOW = [
 	"se kam",
@@ -621,6 +831,11 @@ export const BELOW = [
 	"से नीचे",
 	"కంటే తక్కువ",
 	"లోపు",
+	// Kannada
+	"ಕೆಳಗೆ",
+	"ಒಳಗೆ",
+	"ಕಡಿಮೆ",
+	"ಒಳಗಿನ",
 ];
 export const THIS_WEEK = [
 	"is hafte",
@@ -629,14 +844,30 @@ export const THIS_WEEK = [
 	"इस हफ्ते",
 	"इस हफ़्ते",
 	"ఈ వారం",
+	// Kannada
+	"ಈ ವಾರ",
+	"ಈ ವಾರದ",
 ];
-export const DAYS_WORDS = ["din", "days", "day", "दिन", "రోజుల", "రోజులు", "రోజు"];
+export const DAYS_WORDS = [
+	"din",
+	"days",
+	"day",
+	"दिन",
+	"రోజుల",
+	"రోజులు",
+	"రోజు",
+	"ದಿನ",
+];
 export const TODAY_CLOSING = [
 	"aaj band",
 	"closing today",
 	"aaj hi band",
 	"आज बंद",
 	"ఈ రోజు ముగిసే",
+	// Kannada
+	"ಇಂದು ಮುಗಿಯುವ",
+	"ಇವತ್ತು ಮುಗಿಯುವ",
+	"ಇಂದೇ ಮುಗಿಯುವ",
 ];
 export const SORT_BIGGEST = [
 	"sabse bade",
@@ -646,6 +877,9 @@ export const SORT_BIGGEST = [
 	"highest value",
 	"सबसे बड़े",
 	"అతి పెద్ద",
+	// Kannada
+	"ಅತಿ ದೊಡ್ಡ",
+	"ದೊಡ್ಡವು ಮೊದಲು",
 ];
 export const SORT_SOONEST = [
 	"jaldi band",
@@ -656,8 +890,17 @@ export const SORT_SOONEST = [
 	"जल्दी बंद",
 	"सबसे जल्दी",
 	"త్వరగా ముగిసే",
+	// Kannada
+	"ಬೇಗ ಮುಗಿಯುವ",
+	"ಮೊದಲು ಮುಗಿಯುವ",
 ];
-export const BAND_RELATED = ["related", "related wale", "थोड़े match", "సంబంధిత"];
+export const BAND_RELATED = [
+	"related",
+	"related wale",
+	"थोड़े match",
+	"సంబంధిత",
+	"ಸಂಬಂಧಿತ",
+];
 export const BAND_LOW = [
 	"kam match",
 	"low",
@@ -665,6 +908,8 @@ export const BAND_LOW = [
 	"low relevance",
 	"कम match",
 	"తక్కువ match",
+	// Kannada
+	"ಕಡಿಮೆ match",
 ];
 export const VIEW_KEPT = [
 	"rakhe hue",
@@ -674,6 +919,9 @@ export const VIEW_KEPT = [
 	"saved",
 	"रखे हुए",
 	"ఉంచినవి",
+	// Kannada
+	"ಇಟ್ಟುಕೊಂಡ",
+	"ಉಳಿಸಿದವು",
 ];
 export const VIEW_NFU = [
 	"jo hamare liye nahi the",
@@ -682,6 +930,9 @@ export const VIEW_NFU = [
 	"rejected",
 	"हटाए हुए",
 	"పక్కన పెట్టినవి",
+	// Kannada
+	"ಪಕ್ಕಕ್ಕೆ ಇಟ್ಟವು",
+	"ಬೇಡ ಎಂದವು",
 ];
 export const FILTER_HINTS = [
 	"sirf",
@@ -695,6 +946,8 @@ export const FILTER_HINTS = [
 	"सिर्फ",
 	"वाले",
 	"మాత్రమే",
+	// Kannada
+	"ಮಾತ್ರ",
 ];
 
 /** Spoken reasons for "not for us" → the reason codes (C2). */
@@ -717,6 +970,10 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"value बहुत कम",
 			"value bahut kam hai",
 			"చిన్నది",
+			"ಮೌಲ್ಯ ಕಡಿಮೆ",
+			"value ಕಡಿಮೆ",
+			"ತುಂಬಾ ಚಿಕ್ಕದು",
+			"ಚಿಕ್ಕದು",
 		],
 	},
 	{
@@ -734,6 +991,10 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"విలువ ఎక్కువ",
 			"value बहुत ज़्यादा",
 			"చాలా పెద్దది",
+			"ಮೌಲ್ಯ ಹೆಚ್ಚು",
+			"ಮೌಲ್ಯ ಜಾಸ್ತಿ",
+			"value ಜಾಸ್ತಿ",
+			"ತುಂಬಾ ದೊಡ್ಡದು",
 		],
 	},
 	{
@@ -748,6 +1009,9 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"बाहर",
 			"దూరం",
 			"బయట",
+			"ದೂರ",
+			"ಹೊರಗೆ",
+			"ರಾಜ್ಯದ ಹೊರಗೆ",
 		],
 	},
 	{
@@ -766,11 +1030,23 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"సమయం తక్కువ",
 			"समय कम है",
 			"టైం లేదు",
+			"ಸಮಯ ಇಲ್ಲ",
+			"ಸಮಯ ಕಡಿಮೆ",
+			"time ಇಲ್ಲ",
 		],
 	},
 	{
 		code: "brand_specific",
-		words: ["brand", "oem", "make specific", "branded", "ब्रांड", "బ్రాండ్"],
+		words: [
+			"brand",
+			"oem",
+			"make specific",
+			"branded",
+			"ब्रांड",
+			"బ్రాండ్",
+			"ಬ್ರ್ಯಾಂಡ್",
+			"ಬ್ರಾಂಡ್",
+		],
 	},
 	{
 		code: "eligibility",
@@ -783,6 +1059,7 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"experience nahi",
 			"योग्य नहीं",
 			"అర్హత లేదు",
+			"ಅರ್ಹತೆ ಇಲ್ಲ",
 		],
 	},
 	{
@@ -798,6 +1075,7 @@ export const REASONS: Array<{ code: NfuReasonCode; words: string[] }> = [
 			"we don't do",
 			"हमारा काम नहीं",
 			"మా పని కాదు",
+			"ನಮ್ಮ ಕೆಲಸ ಅಲ್ಲ",
 		],
 	},
 ];
@@ -812,8 +1090,22 @@ export const DONT_DO = [
 	"नहीं करते",
 	"చేయము",
 	"చేయం",
+	// Kannada
+	"ಮಾಡುವುದಿಲ್ಲ",
+	"ಮಾಡಲ್ಲ",
+	"ಮಾಡೋದಿಲ್ಲ",
 ];
-export const RANGE_TO = ["tak", "to", "se", "तक", "से", "వరకు", "నుండి"];
+export const RANGE_TO = [
+	"tak",
+	"to",
+	"se",
+	"तक",
+	"से",
+	"వరకు",
+	"నుండి",
+	"ವರೆಗೆ",
+	"ಇಂದ",
+];
 export const EMD_LIMIT = ["emd"];
 
 // ── Module 2 and 3 ─────────────────────────────────────────────────────────────────────────────
@@ -832,6 +1124,9 @@ export const ELIGIBLE = [
 	"అర్హత",
 	"అర్హులం",
 	"అర్హులమా",
+	// Kannada
+	"ಅರ್ಹ",
+	"arha",
 ];
 
 export const NO_GO = [
@@ -846,6 +1141,10 @@ export const NO_GO = [
 	"bid nahi lagayenge",
 	"बिड नहीं करेंगे",
 	"bid వేయొద్దు",
+	// Kannada
+	"bid ಹಾಕುವುದಿಲ್ಲ",
+	"bid ಹಾಕಬೇಡಿ",
+	"bid ಬೇಡ",
 ];
 
 export const GO = [
@@ -864,6 +1163,10 @@ export const GO = [
 	"గో",
 	"bid వేద్దాం",
 	"bid వేయి",
+	// Kannada
+	"go ಮಾಡಿ",
+	"bid ಹಾಕೋಣ",
+	"bid ಹಾಕಿ",
 ];
 
 /** Asking it to submit: it never submits on a portal (F8). */
@@ -881,6 +1184,9 @@ export const SUBMIT_REQUEST = [
 	"submit చెయ్యి",
 	"submit చేయి",
 	"submit చేయండి",
+	// Kannada
+	"submit ಮಾಡಿ",
+	"ಸಲ್ಲಿಸಿ",
 ];
 
 export const SUBMITTED = [
@@ -899,6 +1205,15 @@ export const SUBMITTED = [
 	"submit అయింది",
 	"submit చేశాం",
 	"submit చేసాము",
+	// Kannada
+	"submit ಆಯಿತು",
+	"submit ಆಯ್ತು",
+	"submit ಆಗಿದೆ",
+	"submit ಮಾಡಿದೆವು",
+	"submit ಮಾಡಿದ್ದೇವೆ",
+	"ಸಲ್ಲಿಸಿದೆವು",
+	"ಸಲ್ಲಿಸಿದ್ದೇವೆ",
+	"ಸಲ್ಲಿಸಲಾಗಿದೆ",
 ];
 
 export const LOST = [
@@ -915,6 +1230,12 @@ export const LOST = [
 	"ఓడిపోయాం",
 	"ఓడిపోయాము",
 	"రాలేదు",
+	// Kannada
+	"ಸೋತೆವು",
+	"ಸೋತಿದ್ದೇವೆ",
+	"ಸೋತೆ",
+	"ಸಿಗಲಿಲ್ಲ",
+	"sotevu",
 ];
 
 export const WON = [
@@ -932,6 +1253,14 @@ export const WON = [
 	"వచ్చింది",
 	"గెలిచాం",
 	"గెలిచాము",
+	// Kannada
+	"ಸಿಕ್ಕಿತು",
+	"ಸಿಕ್ತು",
+	"ಸಿಕ್ಕಿದೆ",
+	"ಗೆದ್ದೆವು",
+	"ಗೆದ್ದಿದ್ದೇವೆ",
+	"sikkitu",
+	"geddevu",
 ];
 
 /** "doosre number par", "L2", "rank 2": our place after the result. */
@@ -955,6 +1284,11 @@ export const RANK_WORDS = [
 	"स्थान",
 	"స్థానం",
 	"స్థానంలో",
+	// Kannada
+	"ಸ್ಥಾನ",
+	"ಸ್ಥಾನದಲ್ಲಿ",
+	"ಸ್ಥಾನಕ್ಕೆ",
+	"ಬಂದೆವು",
 ];
 
 export const APPROVALS = [
@@ -971,6 +1305,12 @@ export const APPROVALS = [
 	"పెండింగ్",
 	"నా దగ్గర ఏమి",
 	"నా కోసం ఏమి",
+	// Kannada
+	"ಏನು ಬಾಕಿ",
+	"ಬಾಕಿ ಕೆಲಸ",
+	"ನನ್ನ ಹತ್ತಿರ ಏನು",
+	"ನನಗಾಗಿ ಏನು",
+	"ಅನುಮೋದನೆಗಾಗಿ",
 ];
 
 export const APPROVE = [
@@ -985,6 +1325,10 @@ export const APPROVE = [
 	"अप्रूव",
 	"ఆమోదించు",
 	"ఆమోదం",
+	// Kannada
+	"ಅನುಮೋದಿಸ",
+	"ಒಪ್ಪಿಗೆ ಕೊಡಿ",
+	"ಕಳುಹಿಸಿ",
 ];
 
 export const REJECT = [
@@ -999,6 +1343,9 @@ export const REJECT = [
 	"मत भेजो",
 	"తిరస్కరించు",
 	"వద్దు పంపొద్దు",
+	// Kannada
+	"ತಿರಸ್ಕರಿಸ",
+	"ಕಳುಹಿಸಬೇಡಿ",
 ];
 
 export const STATUS_RUNNING = [
@@ -1016,6 +1363,9 @@ export const STATUS_RUNNING = [
 	"चल रहे",
 	"నడుస్తున్న",
 	"మన బిడ్లు",
+	// Kannada
+	"ನಡೆಯುತ್ತಿರುವ",
+	"ನಮ್ಮ bid",
 ];
 
 export const STATUS_DEADLINES = [
@@ -1027,6 +1377,10 @@ export const STATUS_DEADLINES = [
 	"कौन सी deadline",
 	"deadline ఏవి",
 	"గడువులు",
+	// Kannada
+	"ಗಡುವುಗಳು",
+	"ಯಾವ ಗಡುವು",
+	"deadline ಗಳು",
 ];
 
 export const STATUS_EMD = [
@@ -1044,6 +1398,11 @@ export const STATUS_EMD = [
 	"emd due",
 	"emd वापस",
 	"emd తిరిగి",
+	// Kannada
+	"emd ಗಳು ವಾಪಸ್",
+	"emd ವಾಪಸ್",
+	"ವಾಪಸ್ ಬರಬೇಕು",
+	"ಹಿಂತಿರುಗಿ ಬರಬೇಕು",
 ];
 
 /** Start the Bid Manager agent on a tender (C9). */
@@ -1066,4 +1425,9 @@ export const START_AGENT = [
 	"పని మొదలుపెట్టు",
 	"పని ప్రారంభించు",
 	"తయారీ మొదలుపెట్టు",
+	// Kannada
+	"ಕೆಲಸ ಶುರು",
+	"ಕೆಲಸ ಆರಂಭಿಸಿ",
+	"ಕೆಲಸ ಪ್ರಾರಂಭಿಸಿ",
+	"ತಯಾರಿ ಶುರು",
 ];

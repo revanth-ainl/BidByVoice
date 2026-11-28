@@ -18,8 +18,8 @@ export default function OpengraphImage() {
 				flexDirection: "column",
 				justifyContent: "center",
 				padding: "0 96px",
-				background: "linear-gradient(135deg, #090c12 0%, #1b1238 100%)",
-				color: "#eef1f6",
+				background: "#ffffff",
+				color: "#1d1d1f",
 			}}
 		>
 			<div style={{ display: "flex", alignItems: "center", gap: 24 }}>
@@ -48,21 +48,22 @@ export default function OpengraphImage() {
 						/>
 					))}
 				</div>
-				<div style={{ display: "flex", fontSize: 64, fontWeight: 700 }}>
-					Bid<span style={{ color: "#c4b5fd" }}>ByVoice</span>
+				<div style={{ display: "flex", fontSize: 56, fontWeight: 600 }}>
+					BidByVoice
 				</div>
 			</div>
 			<div
 				style={{
 					marginTop: 48,
-					fontSize: 72,
-					fontWeight: 700,
+					fontSize: 76,
+					fontWeight: 600,
+					letterSpacing: "-0.02em",
 					lineHeight: 1.1,
 				}}
 			>
 				Find government tenders by speaking.
 			</div>
-			<div style={{ marginTop: 24, fontSize: 32, color: "#a3acba" }}>
+			<div style={{ marginTop: 24, fontSize: 32, color: "#6e6e73" }}>
 				Matched tenders, eligibility, Go / No-Go and results, in Hindi, Telugu
 				or English. No login.
 			</div>

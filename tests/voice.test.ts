@@ -143,7 +143,7 @@ describe("keys stay on the server (BBV-53)", () => {
 		const env = {
 			SARVAM_API_KEY: "server-key-9999",
 			OPENAI_API_KEY: "sk-openai-5555",
-		};
+		} as unknown as NodeJS.ProcessEnv;
 		expect(
 			credsFor("sarvam", { sarvam: { key: "typed-key-1111" } }, env)?.key,
 		).toBe("typed-key-1111");
@@ -217,10 +217,11 @@ describe("the voice routes (BBV-54)", () => {
 	const req = (url: string, init: RequestInit & { cookie?: string } = {}) => {
 		const headers = new Headers(init.headers);
 		if (init.cookie) headers.set("cookie", `${KEY_COOKIE}=${init.cookie}`);
+		const { cookie: _cookie, ...rest } = init;
 		return new NextRequest(new URL(url, "http://localhost:3000"), {
-			...init,
+			...rest,
 			headers,
-		});
+		} as ConstructorParameters<typeof NextRequest>[1]);
 	};
 
 	async function savedCookie(key: string): Promise<string> {

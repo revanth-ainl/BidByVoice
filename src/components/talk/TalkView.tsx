@@ -4,12 +4,18 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { respond, sampleText } from "@/conversation/engine";
-import { addMessage, type Message, useMessages } from "@/conversation/messages";
+import {
+	addMessage,
+	clearMessages,
+	type Message,
+	useMessages,
+} from "@/conversation/messages";
 import { inrShort } from "@/domain/format";
 import type { ActivitySource, Language, ScoredTender } from "@/domain/types";
 import { FLOW, type SampleKey } from "@/language/samples";
 import {
 	done,
+	listen,
 	onHeard,
 	setRate,
 	speak,
@@ -17,7 +23,13 @@ import {
 	useVoice,
 } from "@/speech/voice";
 import { closeGuide, useDemo, useScored } from "@/state/store";
-import { IconArrowRight, IconQuestion, IconShield, IconX } from "../icons";
+import {
+	IconArrowRight,
+	IconCheck,
+	IconQuestion,
+	IconShield,
+	IconX,
+} from "../icons";
 import { BandChip, ClosesCell, MatchBar } from "../tenders/parts";
 import { Card, cx } from "../ui";
 import { MicButton } from "./MicButton";
@@ -52,8 +64,20 @@ function TenderCard({ t }: { t: ScoredTender }) {
 	);
 }
 
-function Bubble({ m, tenders }: { m: Message; tenders: ScoredTender[] }) {
+function Bubble({
+	m,
+	tenders,
+	latest,
+	onAnswer,
+}: {
+	m: Message;
+	tenders: ScoredTender[];
+	/** Only the latest message keeps its Yes / No and reason buttons. */
+	latest: boolean;
+	onAnswer: (text: string) => void;
+}) {
 	const you = m.who === "you";
+	const waiting = latest && m.confirm;
 	const cards = m.tenders
 		.map((id) => tenders.find((t) => t.id === id))
 		.filter((t): t is ScoredTender => Boolean(t));
@@ -70,10 +94,18 @@ function Bubble({ m, tenders }: { m: Message; tenders: ScoredTender[] }) {
 					"max-w-[88%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed",
 					you
 						? "rounded-br-md bg-voice-solid text-white"
-						: "rounded-bl-md bg-card text-ink ring-1 ring-border",
+						: waiting
+							? "rounded-bl-md bg-voice-soft text-ink ring-2 ring-voice/50"
+							: "rounded-bl-md bg-card text-ink ring-1 ring-border",
 				)}
 				lang={m.language}
 			>
+				{waiting && (
+					<span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-voice">
+						<IconCheck className="size-3.5" /> Waiting for your yes · nothing is
+						saved until then
+					</span>
+				)}
 				{m.text}
 				{you && m.source && m.source !== "voice" && (
 					<span className="ml-2 text-xs text-white/70">({m.source})</span>
@@ -83,6 +115,41 @@ function Bubble({ m, tenders }: { m: Message; tenders: ScoredTender[] }) {
 				<div className="grid w-full max-w-[88%] gap-2 sm:grid-cols-2 lg:grid-cols-3">
 					{cards.map((t) => (
 						<TenderCard key={t.id} t={t} />
+					))}
+				</div>
+			)}
+			{waiting && (
+				<div className="flex gap-2">
+					<button
+						type="button"
+						onClick={() => onAnswer(sampleText("yes", m.language))}
+						className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-success px-4 text-sm font-semibold text-white hover:brightness-110 dark:text-background"
+					>
+						<IconCheck className="size-4" />
+						{sampleText("yes", m.language)}
+					</button>
+					<button
+						type="button"
+						onClick={() => onAnswer(sampleText("no", m.language))}
+						className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-surface"
+					>
+						<IconX className="size-4" />
+						{sampleText("no", m.language)}
+					</button>
+				</div>
+			)}
+			{latest && m.choices && m.choices.length > 0 && (
+				<div className="flex max-w-[88%] flex-wrap gap-2">
+					{m.choices.map((c) => (
+						<button
+							key={c}
+							type="button"
+							onClick={() => onAnswer(c)}
+							className="rounded-full border border-voice/40 bg-voice-soft px-3 py-1.5 text-sm text-voice hover:brightness-105"
+							lang={m.language}
+						>
+							{c}
+						</button>
 					))}
 				</div>
 			)}
@@ -149,22 +216,28 @@ export function TalkView() {
 				tenders: [],
 				suggest: [],
 			});
-			const { intent, reply } = respond(clean, confidence);
+			const { intent, reply } = respond(clean, confidence, source);
 			if (intent.type === "stop") {
 				stopSpeaking();
 				return done();
 			}
 			if (intent.type === "slower") setRate(voice.rate - 0.15);
 			if (!reply.text) return done();
+			if (reply.reset) clearMessages();
 			addMessage({
 				who: "app",
 				text: reply.text,
 				language,
 				tenders: reply.tenders,
 				suggest: reply.suggest,
+				confirm: reply.confirm,
+				choices: reply.choices,
 			});
 			if (reply.speak) await speak(reply.text, language);
 			else done();
+			// A read-back or a question: listen for the answer without another tap (F17), when speaking.
+			if (source === "voice" && (reply.confirm || reply.choices.length > 0))
+				listen(language);
 		},
 		[language, voice.rate],
 	);
@@ -237,7 +310,16 @@ export function TalkView() {
 						>
 							<AnimatePresence initial={false}>
 								{messages.map((m) => (
-									<Bubble key={m.id} m={m} tenders={scored} />
+									<Bubble
+										key={m.id}
+										m={m}
+										tenders={scored}
+										latest={m.id === messages[messages.length - 1]?.id}
+										onAnswer={(text) => {
+											stopSpeaking();
+											void handle(text, "tapped");
+										}}
+									/>
 								))}
 							</AnimatePresence>
 						</ol>

@@ -11,6 +11,10 @@ export type Message = {
 	source?: ActivitySource;
 	tenders: string[];
 	suggest: SampleKey[];
+	/** A change read back and waiting for yes / no. */
+	confirm?: boolean;
+	/** Free answers offered as buttons (reasons). */
+	choices?: string[];
 	at: string;
 };
 

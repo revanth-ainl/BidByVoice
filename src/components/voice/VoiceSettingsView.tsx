@@ -442,9 +442,7 @@ function LanguageRow({ language }: { language: Language }) {
 
 function UsageSection() {
 	const s = useVoiceSettings();
-	const used = CATALOG.filter(
-		(p) => p.price && (s.usage[p.id] || s.prefs.softLimit[p.id]),
-	);
+	const used = CATALOG.filter((p) => s.usage[p.id] || s.prefs.softLimit[p.id]);
 	return (
 		<Section
 			title="Usage and cost"
@@ -470,7 +468,9 @@ function UsageSection() {
 									{u.chars.toLocaleString("en-IN")} characters spoken
 								</span>
 								<span className="font-medium tabular-nums">
-									≈ {money(spend(p.id, s.usage), cur)}
+									{p.price
+										? `≈ ${money(spend(p.id, s.usage), cur)}`
+										: "No charge"}
 								</span>
 								<label className="ml-auto inline-flex items-center gap-2 text-muted">
 									Stop at

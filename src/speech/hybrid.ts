@@ -3,7 +3,7 @@
 // and which speaks. The browser is the default and the floor; a paid provider runs through our server, and
 // any failure moves on to the next provider and finally back to the browser, never breaking the conversation.
 import type { Language } from "@/domain/types";
-import type { ProviderId } from "./catalog";
+import { type ProviderId, provider } from "./catalog";
 import {
 	type BrowserSpeech,
 	type ListenHandlers,
@@ -12,6 +12,7 @@ import {
 	sentences,
 } from "./engine";
 import { shouldFallBack, type VoiceErrorKind } from "./errors";
+import { LiveStream } from "./live";
 import { MicError, openMic, record } from "./recorder";
 import {
 	current,
@@ -112,12 +113,29 @@ export class HybridSpeech implements SpeechEngine {
 					return;
 				}
 				h.onStart?.();
+				// A streaming provider shows the words as they come (BBV-68).
+				const live = provider(first).listen?.streaming
+					? new LiveStream(first, language, (w) => h.onInterim(w))
+					: null;
 				const rec = record(stream, {
 					onLevel: h.onLevel,
 					onSpeechStart: () => h.onSpeech?.(),
+					onFrame: live ? (f, rate) => live.send(f, rate) : undefined,
 				});
 				stopRec = rec.stop;
 				blob = await rec.result;
+				if (live && blob) {
+					const words = await live.finish();
+					if (words !== null) {
+						recordUsage(first, Math.max(0, blob.size - 44) / 32000, 0);
+						if (words.trim()) h.onFinal(words.trim(), 0.9);
+						else h.onError("no-speech");
+						h.onEnd();
+						return;
+					}
+					// The stream failed: the same recording goes to the batch path below.
+				}
+				live?.close();
 			}
 			if (!blob) {
 				h.onError("no-speech");

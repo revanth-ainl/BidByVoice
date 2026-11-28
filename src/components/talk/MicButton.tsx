@@ -83,8 +83,8 @@ export function MicButton({
 	const busy = state === "understanding";
 
 	return (
-		<div className="flex flex-col items-center gap-3">
-			<div className="relative grid size-28 place-items-center">
+		<div className="flex items-center gap-4">
+			<div className="relative grid size-20 shrink-0 place-items-center">
 				{/* Pulse rings while listening */}
 				<AnimatePresence>
 					{listening &&
@@ -92,9 +92,9 @@ export function MicButton({
 						[0, 1].map((r) => (
 							<motion.span
 								key={r}
-								className="absolute inset-0 rounded-full bg-voice-solid/25"
+								className="absolute inset-1 rounded-full bg-voice-solid/25"
 								initial={{ scale: 0.8, opacity: 0.6 }}
-								animate={{ scale: 1.6, opacity: 0 }}
+								animate={{ scale: 1.5, opacity: 0 }}
 								exit={{ opacity: 0 }}
 								transition={{
 									duration: 1.6,
@@ -112,61 +112,72 @@ export function MicButton({
 					aria-label={`${ARIA[state]} (${LANGUAGE_LABEL[language]})`}
 					aria-pressed={listening}
 					whileTap={{ scale: 0.94 }}
-					animate={{ scale: listening ? 1.04 : 1 }}
+					animate={{ scale: listening ? 1.05 : 1 }}
 					transition={{ type: "spring", stiffness: 400, damping: 22 }}
 					className={cx(
-						"relative grid size-24 place-items-center rounded-full text-white shadow-lg outline-offset-4 transition-colors disabled:opacity-60",
+						"relative grid size-16 place-items-center rounded-full text-white shadow-lg outline-offset-4 transition-colors disabled:opacity-60",
 						listening && "bg-voice-solid shadow-voice-solid/40",
 						speaking && "bg-voice-solid/90",
 						busy && "bg-voice-solid/80",
-						state === "ready" && "bg-primary shadow-primary/30",
+						state === "ready" && "bg-voice-solid shadow-voice-solid/30",
 					)}
 				>
 					{listening ? (
-						<IconStop className="size-8" />
+						<IconStop className="size-6" />
 					) : speaking ? (
-						<IconSpeaker className="size-9" />
+						<IconSpeaker className="size-7" />
 					) : busy ? (
 						<span
-							className="size-8 rounded-full border-[3px] border-white/40 border-t-white motion-safe:animate-spin"
+							className="size-6 rounded-full border-[3px] border-white/40 border-t-white motion-safe:animate-spin"
 							aria-hidden
 						/>
 					) : (
-						<IconMic className="size-9" />
+						<IconMic className="size-7" />
 					)}
 				</motion.button>
 			</div>
 
-			<div className="flex min-h-12 flex-col items-center gap-1 text-center">
-				<span
+			<div className="min-w-0 flex-1">
+				<p
 					className={cx(
-						"flex items-center gap-2 text-sm font-medium",
-						listening || speaking ? "text-voice" : "text-muted",
+						"flex items-center gap-2 text-base font-semibold",
+						listening || speaking ? "text-voice" : "text-ink",
 					)}
 					aria-live="polite"
 				>
 					{(listening || speaking) && <Bars active />}
 					{LABEL[state]}
-				</span>
-				<span className="text-xs text-muted">
-					{LANGUAGE_LABEL[language]} · Space bar works too
-				</span>
+				</p>
+				{/* Live transcript, or the hint when idle */}
+				<AnimatePresence mode="wait" initial={false}>
+					{(listening || busy) && interim ? (
+						<motion.p
+							key="heard"
+							initial={{ opacity: 0, y: 3 }}
+							animate={{ opacity: 1, y: 0 }}
+							exit={{ opacity: 0 }}
+							className="mt-0.5 truncate text-sm font-medium"
+							lang={language}
+						>
+							“{interim}”
+						</motion.p>
+					) : (
+						<motion.p
+							key="hint"
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 1 }}
+							exit={{ opacity: 0 }}
+							className="mt-0.5 text-xs text-muted"
+						>
+							{LANGUAGE_LABEL[language]}
+							<span className="hidden sm:inline">
+								{" "}
+								· or press the space bar
+							</span>
+						</motion.p>
+					)}
+				</AnimatePresence>
 			</div>
-
-			{/* Live transcript */}
-			<AnimatePresence>
-				{(listening || busy) && interim && (
-					<motion.p
-						initial={{ opacity: 0, y: 4 }}
-						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0 }}
-						className="max-w-md text-center text-lg font-medium"
-						lang={language}
-					>
-						“{interim}”
-					</motion.p>
-				)}
-			</AnimatePresence>
 		</div>
 	);
 }

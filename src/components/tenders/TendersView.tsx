@@ -1,5 +1,6 @@
 "use client";
-// The Tenders screen: one clean list under a segmented control, with search, and a details panel.
+// The Tenders screen: a summary row, then one clean list under a segmented control, with search, and a
+// details panel.
 // It follows the shared filter, so what is read out on Talk is what is listed here.
 import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
@@ -10,9 +11,11 @@ import {
 	type TenderFilter,
 } from "@/domain/filters";
 import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
+import { todayFigures } from "@/domain/today";
 import { BID_STATUS_LABEL, type ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
 import { IconChevronRight, IconMic, IconSearch, IconX } from "../icons";
+import { PageActions } from "../PageActions";
 import { ButtonLink, cx } from "../ui";
 import { FlagText, filterChips, MatchScore, sourceLine } from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
@@ -153,25 +156,72 @@ export function TendersView() {
 	}
 
 	const activeTab = tabOf(shownFilter);
+	const matched = scored.filter(
+		(t) => t.band === "matched" && (t.status === "new" || t.status === "seen"),
+	);
+	const soon = todayFigures(scored, []).closingSoon.length;
+	const summary = [
+		{
+			label: "Matched",
+			value: String(tally.matched),
+			note:
+				tally.new > 0 ? `${tally.new} new since you last looked` : "All seen",
+		},
+		{
+			label: "Closing in 3 days",
+			value: String(soon),
+			note: "Matched or kept, not yet submitted",
+			alert: soon > 0,
+		},
+		{
+			label: "Value matched",
+			value: inrShort(matched.reduce((n, t) => n + t.value, 0)),
+			note: "Total of the matched tenders",
+		},
+		{
+			label: "EMD to lodge",
+			value: inrShort(matched.reduce((n, t) => n + t.emd, 0)),
+			note: "If you bid on all of them",
+		},
+	];
 	const chips = filterChips(filter).filter((c) => c.key !== "keyword");
 
 	return (
 		<div className="mx-auto max-w-5xl">
-			<div className="flex flex-wrap items-end justify-between gap-3">
-				<div>
-					<h1 className="text-[28px] font-semibold">Tenders</h1>
-					<p className="mt-1 text-[15px] text-muted">
-						Found for your company and scored against your profile.
-						{tally.new > 0 && ` ${tally.new} new.`}
-					</p>
-				</div>
-				<ButtonLink href="/talk" variant="ghost" size="md">
+			<PageActions>
+				<ButtonLink href="/talk" variant="ghost" size="sm" className="h-7">
 					<IconMic className="size-4" />
 					Ask by voice
 				</ButtonLink>
-			</div>
+			</PageActions>
 
-			<div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+			{/* Summary, as in a Stripe dashboard: the matched list in four figures. */}
+			<dl className="grid grid-cols-2 overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08] lg:grid-cols-4">
+				{summary.map((f, i) => (
+					<div
+						key={f.label}
+						className={cx(
+							"px-5 py-4",
+							i % 2 === 1 && "border-l border-border",
+							i >= 2 && "border-t border-border lg:border-t-0",
+							i === 2 && "lg:border-l",
+						)}
+					>
+						<dt className="text-[13px] text-muted">{f.label}</dt>
+						<dd
+							className={cx(
+								"mt-1 text-[24px] font-semibold leading-tight tabular-nums",
+								f.alert && "text-danger",
+							)}
+						>
+							{f.value}
+						</dd>
+						<dd className="mt-0.5 text-[12px] text-muted">{f.note}</dd>
+					</div>
+				))}
+			</dl>
+
+			<div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
 				<LayoutGroup>
 					<div
 						role="tablist"

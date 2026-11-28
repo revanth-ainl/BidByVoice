@@ -52,6 +52,7 @@ import { LogoMark } from "../Logo";
 import { PageActions } from "../PageActions";
 import { StatusLabel, sourceLine } from "../tenders/parts";
 import { Button, cx } from "../ui";
+import { NoKeyBanner } from "../voice/NoKeyBanner";
 import { MicStatus, MicToggle } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
 
@@ -585,7 +586,10 @@ export function TalkView() {
 			</PageActions>
 
 			<div className="flex min-h-[calc(100dvh-8rem)] min-w-0 flex-col">
-				<SpeechNotice error={voice.error} language={language} />
+				<div className="space-y-3">
+					<NoKeyBanner />
+					<SpeechNotice error={voice.error} language={language} />
+				</div>
 
 				{messages.length === 0 ? (
 					<Overview

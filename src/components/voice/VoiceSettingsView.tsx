@@ -35,6 +35,7 @@ import { getEngine } from "@/speech/voice";
 import { useDemoSelect } from "@/state/store";
 import { IconShield, IconSpeaker } from "../icons";
 import { Button, cx } from "../ui";
+import { NoKeyBanner } from "./NoKeyBanner";
 
 const LANGS: Language[] = ["hi", "te", "kn", "en"];
 
@@ -607,6 +608,9 @@ export function VoiceSettingsView() {
 
 	return (
 		<div className="mx-auto max-w-4xl">
+			<div className="mb-6">
+				<NoKeyBanner showLink={false} />
+			</div>
 			<p className="text-[15px] text-muted">
 				BidByVoice works with no key: the browser listens and speaks. Add a key
 				to use a paid voice for the languages it does best; if it fails or runs

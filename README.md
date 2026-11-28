@@ -4,7 +4,7 @@
 government and spend the day on the road. Hear today's matched tenders, ask why they fit, narrow the
 list and hear the details, in Hindi and English mixed, Telugu, or English. No login.
 
-A voice-first prototype for the *India Runs on Voice* hackathon, running on built-in sample data.
+A voice-first prototype for the _India Runs on Voice_ hackathon, running on built-in sample data.
 
 ## Run it
 
@@ -27,25 +27,26 @@ pnpm dev        # http://localhost:3000
 2. Allow the microphone (Chrome or Edge).
 3. Tap the mic, or press the space bar, and say **"Aaj ka bid haal batao"**.
 4. Follow the suggestions: "Naye tender batao", "Aur batao", "Doosra wala match kyun hai?",
-   "Sirf 50 lakh se upar wale", "GHMC wale ki EMD kitni hai?".
+   "GHMC wale ki EMD kitni hai?", "Isko rakh lo" → "Haan".
 
 No microphone? Tap the sample sentences, or use "Type instead". They run exactly as if spoken.
 
-## What works today (Module 1, first batch)
+## What works today (Module 1)
 
-| | |
-|---|---|
-| Daily briefing | New matched tenders, the one closing soonest, corrigenda |
-| Matched tenders | Read three at a time, best first; "aur batao" for more |
-| Why it matched | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check |
-| Details | Value, EMD, last date, buyer, portal, tender number |
-| Filters by voice | Value, closing within, portal, state, subject, band; shown as chips on Tenders |
-| "Which one?" | Two tenders from one buyer: it asks instead of guessing |
-| Languages | Hindi + English (Devanagari or Latin letters), Telugu, English; amounts in lakh and crore |
-| Screens | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark |
-
-Coming next: keep a tender, set one aside with a reason, restore, change the profile and search now,
-each read back and saved only after your spoken "haan"; corrections and undo.
+|                             |                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Company profile by voice    | "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak"; re-scores every tender                            |
+| Daily briefing              | New matched tenders, the one closing soonest, corrigenda                                                                |
+| Matched tenders             | Read three at a time, best first; "aur batao" for more                                                                  |
+| Why it matched              | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check                                                 |
+| Details                     | Value, EMD, last date, buyer, portal, tender number                                                                     |
+| Filters by voice            | Value, closing within, portal, state, subject, band; shown as chips on Tenders                                          |
+| Keep / not for us / restore | "Isko rakh lo", "Teesra wala hamare liye nahi, value kam hai", "Wapas lao"; asks the reason if none                     |
+| Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                    |
+| Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change |
+| Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
+| Languages                   | Hindi + English (Devanagari or Latin letters), Telugu, English; amounts in lakh and crore                               |
+| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
 
 ## Browsers and privacy
 
@@ -66,13 +67,13 @@ pnpm build
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `src/app/` | Homepage and the Talk, Tenders and Activity screens |
-| `src/components/` | Shell, mic button, tender rows and panel, homepage parts |
-| `src/domain/` | Types, sample data, scoring and bands, filters, formatting |
-| `src/language/` | Normalising speech, Indian amounts, phrase tables, understanding, reply wording |
-| `src/conversation/` | The dialogue: briefing, lists, why, details, filters, "which one?" |
-| `src/speech/` | Browser speech in and out, and the mic states |
-| `src/state/` | The demo state kept in the browser |
-| `.ai/specs/` | The build plan |
+| Path                | What                                                                            |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `src/app/`          | Homepage and the Talk, Tenders and Activity screens                             |
+| `src/components/`   | Shell, mic button, tender rows and panel, homepage parts                        |
+| `src/domain/`       | Types, sample data, scoring and bands, filters, formatting                      |
+| `src/language/`     | Normalising speech, Indian amounts, phrase tables, understanding, reply wording |
+| `src/conversation/` | The dialogue: answers, "which one?", read-back, yes / no, corrections, undo     |
+| `src/speech/`       | Browser speech in and out, and the mic states                                   |
+| `src/state/`        | The demo state kept in the browser                                              |
+| `.ai/specs/`        | The build plan                                                                  |

@@ -1,14 +1,12 @@
 // The image shown when a BidByVoice link is shared: the same mark as the favicon, with the promise.
 import { ImageResponse } from "next/og";
-import logo from "@/brand/logo.json";
-import { logoBars } from "@/components/Logo";
+import { logoSvg } from "@/brand/logo";
 
 export const alt = "BidByVoice: find government tenders by speaking";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpengraphImage() {
-	const scale = 2.2;
 	return new ImageResponse(
 		<div
 			style={{
@@ -23,31 +21,13 @@ export default function OpengraphImage() {
 			}}
 		>
 			<div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-				<div
-					style={{
-						width: logo.size * scale,
-						height: logo.size * scale,
-						borderRadius: logo.radius * scale,
-						background: `linear-gradient(135deg, ${logo.from}, ${logo.to})`,
-						position: "relative",
-						display: "flex",
-					}}
-				>
-					{logoBars().map((b) => (
-						<div
-							key={b.x}
-							style={{
-								position: "absolute",
-								left: b.x * scale,
-								top: b.y * scale,
-								width: b.width * scale,
-								height: b.height * scale,
-								borderRadius: b.width * scale,
-								background: logo.bar,
-							}}
-						/>
-					))}
-				</div>
+				{/* biome-ignore lint/performance/noImgElement: drawn into a PNG by next/og, not a page */}
+				<img
+					src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg())}`}
+					width={140}
+					height={140}
+					alt=""
+				/>
 				<div style={{ display: "flex", fontSize: 56, fontWeight: 600 }}>
 					BidByVoice
 				</div>

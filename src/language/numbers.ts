@@ -221,6 +221,10 @@ export function findAmounts(text: string): AmountMatch[] {
 				) {
 					break;
 				}
+				// "the GHMC one, 42 lakh": "one" before digits is a pronoun, not a number.
+				if (w === "one" && next && /^\d/.test(next)) {
+					break;
+				}
 				if (start < 0) start = j;
 				pending = (pending ?? 0) + n;
 				j++;

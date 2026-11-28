@@ -7,6 +7,7 @@ import {
 	type SpeechEngine,
 	type SpeechErrorKind,
 } from "./engine";
+import { HybridSpeech } from "./hybrid";
 
 export type MicState = "ready" | "listening" | "understanding" | "speaking";
 
@@ -23,6 +24,8 @@ export type VoiceSnapshot = {
 	 * screen. Two silences in a row, "ruko", or a tap on the mic turn it off.
 	 */
 	handsFree: boolean;
+	/** 0..1: how loud the microphone is while a paid provider records. */
+	level: number;
 };
 
 type FinalHandler = (text: string, confidence: number) => void;
@@ -34,6 +37,7 @@ let snapshot: VoiceSnapshot = {
 	error: null,
 	rate: 1,
 	handsFree: false,
+	level: 0,
 };
 /** Listens in a row that heard nothing, in hands-free mode. */
 let silences = 0;
@@ -48,7 +52,7 @@ function set(patch: Partial<VoiceSnapshot>) {
 }
 
 export function getEngine(): SpeechEngine {
-	if (!engine) engine = new BrowserSpeech();
+	if (!engine) engine = new HybridSpeech(new BrowserSpeech());
 	return engine;
 }
 
@@ -70,6 +74,7 @@ export function listen(language: Language) {
 	let heard = false;
 	stopListening = e.listen(language, {
 		onInterim: (text) => set({ interim: text }),
+		onLevel: (level) => set({ level }),
 		onFinal: (text, confidence) => {
 			heard = true;
 			set({ state: "understanding", interim: text });
@@ -170,6 +175,7 @@ const SERVER: VoiceSnapshot = {
 	error: null,
 	rate: 1,
 	handsFree: false,
+	level: 0,
 };
 
 export function useVoice(): VoiceSnapshot {

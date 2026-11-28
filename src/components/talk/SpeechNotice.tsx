@@ -32,6 +32,10 @@ const MESSAGES: Record<SpeechErrorKind, { title: string; body: string }> = {
 		body: "Open the app on localhost or an https:// address to use the microphone. The sample sentences below work here.",
 	},
 	aborted: { title: "Stopped", body: "" },
+	provider: {
+		title: "Please say that again",
+		body: "The paid listening service didn't answer, so it switched to the browser. Tap the mic and say it again.",
+	},
 	other: {
 		title: "Something went wrong with listening",
 		body: "Tap the mic to try again, or use the sample sentences below.",

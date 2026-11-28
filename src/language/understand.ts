@@ -573,8 +573,9 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 			return out({ type: "correct", amount, ref, reason });
 	}
 
-	if (isShort(text) && hasAny(text, L.NO) && !hasAny(text, L.YES))
-		return out({ type: "no" });
+	// A no word anywhere in a short answer wins: "mat karo", "theek nahi", "ಸರಿ ಇಲ್ಲ", "haan nahi".
+	// Nothing is saved without a clear yes (F6).
+	if (isShort(text) && hasAny(text, L.NO)) return out({ type: "no" });
 	if (isShort(text) && hasAny(text, L.YES)) return out({ type: "yes" });
 
 	const field = detailField(text);

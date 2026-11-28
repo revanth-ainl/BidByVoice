@@ -242,3 +242,12 @@ describe("Kannada", () => {
 		});
 	});
 });
+
+describe("a refusal is never taken as yes (F6)", () => {
+	it("a no word in a short answer wins over a yes word", () => {
+		for (const s of ["mat karo", "theek nahi", "haan nahi", "ಸರಿ ಇಲ್ಲ", "ಹೌದು ಬೇಡ"])
+			expect(intent(s).type, s).toBe("no");
+		for (const s of ["haan", "theek hai", "ಹೌದು", "ಸರಿ", "అవును"])
+			expect(intent(s).type, s).toBe("yes");
+	});
+});

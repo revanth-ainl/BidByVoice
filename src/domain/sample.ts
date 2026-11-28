@@ -1,7 +1,15 @@
 // Sample data for the prototype: one company and the tenders its matcher found.
 // Buyers and details are made up but realistic; no real tender IDs. Dates are relative to the day the
 // demo starts (or is reset), so the sample never goes stale.
-import type { MatchedTender, Portal, Profile, StateName } from "./types";
+import type {
+	Bid,
+	Credentials,
+	MatchedTender,
+	PendingRequest,
+	Portal,
+	Profile,
+	StateName,
+} from "./types";
 
 export const SAMPLE_PROFILE: Profile = {
 	company_name: "Sri Sai Netsec Solutions",
@@ -47,6 +55,11 @@ type Seed = {
 	corrigenda?: Array<{ number: string; days_ago: number; summary: string }>;
 	documents?: string[];
 	held_back?: boolean;
+	/** A tender we already bid on: it starts in Our tenders with this bid. */
+	bid?: Partial<Bid> & {
+		bid_status: Bid["bid_status"];
+		submitted_days_ago?: number;
+	};
 };
 
 const SEEDS: Seed[] = [
@@ -450,8 +463,143 @@ const SEEDS: Seed[] = [
 		documents: ["NIT.pdf"],
 		held_back: true,
 	},
+	// Our tenders: bids already in progress (Module 2 and 3).
+	{
+		id: "t20",
+		portal: "TGTS",
+		portal_tender_id: "TGTS-2026-1102",
+		title: "Annual maintenance of UPS systems at the state data centre",
+		authority: "Telangana State Technology Services",
+		buyer_short: "TGTS",
+		buyer_aliases: ["टीजीटीएस", "టీజీటీఎస్", "tgts"],
+		reference: "TGTS/SDC/AMC/2026/04",
+		closes_in: -6,
+		published_days_ago: 30,
+		value: 3_600_000,
+		emd: 72_000,
+		category: "Power",
+		location: "Hyderabad",
+		state: "Telangana",
+		summary: "Two-year maintenance of 12 UPS systems with quarterly visits.",
+		keywords: ["ups", "power"],
+		documents: ["RFP.pdf"],
+		bid: {
+			bid_status: "under_evaluation",
+			decision: "go",
+			decision_reason: "Repeat customer, good margin",
+			submitted_days_ago: 6,
+			emd_paid: true,
+		},
+	},
+	{
+		id: "t21",
+		portal: "TGTS",
+		portal_tender_id: "TGTS-2026-1077",
+		title: "Wi-Fi hotspots in 40 city parks",
+		authority: "Greater Hyderabad Municipal Corporation",
+		buyer_short: "GHMC",
+		buyer_aliases: ["जीएचएमसी", "జీహెచ్ఎంసీ", "ghmc"],
+		reference: "GHMC/IT/WIFI/2026/12",
+		closes_in: -12,
+		published_days_ago: 40,
+		value: 4_200_000,
+		emd: 84_000,
+		category: "Networking",
+		location: "Hyderabad",
+		state: "Telangana",
+		summary: "Outdoor Wi-Fi in 40 parks with 3 years of operation.",
+		keywords: ["wifi", "networking"],
+		documents: ["RFP.pdf"],
+		bid: {
+			bid_status: "under_evaluation",
+			decision: "go",
+			decision_reason: "Our strongest line, local buyer",
+			submitted_days_ago: 12,
+			emd_paid: true,
+		},
+	},
+	{
+		id: "t22",
+		portal: "APTS",
+		portal_tender_id: "APTS-ITC51-17702",
+		title: "CCTV surveillance at 18 bus stations",
+		authority: "Andhra Pradesh State Road Transport Corporation",
+		buyer_short: "APSRTC",
+		buyer_aliases: ["एपीएसआरटीसी", "ఏపీఎస్ఆర్టీసీ", "apsrtc"],
+		reference: "APSRTC/SEC/2026/02",
+		closes_in: -45,
+		published_days_ago: 70,
+		value: 11_000_000,
+		emd: 220_000,
+		category: "CCTV and surveillance",
+		location: "Vijayawada",
+		state: "Andhra Pradesh",
+		summary: "Cameras and a central monitoring room for 18 bus stations.",
+		keywords: ["cctv", "surveillance"],
+		documents: ["RFP.pdf"],
+		bid: {
+			bid_status: "lost",
+			decision: "go",
+			decision_reason: "Good fit",
+			submitted_days_ago: 45,
+			result: "lost",
+			our_rank: 2,
+			emd_paid: true,
+		},
+	},
+	{
+		id: "t23",
+		portal: "TGTS",
+		portal_tender_id: "TGTS-2026-0998",
+		title: "Network refresh at 14 water board sites",
+		authority: "Hyderabad Metropolitan Water Supply and Sewerage Board",
+		buyer_short: "HMWSSB",
+		buyer_aliases: ["जल बोर्ड", "వాటర్ బోర్డ్", "water board", "hmwssb"],
+		reference: "HMWSSB/IT/NW/2026/07",
+		closes_in: -30,
+		published_days_ago: 55,
+		value: 7_500_000,
+		emd: 150_000,
+		category: "Networking",
+		location: "Hyderabad",
+		state: "Telangana",
+		summary:
+			"Switches and firewalls at 14 sites; the buyer cancelled the tender.",
+		keywords: ["networking", "switches"],
+		documents: ["RFP.pdf"],
+		bid: {
+			bid_status: "cancelled",
+			decision: "go",
+			decision_reason: "Fits our networking line",
+			submitted_days_ago: 30,
+			result: "cancelled",
+			emd_paid: true,
+		},
+	},
+	{
+		id: "t24",
+		portal: "TGTS",
+		portal_tender_id: "TGTS-2026-1188",
+		title: "Wi-Fi for 30 model schools",
+		authority: "Telangana State Technology Services",
+		buyer_short: "TGTS",
+		buyer_aliases: ["टीजीटीएस", "టీజీటీఎస్", "tgts"],
+		reference: "TGTS/EDU/WIFI/2026/09",
+		closes_in: 6,
+		published_days_ago: 10,
+		value: 6_400_000,
+		emd: 128_000,
+		category: "Networking",
+		location: "30 schools, Telangana",
+		state: "Telangana",
+		summary: "Wi-Fi with access points and controllers in 30 model schools.",
+		keywords: ["wifi", "networking"],
+		documents: ["RFP.pdf", "BoQ.xlsx"],
+		bid: {
+			bid_status: "pq_eligible",
+		},
+	},
 ];
-
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Closing time is 17:00 India time on the closing day. */
@@ -460,6 +608,113 @@ function closingIso(now: Date, days: number): string {
 	const ist = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
 	ist.setUTCHours(17, 0, 0, 0);
 	return new Date(ist.getTime() - 5.5 * 60 * 60 * 1000).toISOString();
+}
+
+function makeBid(
+	id: string,
+	b: NonNullable<Seed["bid"]> & { submitted_days_ago?: number },
+	now: Date,
+): Bid {
+	const submitted =
+		b.submitted_days_ago !== undefined
+			? new Date(now.getTime() - b.submitted_days_ago * DAY).toISOString()
+			: null;
+	return {
+		bid_id: `BBV-${id.slice(1).padStart(4, "0")}`,
+		bid_status: b.bid_status,
+		decision: b.decision ?? null,
+		decision_reason: b.decision_reason ?? null,
+		decided_at: b.decision ? submitted : null,
+		submitted_at: submitted,
+		result: b.result ?? "awaiting",
+		awarded_value: b.awarded_value ?? null,
+		our_rank: b.our_rank ?? null,
+		emd_paid: b.emd_paid ?? false,
+		emd_returned: b.emd_returned ?? false,
+	};
+}
+
+/** The sample company's credentials, for eligibility (C4). */
+export const SAMPLE_CREDENTIALS: Credentials = {
+	avg_turnover: 42_000_000,
+	experience: [
+		{
+			keyword: "cctv",
+			value: 12_000_000,
+			buyer: "Warangal Municipal Corporation",
+			year: 2024,
+		},
+		{ keyword: "cctv", value: 8_000_000, buyer: "Khammam Police", year: 2023 },
+		{
+			keyword: "networking",
+			value: 9_500_000,
+			buyer: "TS Model Schools",
+			year: 2025,
+		},
+		{
+			keyword: "wifi",
+			value: 4_000_000,
+			buyer: "Karimnagar Smart City",
+			year: 2022,
+		},
+		{
+			keyword: "server",
+			value: 6_000_000,
+			buyer: "Nalgonda Collectorate",
+			year: 2023,
+		},
+	],
+	oem_tieups: ["cctv", "networking", "wifi", "server"],
+	iso_9001: true,
+	mse: true,
+	offices: ["Telangana"],
+};
+
+/** Requests the agents are waiting on (C6). */
+export function sampleRequests(now: Date = new Date()): PendingRequest[] {
+	const ago = (h: number) =>
+		new Date(now.getTime() - h * 60 * 60 * 1000).toISOString();
+	return [
+		{
+			id: "r1",
+			tender_id: "t24",
+			agent: "Bid Manager",
+			ask: {
+				hi: "TGTS स्कूल Wi-Fi tender के लिए switch OEM को authorisation letter माँगने वाला email भेजूँ?",
+				te: "TGTS స్కూల్ Wi-Fi టెండర్ కోసం switch OEMకు authorisation letter అడుగుతూ email పంపాలా?",
+				en: "Send the email asking the switch OEM for an authorisation letter for the TGTS schools Wi-Fi tender?",
+			},
+			status: "pending",
+			asked_at: ago(2),
+			answered_at: null,
+		},
+		{
+			id: "r2",
+			tender_id: "t24",
+			agent: "Bid Manager",
+			ask: {
+				hi: "TGTS स्कूल Wi-Fi tender में 58 लाख 90 हज़ार का price भरूँ? Margin 11% है।",
+				te: "TGTS స్కూల్ Wi-Fi టెండర్‌లో 58 లక్షల 90 వేల ధర వేయాలా? Margin 11%.",
+				en: "Quote 58 lakh 90 thousand for the TGTS schools Wi-Fi tender? The margin is 11%.",
+			},
+			status: "pending",
+			asked_at: ago(5),
+			answered_at: null,
+		},
+		{
+			id: "r3",
+			tender_id: "t01",
+			agent: "Bid Manager",
+			ask: {
+				hi: "GHMC CCTV tender में pre-bid query भेजूँ कि experience के लिए 50% के दो काम भी माने जाएँ?",
+				te: "GHMC CCTV టెండర్‌లో experience కోసం 50% విలువ ఉన్న రెండు పనులు అంగీకరించమని pre-bid query పంపాలా?",
+				en: "Send a pre-bid query to GHMC asking them to accept two similar works of 50% each for the experience criterion?",
+			},
+			status: "pending",
+			asked_at: ago(20),
+			answered_at: null,
+		},
+	];
 }
 
 /** The sample tenders with real dates, worked out from `now`. */
@@ -496,7 +751,7 @@ export function sampleTenders(now: Date = new Date()): MatchedTender[] {
 				summary: c.summary,
 			})),
 			documents: s.documents ?? [],
-			status: s.closes_in < 0 ? "seen" : "new",
+			status: s.bid ? "kept" : s.closes_in < 0 ? "seen" : "new",
 			seen_at: null,
 			kept_at: null,
 			nfu_reason_code: null,
@@ -504,6 +759,7 @@ export function sampleTenders(now: Date = new Date()): MatchedTender[] {
 			first_seen_at: s.held_back ? nowIso : published.toISOString(),
 			last_changed_at: published.toISOString(),
 			held_back: s.held_back ?? false,
+			bid: s.bid ? makeBid(s.id, s.bid, now) : null,
 		};
 	});
 }

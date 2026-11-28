@@ -181,13 +181,13 @@
 	<div class="grid2">
 		<ul>
 			<li><b>Listening:</b> the browser's speech recognition (Chrome, Edge) in hi-IN, te-IN and en-IN.</li>
-			<li><b>Understanding:</b> our own rules for Hindi, Telugu, Kannada and English, in any script; no language model needed. 218 unit tests.</li>
+			<li><b>Understanding:</b> our own rules for Hindi, Telugu, Kannada and English, in any script; no language model needed. 321 unit tests.</li>
 			<li><b>Speaking:</b> the browser's voices; replies are always shown as text too.</li>
 			<li><b>Data:</b> one slot with two fillings: built-in sample data now; our bid-management platform's API next.</li>
 		</ul>
 		<ul>
 			<li><b>Our own products, behind it:</b> a bid-management platform whose agents find tenders and prepare bids, and an agent platform that runs those agents. BidByVoice is their voice front; neither is third-party.</li>
-			<li><b>Prototype today:</b> one Next.js app, <code>docker compose up</code> on port 3000, no login, no .env. 24 end-to-end tests drive the real voice path in Chrome.</li>
+			<li><b>Prototype today:</b> one Next.js app, <code>docker compose up</code> on port 3000, no login, no .env. 29 end-to-end tests drive the real voice path in Chrome.</li>
 		</ul>
 	</div>
 	<div class="foot"><span>Architecture</span><span>8</span></div>
@@ -201,6 +201,7 @@
 		<tr><th>Dependency</th><th>Cost today</th><th>Risk</th><th>What we do</th></tr>
 		<tr><td>Browser speech recognition (Chrome, Edge)</td><td>Free</td><td>Needs the internet; audio goes to the browser's speech service; not in Firefox</td><td>Clear message, buttons and typing as fallback; privacy note on screen</td></tr>
 		<tr><td>Browser voices</td><td>Free</td><td>Telugu and Kannada voices are missing on some devices</td><td>Replies always shown as text; optional cloud voices</td></tr>
+		<tr><td>Paid voices, optional (Sarvam AI, Google, Azure, ElevenLabs, OpenAI, Deepgram; Live with OpenAI or Gemini)</td><td>Per minute or per character, only with a key</td><td>Keys, credit, outages, price changes</td><td>Free by default; any failure falls back to the browser voice; keys stay on the server; per-provider spending limit</td></tr>
 		<tr><td>Optional Indian-language speech service</td><td>Per minute of audio</td><td>Cost grows with use; availability</td><td>Off by default; used only with a key; browser speech stays the fallback</td></tr>
 		<tr><td>Optional language model for unusual sentences</td><td>Per request</td><td>Cost, latency, wrong guesses</td><td>Only picks among known intents; every change still needs a spoken yes</td></tr>
 		<tr><td>Government portals (GeM, CPPP, state)</td><td>Free to read</td><td>Layout changes, CAPTCHAs, downtime</td><td>Handled by our platform's agents; BidByVoice never submits</td></tr>
@@ -216,7 +217,7 @@
 	<div class="grid2">
 		<div class="card">
 			<h3>Built in Round 2</h3>
-			<p>Homepage and Talk, Tenders, Activity screens · company profile by voice · briefing · matched list · why it matched · filters · details · keep / not for us / restore · search now · eligibility · Go / No-Go · approvals · submitted / won / lost · running bids, deadlines, EMDs due back · start the bid agent · hands-free · undo · Hindi, Telugu, Kannada, English · 218 unit and 24 end-to-end tests.</p>
+			<p>Homepage and Talk, Tenders, Activity screens · company profile by voice · briefing · matched list · why it matched · filters · details · keep / not for us / restore · search now · eligibility · Go / No-Go · approvals · submitted / won / lost · running bids, deadlines, EMDs due back · start the bid agent · hands-free · undo · Hindi, Telugu, Kannada, English · 321 unit and 29 end-to-end tests.</p>
 		</div>
 		<div class="card">
 			<h3>Finale</h3>

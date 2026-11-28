@@ -11,6 +11,7 @@ export type SpeechErrorKind =
 	| "unsupported"
 	| "insecure"
 	| "aborted"
+	| "provider"
 	| "other";
 
 export type ListenHandlers = {
@@ -20,6 +21,8 @@ export type ListenHandlers = {
 	onFinal: (text: string, confidence: number) => void;
 	onError: (kind: SpeechErrorKind) => void;
 	onEnd: () => void;
+	/** 0..1 while a paid provider records, for the level meter. */
+	onLevel?: (level: number) => void;
 };
 
 export type Support = {
@@ -91,7 +94,7 @@ function errorKind(error: string): SpeechErrorKind {
 }
 
 /** Long replies are cut by some browsers after ~15 s: speak them a sentence at a time. */
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
 	return (
 		text
 			.split(/(?<=[.!?।॥])\s+/u)

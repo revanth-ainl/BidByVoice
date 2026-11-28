@@ -14,7 +14,7 @@ import { todayFigures } from "@/domain/today";
 import { useDemoSelect, useScored } from "@/state/store";
 import { Brand } from "./Brand";
 import { ConnectionChip } from "./ConnectionChip";
-import { IconClock, IconList, IconMic } from "./icons";
+import { IconClock, IconList, IconMic, IconSpeaker } from "./icons";
 import { LogoMark } from "./Logo";
 import { PAGE_ACTIONS_ID } from "./PageActions";
 import { cx } from "./ui";
@@ -67,7 +67,8 @@ export function AppShell({
 	const counts = useCounts();
 	const company = useDemoSelect((s) => s.profile.company_name);
 	const title =
-		NAV.find((n) => isActive(pathname, n.href))?.label ?? "BidByVoice";
+		NAV.find((n) => isActive(pathname, n.href))?.label ??
+		(isActive(pathname, "/voice") ? "Voice" : "BidByVoice");
 
 	return (
 		<div className="flex min-h-dvh bg-background">
@@ -110,8 +111,22 @@ export function AppShell({
 					</ul>
 				</nav>
 
+				<Link
+					href="/voice"
+					aria-current={isActive(pathname, "/voice") ? "page" : undefined}
+					className={cx(
+						"mt-auto flex h-8 items-center gap-2.5 rounded-md px-2 text-[14px] transition-colors",
+						isActive(pathname, "/voice")
+							? "bg-black/[0.06] font-medium text-ink dark:bg-white/10"
+							: "text-ink/75 hover:bg-black/[0.04] hover:text-ink dark:hover:bg-white/5",
+					)}
+				>
+					<IconSpeaker className="size-4 text-muted" />
+					Voice settings
+				</Link>
+
 				{/* The company it works for, and where its tenders come from. */}
-				<div className="mt-auto flex items-center gap-2.5 rounded-lg px-2 py-2">
+				<div className="mt-2 flex items-center gap-2.5 rounded-lg px-2 py-2">
 					<span className="grid size-8 shrink-0 place-items-center rounded-md bg-ink text-[12px] font-semibold text-background">
 						{company ? initials(company) : ""}
 					</span>

@@ -24,6 +24,7 @@ const SOURCE: Record<
 	{ label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }
 > = {
 	voice: { label: "Spoken", icon: IconMic },
+	live: { label: "Spoken (Live)", icon: IconMic },
 	tapped: { label: "Tapped", icon: IconHand },
 	typed: { label: "Typed", icon: IconKeyboard },
 	screen: { label: "On screen", icon: IconReset },
@@ -89,7 +90,7 @@ export function ActivityView() {
 				label: SOURCE[k].label,
 				count: (activity ?? []).filter((a) => a.source === k).length,
 			}))
-			.filter((o) => o.key !== "screen" || o.count > 0),
+			.filter((o) => (o.key !== "screen" && o.key !== "live") || o.count > 0),
 	];
 
 	return (

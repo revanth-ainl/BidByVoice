@@ -347,8 +347,8 @@ export default function Home() {
 						hackathon.
 					</p>
 					<p className="sm:ml-auto">
-						Your browser turns speech into text; only the text is kept, in this
-						browser.{" "}
+						Free browser voice by default, paid voices optional. Only the text
+						is kept, in this browser; never audio.{" "}
 						<Link href="/talk" className="text-voice hover:underline">
 							Open Talk
 						</Link>

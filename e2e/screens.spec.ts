@@ -127,3 +127,16 @@ test("Activity log: filter by how a change was given, and search", async ({
 	await page.getByLabel("Search the activity log").fill("zzz");
 	await expect(page.getByText("No change matches")).toBeVisible();
 });
+
+test("with no voice key, a red banner says the free voice is in use and links to Voice settings", async ({
+	page,
+}) => {
+	await page.goto("/talk");
+	const banner = page
+		.getByRole("status")
+		.filter({ hasText: "No voice key added yet" });
+	await expect(banner).toBeVisible();
+	await banner.getByRole("link", { name: "Add a key" }).click();
+	await expect(page).toHaveURL(/\/voice$/);
+	await expect(page.getByText("No voice key added yet")).toBeVisible();
+});

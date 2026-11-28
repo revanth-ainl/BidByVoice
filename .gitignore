@@ -21,3 +21,6 @@ coverage/
 # Demo recordings are large; they are uploaded, not committed.
 docs/demo/*.webm
 docs/demo/.recording/
+
+# Voice keys secret made on first start (server only)
+.data/

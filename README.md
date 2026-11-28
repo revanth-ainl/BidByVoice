@@ -64,12 +64,45 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 
 ## Browsers and privacy
 
-- Listening uses the browser's speech recognition: **Chrome or Edge**, on `localhost` or `https`.
-  Chrome sends the audio to its online speech service to turn it into text. BidByVoice itself never
-  stores or sends audio; it keeps only the recognised text, in this browser.
+- By default, listening uses the browser's speech recognition: **Chrome or Edge**, on `localhost` or
+  `https`. Chrome sends the audio to its online speech service to turn it into text. With a paid voice
+  provider (below), the recorded sentence goes to that provider instead. BidByVoice itself never stores
+  audio; it keeps only the recognised text, in this browser.
 - Replies are spoken with the browser's voices. If there is no voice for the chosen language, the reply
   is shown as text.
 - All changes stay in this browser (localStorage). **Reset demo** in the top bar starts again.
+
+## Voice providers: free by default, paid keys optional
+
+Voice works with no key: the browser listens and speaks. Add a key to use a paid provider for the
+languages it does best. If it fails or runs out of credit, the browser takes over and Talk says so once.
+
+| Provider      | Listens | Speaks | Good for                                                   |
+| ------------- | ------- | ------ | ---------------------------------------------------------- |
+| Browser       | ✓       | ✓      | Free, no key; Chrome and Edge; voices depend on the device |
+| Sarvam AI     | ✓       | ✓      | Hindi, Telugu, Kannada and Hindi–English mixing            |
+| Google Cloud  | ✓       | ✓      | All four languages                                         |
+| Azure Speech  | ✓       | ✓      | All four languages (needs the region too)                  |
+| ElevenLabs    |         | ✓      | Natural Hindi and English voices                           |
+| OpenAI        | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
+| Deepgram      | ✓       |        | Hindi and English, with live words while you speak         |
+| Google Gemini |         |        | **Live** voice-to-voice in all four languages              |
+
+- **Add a key** in Settings → Voice (kept in an encrypted cookie that page scripts cannot read), or set it
+  on the server in `.env` (see `.env.example`). The page only ever sees "key set" and the last characters.
+- **Per language**: Settings → Voice → By language. "Automatic" picks the best provider with a key, else
+  the browser. Pick a voice and press Play to hear it.
+- **Test** checks a key with one cheap call: half a second of silence, or the word "Test.".
+- **Fallback**: a bad key, no credit, too many requests or an outage moves to the next provider and finally
+  to the browser; the provider is left out for a while (from a minute to a day, by the kind of failure).
+- **Usage and cost**: seconds listened, characters spoken and Live minutes, with an estimate and an
+  optional spending limit per provider.
+- **Interrupting a reply** by speaking (off, with headphones, always), with a guard against the reply's
+  own echo.
+- **Live conversation** (off by default): one continuous conversation with a voice model, with OpenAI
+  (Hindi and English) or Google Gemini (all four languages). Every answer still comes from BidByVoice's own engine through a single tool, so a change
+  is saved only after your spoken "haan". A session ends at its minute limit, and falls back to the normal
+  voice if it fails.
 
 ## Checks
 
@@ -83,10 +116,13 @@ pnpm build
 
 Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **218 unit tests pass** in 5 files: Indian amounts in four languages and their scripts; spoken amounts
+- **321 unit tests pass** in 10 files: Indian amounts in four languages and their scripts; spoken amounts
   and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
-  eligibility; both core flows, approvals, results, status and starting the agent.
-- **24 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so
+  eligibility; both core flows, approvals, results, status and starting the agent; voice providers (every
+  adapter against recorded responses, the resolver, keys that never leave the server, error classes, the
+  voice routes, live words and Live sessions).
+- **29 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
+  the server is started with `VOICE_FAKE=1`). A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
   "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and
   results, hands-free, Telugu, Kannada, two languages at once, a browser without speech, Tenders and Activity, saved state and Reset
@@ -102,18 +138,18 @@ Results (28 Nov 2026, run against a fresh clone started with `docker compose up`
 
 ## Layout
 
-| Path                | What                                                                            |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `src/app/`          | Homepage and the Talk, Tenders and Activity screens                             |
-| `src/components/`   | Shell, mic button, tender rows and panel, homepage parts                        |
-| `src/domain/`       | Types, sample data, scoring and bands, filters, formatting                      |
-| `src/language/`     | Normalising speech, Indian amounts, phrase tables, understanding, reply wording |
-| `src/conversation/` | The dialogue: answers, "which one?", read-back, yes / no, corrections, undo     |
-| `src/speech/`       | Browser speech in and out, and the mic states                                   |
-| `src/state/`        | The demo state kept in the browser                                              |
-| `src/data/`         | The bid platform slot (sample data in this build)                               |
-| `tests/`            | Vitest tests for understanding, wording, scoring, eligibility and the flows     |
-| `scripts/`          | Icons from the logo, the deck PDF, and the walkthrough recording                |
-| `e2e/`              | Playwright end-to-end tests with a fake speech engine                           |
-| `docs/`             | Pitch deck and demo script                                                      |
-| `.ai/specs/`        | The build plan                                                                  |
+| Path                | What                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `src/app/`          | Homepage and the Talk, Tenders and Activity screens                                 |
+| `src/components/`   | Shell, mic button, tender rows and panel, homepage parts                            |
+| `src/domain/`       | Types, sample data, scoring and bands, filters, formatting                          |
+| `src/language/`     | Normalising speech, Indian amounts, phrase tables, understanding, reply wording     |
+| `src/conversation/` | The dialogue: answers, "which one?", read-back, yes / no, corrections, undo         |
+| `src/speech/`       | Voice: the provider catalog and resolver, browser and paid speech, Live, mic states |
+| `src/state/`        | The demo state kept in the browser                                                  |
+| `src/data/`         | The bid platform slot (sample data in this build)                                   |
+| `tests/`            | Vitest tests for understanding, wording, scoring, eligibility and the flows         |
+| `scripts/`          | Icons from the logo, the deck PDF, and the walkthrough recording                    |
+| `e2e/`              | Playwright end-to-end tests with a fake speech engine                               |
+| `docs/`             | Pitch deck and demo script                                                          |
+| `.ai/specs/`        | The build plan                                                                      |

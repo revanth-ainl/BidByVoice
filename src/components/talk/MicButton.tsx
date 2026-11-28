@@ -79,7 +79,7 @@ export function MicToggle({
 	language: Language;
 	disabled?: boolean;
 }) {
-	const { state } = useVoice();
+	const { state, live } = useVoice();
 	const reduce = useReducedMotion();
 	useSpaceToTalk(language, disabled);
 	const listening = state === "listening";
@@ -111,17 +111,23 @@ export function MicToggle({
 				type="button"
 				onClick={() => toggle(language)}
 				disabled={disabled || busy}
-				aria-label={`${ARIA[state]} (${LANGUAGE_LABEL[language]})`}
+				aria-label={
+					live
+						? "End the Live conversation"
+						: `${ARIA[state]} (${LANGUAGE_LABEL[language]})`
+				}
 				aria-pressed={listening}
 				title={`${LABEL[state]} · space bar`}
 				whileTap={{ scale: 0.92 }}
 				transition={{ type: "spring", stiffness: 400, damping: 22 }}
 				className={cx(
 					"relative grid size-10 place-items-center rounded-full text-white outline-offset-4 transition-colors disabled:opacity-60",
-					listening ? "bg-danger" : "bg-voice-solid hover:brightness-110",
+					listening || live
+						? "bg-danger"
+						: "bg-voice-solid hover:brightness-110",
 				)}
 			>
-				{listening ? (
+				{listening || live ? (
 					<IconStop className="size-4" />
 				) : speaking ? (
 					<IconSpeaker className="size-5" />
@@ -140,14 +146,14 @@ export function MicToggle({
 
 /** While the mic is busy: what it is doing, with the words heard so far (a live transcript). */
 export function MicStatus({ language }: { language: Language }) {
-	const { state, interim } = useVoice();
+	const { state, interim, live } = useVoice();
 	const listening = state === "listening";
 	const speaking = state === "speaking";
 	return (
 		<div className="min-w-0 flex-1 px-1" aria-live="polite">
 			<p className="flex items-center gap-2 text-[15px] font-medium text-voice">
 				{(listening || speaking) && <Bars active />}
-				{LABEL[state]}
+				{live ? `Live · ${LABEL[state]}` : LABEL[state]}
 			</p>
 			{interim && state !== "speaking" && (
 				<p className="truncate text-[13px] text-ink" lang={language}>

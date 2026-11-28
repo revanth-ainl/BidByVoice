@@ -121,7 +121,7 @@ Results (28 Nov 2026, run against a fresh clone started with `docker compose up`
   eligibility; both core flows, approvals, results, status and starting the agent; voice providers (every
   adapter against recorded responses, the resolver, keys that never leave the server, error classes, the
   voice routes, live words and Live sessions).
-- **28 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
+- **29 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
   the server is started with `VOICE_FAKE=1`). A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
   "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and

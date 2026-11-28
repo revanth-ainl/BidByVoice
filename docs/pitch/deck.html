@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>BidByVoice: pitch deck</title>
+<!-- Source of docs/pitch/BidByVoice-pitch.pdf. Rebuild with: node scripts/make-deck.mjs -->
+<style>
+	@page { size: 1280px 720px; margin: 0; }
+	* { box-sizing: border-box; }
+	html, body { margin: 0; padding: 0; }
+	body {
+		font-family: "Google Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", system-ui, sans-serif;
+		color: #eef1f6;
+		background: #090c12;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.slide {
+		width: 1280px; height: 720px; padding: 64px 80px; position: relative; overflow: hidden;
+		page-break-after: always; break-after: page;
+		background: radial-gradient(1200px 500px at 20% -10%, #241b3d 0%, #090c12 60%);
+	}
+	.slide:last-child { page-break-after: auto; break-after: auto; }
+	.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 22px; }
+	.brand .v { color: #c4b5fd; }
+	.mark { width: 36px; height: 36px; }
+	.foot { position: absolute; left: 80px; right: 80px; bottom: 32px; display: flex; justify-content: space-between; font-size: 14px; color: #8a93a3; }
+	.kicker { color: #c4b5fd; font-size: 16px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin: 36px 0 8px; }
+	h1 { font-size: 64px; line-height: 1.08; margin: 120px 0 0; letter-spacing: -0.02em; }
+	h2 { font-size: 44px; line-height: 1.12; margin: 0 0 28px; letter-spacing: -0.01em; }
+	p, li { font-size: 22px; line-height: 1.5; color: #c9d0db; }
+	ul { margin: 0; padding-left: 24px; }
+	li { margin: 6px 0; }
+	.lead { font-size: 26px; color: #a3acba; max-width: 980px; }
+	.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+	.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+	.card { background: #141a24; border: 1px solid #262f3e; border-radius: 18px; padding: 22px 24px; }
+	.card h3 { margin: 0 0 8px; font-size: 22px; color: #eef1f6; }
+	.card p { font-size: 18px; margin: 0; }
+	.card .big { font-size: 38px; line-height: 1.15; margin-bottom: 6px; font-weight: 700; color: #eef1f6; margin: 0; }
+	.note { font-size: 15px; color: #8a93a3; }
+	.say { font-size: 20px; margin: 6px 0; }
+	.say b { color: #c4b5fd; font-weight: 600; }
+	.tag { display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #241b3d; color: #c4b5fd; margin-right: 6px; }
+	.est { color: #fbbf24; font-weight: 600; }
+	table { border-collapse: collapse; width: 100%; font-size: 18px; }
+	td, th { text-align: left; padding: 10px 12px; border-bottom: 1px solid #262f3e; vertical-align: top; color: #c9d0db; }
+	th { color: #eef1f6; font-size: 16px; }
+	.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+	.step { background: #141a24; border: 1px solid #262f3e; border-radius: 16px; padding: 16px; }
+	.step .n { width: 32px; height: 32px; border-radius: 99px; background: #7c3aed; display: grid; place-items: center; font-weight: 700; margin-bottom: 10px; }
+	.step p { font-size: 16px; margin: 0; }
+	.step h3 { font-size: 18px; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+	<div class="brand"><svg class="mark" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#6D28D9"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g1)"/><rect x="11.5" y="25" width="5" height="14" rx="2.5" fill="#fff"/><rect x="20.5" y="19" width="5" height="26" rx="2.5" fill="#fff"/><rect x="29.5" y="13" width="5" height="38" rx="2.5" fill="#fff"/><rect x="38.5" y="20" width="5" height="24" rx="2.5" fill="#fff"/><rect x="47.5" y="26" width="5" height="12" rx="2.5" fill="#fff"/></svg><span>Bid<span class="v">ByVoice</span></span></div>
+	<h1>Find government tenders<br/>by speaking.</h1>
+	<p class="lead" style="margin-top:24px">For owners and bid heads of small firms who sell to government and spend the day on the road. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu or English. No login.</p>
+	<div class="foot"><span>India Runs on Voice · Round 2 · Theme: Small business</span><span>A new idea, built during the hackathon</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+	<p class="kicker">The problem</p>
+	<h2>The person who must decide is on the road.<br/>The tender closes anyway.</h2>
+	<div class="grid2">
+		<ul>
+			<li>A small firm's owner or bid head spends the day between sites, offices and suppliers.</li>
+			<li>Hundreds of tenders appear every week across GeM, CPPP and state portals; each has a fixed last date.</li>
+			<li>Every step waits on that one person: which tenders fit, are we eligible, Go or No-Go, approve this mail, record the result.</li>
+		</ul>
+		<ul>
+			<li>Dashboards and portals need a laptop, two hands and English. On the road there is a phone and a voice.</li>
+			<li>So decisions slip to the evening, deadlines are missed, EMDs sit unclaimed, and good tenders are never read.</li>
+			<li>Voice is not a convenience here: it is the only interface available while driving between sites.</li>
+		</ul>
+	</div>
+	<div class="foot"><span>Problem</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+	<p class="kicker">The solution</p>
+	<h2>Every bid step, done by voice, with your yes before anything changes.</h2>
+	<div class="steps">
+		<div class="step"><div class="n">1</div><h3>Find</h3><p>Matched tenders read out three at a time, with why each one fits.</p></div>
+		<div class="step"><div class="n">2</div><h3>Qualify</h3><p>"Are we eligible?" with each gap and what closes it.</p></div>
+		<div class="step"><div class="n">3</div><h3>Decide</h3><p>Go or No-Go with a spoken reason, saved after "haan".</p></div>
+		<div class="step"><div class="n">4</div><h3>Approve</h3><p>Hear what the bid agent is waiting on; approve or reject.</p></div>
+		<div class="step"><div class="n">5</div><h3>Track</h3><p>Submitted, won with value, lost with rank; EMDs due back.</p></div>
+	</div>
+	<ul style="margin-top:28px">
+		<li>Every change is read back and saved only after a spoken yes. It never submits a bid on a portal.</li>
+		<li>Hindi and English mixed in one sentence, Telugu, English. Amounts in lakh and crore, the way people say them.</li>
+		<li>Hands-free mode: it listens again after every answer, so the eyes stay on the road.</li>
+	</ul>
+	<div class="foot"><span>Solution</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+	<p class="kicker">What it sounds like</p>
+	<h2>One conversation from briefing to decision.</h2>
+	<div class="grid2">
+		<div class="card">
+			<p class="say"><b>You:</b> Aaj ka bid haal batao.</p>
+			<p class="say"><b>BidByVoice:</b> 8 new matched tenders. Closing soonest: the GHMC CCTV tender, in 2 days, 88% match. 3 approvals are waiting.</p>
+			<p class="say"><b>You:</b> Pehle wale ke baare mein batao.</p>
+			<p class="say"><b>BidByVoice:</b> Campus networking for 12 offices. Value 1 crore 20 lakh, EMD 2 lakh 40 thousand, last date 7 December.</p>
+		</div>
+		<div class="card">
+			<p class="say"><b>You:</b> Kya hum eligible hain?</p>
+			<p class="say"><b>BidByVoice:</b> Not yet: one gap. Similar work needs one job of 96 lakh; your largest is 95 lakh. To close it: ask in a pre-bid query to accept two works of 50%.</p>
+			<p class="say"><b>You:</b> Is mein Go karo, margin achha hai.</p>
+			<p class="say"><b>BidByVoice:</b> Go, because "margin achha hai". Save it? Yes or no? <b>You:</b> Haan.</p>
+		</div>
+	</div>
+	<div class="foot"><span>Demo flow (the Round 2 core flow, working in the prototype)</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+	<p class="kicker">Why voice is essential</p>
+	<h2>Built for a phone, a moving car and an Indian language.</h2>
+	<div class="grid3">
+		<div class="card"><h3>Hands-free</h3><p>Turn it on and it listens after every answer. Two silences or "ruko" end it. No tap, no look.</p></div>
+		<div class="card"><h3>Your language</h3><p>Hindi in Devanagari or Latin letters, English words inside Hindi, Telugu. "Dedh crore", "4 lakh 20 hazaar".</p></div>
+		<div class="card"><h3>Nothing guessed</h3><p>Two GHMC tenders? It asks which. No reason for a No-Go? It asks why. Unclear twice? It offers choices.</p></div>
+		<div class="card"><h3>Your yes first</h3><p>Keep, set aside, decide, approve, record: each is read back and saved only after "haan".</p></div>
+		<div class="card"><h3>Never submits</h3><p>"Submit kar do" is answered: you submit on the portal with your signature; it records it.</p></div>
+		<div class="card"><h3>Works without a mic</h3><p>Every sentence is also a button, and typing is a fallback, so the same flow works anywhere.</p></div>
+	</div>
+	<div class="foot"><span>Why voice</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+	<p class="kicker">Addressable market</p>
+	<h2>Lakhs of small firms already sell to government online.</h2>
+	<div class="grid3">
+		<div class="card"><p class="big">11 lakh+</p><p>MSEs registered on GeM, fulfilling 51 lakh orders worth ₹2.36 lakh crore in FY 2025-26. <span class="note">Source: GeM, April 2026.</span></p></div>
+		<div class="card"><p class="big">68% · 47%</p><p>Share of GeM orders (68%) and value (47.1%) won by MSEs in FY 2025-26, out of over ₹5 lakh crore. <span class="note">Source: GeM, April 2026.</span></p></div>
+		<div class="card"><p class="big">20–22%</p><p>Of India's GDP is public procurement, by government and multilateral estimates; GeM is one part of it. <span class="note">Sources: PIB 2023; ADB; World Bank.</span></p></div>
+	</div>
+	<table style="margin-top:18px">
+		<tr><th>Market</th><th>Size</th><th>Basis</th></tr>
+		<tr><td>Total: MSE sellers on GeM</td><td>11 lakh+ firms</td><td>GeM's published figure (sourced)</td></tr>
+		<tr><td>Serviceable first: firms in Telangana and Andhra Pradesh</td><td class="est">about 1 lakh firms (estimate)</td><td>Assumes the two states hold about 8–10% of MSE sellers; Telugu and Hindi first</td></tr>
+		<tr><td>Year-one target</td><td class="est">1,000 paying firms, about ₹1.8 crore a year (estimate)</td><td>1% of the serviceable market at ₹1,499 a month</td></tr>
+	</table>
+	<div class="foot"><span>Figures marked estimate are our assumptions, not published data</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+	<p class="kicker">Go-to-market</p>
+	<h2>Start where we bid ourselves: Telangana and Andhra Pradesh.</h2>
+	<div class="grid2">
+		<ul>
+			<li><b>Who first:</b> CCTV, networking, IT hardware and services firms that already bid on GeM, TGTS and APTS.</li>
+			<li><b>Channels:</b> MSME and industry associations, GeM seller training sessions, chartered accountants and tender consultants who already serve these firms.</li>
+			<li><b>Through our own platform:</b> firms using our bid-management platform get BidByVoice as its voice front.</li>
+		</ul>
+		<ul>
+			<li><b>Pricing (to test):</b> free to try on sample data; a monthly plan per firm for live tenders; a per-seat add-on for larger bid teams.</li>
+			<li><b>Next languages:</b> Tamil, Kannada and Marathi, following the state portals.</li>
+			<li><b>Proof:</b> time from a tender appearing to a Go / No-Go, and tenders not missed.</li>
+		</ul>
+	</div>
+	<div class="foot"><span>Go-to-market</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+	<p class="kicker">How it is built</p>
+	<h2>Runs in the browser, needs no keys, and plugs into our own platforms.</h2>
+	<div class="grid2">
+		<ul>
+			<li><b>Listening:</b> the browser's speech recognition (Chrome, Edge) in hi-IN, te-IN and en-IN.</li>
+			<li><b>Understanding:</b> our own rules for Hindi, Telugu and English, in any script; no language model needed. 148 unit tests.</li>
+			<li><b>Speaking:</b> the browser's voices; replies are always shown as text too.</li>
+			<li><b>Data:</b> one slot with two fillings: built-in sample data now; our bid-management platform's API next.</li>
+		</ul>
+		<ul>
+			<li><b>Our own products, behind it:</b> a bid-management platform whose agents find tenders and prepare bids, and an agent platform that runs those agents. BidByVoice is their voice front; neither is third-party.</li>
+			<li><b>Prototype today:</b> one Next.js app, <code>docker compose up</code> on port 3000, no login, no .env. 19 end-to-end tests drive the real voice path in Chrome.</li>
+		</ul>
+	</div>
+	<div class="foot"><span>Architecture</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+	<p class="kicker">Third-party dependencies and risks</p>
+	<h2>What we rely on, what it costs, and what could break.</h2>
+	<table>
+		<tr><th>Dependency</th><th>Cost today</th><th>Risk</th><th>What we do</th></tr>
+		<tr><td>Browser speech recognition (Chrome, Edge)</td><td>Free</td><td>Needs the internet; audio goes to the browser's speech service; not in Firefox</td><td>Clear message, buttons and typing as fallback; privacy note on screen</td></tr>
+		<tr><td>Browser voices</td><td>Free</td><td>Telugu voices are missing on some devices</td><td>Replies always shown as text; optional cloud voices</td></tr>
+		<tr><td>Optional Indian-language speech service</td><td>Per minute of audio</td><td>Cost grows with use; availability</td><td>Off by default; used only with a key; browser speech stays the fallback</td></tr>
+		<tr><td>Optional language model for unusual sentences</td><td>Per request</td><td>Cost, latency, wrong guesses</td><td>Only picks among known intents; every change still needs a spoken yes</td></tr>
+		<tr><td>Government portals (GeM, CPPP, state)</td><td>Free to read</td><td>Layout changes, CAPTCHAs, downtime</td><td>Handled by our platform's agents; BidByVoice never submits</td></tr>
+		<tr><td>Hosting (any container host)</td><td>Low</td><td>None specific</td><td>One container, no database in the prototype</td></tr>
+	</table>
+	<div class="foot"><span>Dependencies and risks</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+	<p class="kicker">What is built, and what comes next</p>
+	<h2>A working prototype today; the live platform for the finale.</h2>
+	<div class="grid2">
+		<div class="card">
+			<h3>Built in Round 2</h3>
+			<p>Homepage and Talk, Tenders, Activity screens · company profile by voice · briefing · matched list · why it matched · filters · details · keep / not for us / restore · search now · eligibility · Go / No-Go · approvals · submitted / won / lost · running bids, deadlines, EMDs due back · start the bid agent · hands-free · undo · Hindi, Telugu, English · 148 unit and 19 end-to-end tests.</p>
+		</div>
+		<div class="card">
+			<h3>Finale</h3>
+			<p>Live connection to our bid-management platform · real agent jobs · cloud Indian-language speech and voices · WhatsApp voice notes for briefings · more states and languages · a daily spoken briefing at 8 am.</p>
+		</div>
+	</div>
+	<div class="foot"><span>Roadmap</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+	<p class="kicker">Sources</p>
+	<h2>Where the numbers come from.</h2>
+	<ul style="font-size:18px">
+		<li>GeM FY 2025-26: 11 lakh+ registered MSEs, 51 lakh orders worth ₹2.36 lakh crore; MSEs 68% of orders and 47.1% of GMV; over ₹5 lakh crore GMV in the year. News On AIR (newsonair.gov.in), 6 April 2026; IBEF and KNN India reports of the same GeM statement.</li>
+		<li>Public procurement at 20–22% of GDP: Government of India document on public procurement (static.pib.gov.in, April 2023); Asian Development Bank SEADS; World Bank (2016) estimate of about 20%.</li>
+		<li>Estimates on slide 6 (serviceable market, year-one target, price) are our own assumptions and are marked as estimates.</li>
+	</ul>
+	<p class="note" style="margin-top:40px">BidByVoice · a voice-first prototype for the India Runs on Voice hackathon · runs with <code>docker compose up</code> · no login</p>
+	<div class="foot"><span>Sources</span><span>11</span></div>
+</section>
+
+</body>
+</html>

@@ -21,15 +21,20 @@ import {
 } from "@/domain/types";
 import { detectLanguage, listenLanguage } from "@/language/detect";
 import { FLOW, SAMPLES, type SampleKey } from "@/language/samples";
+import { liveReady } from "@/speech/resolve";
+import { useVoiceSettings } from "@/speech/settings";
 import {
 	afterReply,
 	done,
 	listen,
 	loadHandsFree,
 	onHeard,
+	onLiveTurn,
 	setHandsFree,
+	setLiveConfig,
 	setRate,
 	speak,
+	stopLive,
 	stopSpeaking,
 	useVoice,
 } from "@/speech/voice";
@@ -412,9 +417,18 @@ export function TalkView() {
 	const listenIn = listenLanguage(languages);
 
 	const handle = useCallback(
-		async (text: string, source: ActivitySource, confidence = 1) => {
+		async (
+			text: string,
+			source: ActivitySource,
+			confidence = 1,
+		): Promise<string> => {
 			const clean = text.trim();
-			if (!clean) return done();
+			// A Live turn (BBV-75): our engine answers; the Live voice speaks it, so nothing is spoken here.
+			const live = source === "live";
+			if (!clean) {
+				done();
+				return "";
+			}
 			// Answer in the language this sentence was spoken in (of the one or two chosen).
 			const lang = detectLanguage(clean, languages);
 			if (lang !== language) setLanguage(lang);
@@ -430,10 +444,15 @@ export function TalkView() {
 			if (intent.type === "stop") {
 				setHandsFree(false);
 				stopSpeaking();
-				return done();
+				if (live) stopLive();
+				done();
+				return "";
 			}
 			if (intent.type === "slower") setRate(voice.rate - 0.15);
-			if (!reply.text) return done();
+			if (!reply.text) {
+				done();
+				return "";
+			}
 			if (reply.reset) clearMessages();
 			addMessage({
 				who: "app",
@@ -446,6 +465,7 @@ export function TalkView() {
 				numberFrom: reply.numberFrom,
 				choices: reply.choices,
 			});
+			if (live) return reply.text;
 			if (reply.speak) await speak(reply.text, lang);
 			else done();
 			// A read-back or a question: listen for the answer without another tap (F17), when speaking.
@@ -453,6 +473,7 @@ export function TalkView() {
 				listen(listenIn);
 			// Hands-free: listen for the next sentence after every answer (task 31).
 			else afterReply(listenIn);
+			return reply.text;
 		},
 		[language, languages, listenIn, voice.rate],
 	);
@@ -464,6 +485,24 @@ export function TalkView() {
 		});
 		return () => onHeard(null);
 	}, [handle]);
+
+	// Live turns go to the same engine (BBV-75).
+	useEffect(() => {
+		onLiveTurn((text) => handle(text, "live", 1));
+		return () => onLiveTurn(null);
+	}, [handle]);
+
+	// Live can be used only when chosen, keyed, and every chosen language is one it handles (BBV-76).
+	const voiceSettings = useVoiceSettings();
+	const live = liveReady(voiceSettings.prefs, voiceSettings.keys, languages);
+	const liveKey = `${live.provider}:${languages.join(",")}`;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the provider and languages only
+	useEffect(() => {
+		setLiveConfig(
+			live.provider ? { provider: live.provider, languages } : null,
+		);
+	}, [liveKey]);
+	useEffect(() => () => setLiveConfig(null), []);
 
 	useEffect(() => {
 		loadHandsFree();

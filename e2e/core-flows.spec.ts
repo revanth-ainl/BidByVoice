@@ -24,7 +24,9 @@ test("Round 2 core flow: briefing → details → eligibility → Go with a reas
 	await expect(
 		page.getByText("Campus networking and Wi-Fi for 12 district offices"),
 	).toBeVisible();
-	await expect(page.getByText("Go", { exact: true }).first()).toBeVisible();
+	await expect(
+		page.getByText("Go", { exact: true }).filter({ visible: true }).first(),
+	).toBeVisible();
 });
 
 test("not for us asks the reason, offers reasons, and can be undone", async ({

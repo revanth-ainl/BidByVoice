@@ -75,7 +75,7 @@ export function SpeechNotice({
 			{kind && (
 				<div
 					role="alert"
-					className="flex gap-3 rounded-2xl border border-warn/40 bg-warn-soft p-4 text-sm"
+					className="flex gap-3 rounded-2xl bg-warn-soft p-4 text-sm"
 				>
 					<IconQuestion className="mt-0.5 size-5 shrink-0 text-warn" />
 					<div className="flex-1">
@@ -95,7 +95,7 @@ export function SpeechNotice({
 				</div>
 			)}
 			{voiceMissing && (
-				<p className="rounded-2xl border border-border bg-card p-3 text-sm text-muted">
+				<p className="rounded-2xl bg-fill px-4 py-3 text-[13px] text-muted">
 					This browser has no {LANGUAGE_LABEL[language]} voice, so replies are
 					shown as text. Listening still works.
 				</p>

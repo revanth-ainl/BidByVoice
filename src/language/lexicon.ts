@@ -1002,6 +1002,9 @@ export const REJECT = [
 ];
 
 export const STATUS_RUNNING = [
+	"bids are running",
+	"bids running",
+	"which bids",
 	"bid chal",
 	"chal rahe",
 	"chal rahi",
@@ -1027,6 +1030,11 @@ export const STATUS_DEADLINES = [
 ];
 
 export const STATUS_EMD = [
+	"emds due",
+	"emds are due",
+	"due back",
+	"emdలు తిరిగి",
+	"తిరిగి రావాలి",
 	"emd wapas",
 	"emd vapas",
 	"emd return",

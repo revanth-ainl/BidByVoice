@@ -20,6 +20,7 @@ import {
 	type PendingRequest,
 	type ScoredTender,
 } from "@/domain/types";
+import { detectLanguage, listenLanguage } from "@/language/detect";
 import { FLOW, SAMPLES, type SampleKey } from "@/language/samples";
 import {
 	afterReply,
@@ -33,7 +34,7 @@ import {
 	stopSpeaking,
 	useVoice,
 } from "@/speech/voice";
-import { useDemo, useDemoSelect, useScored } from "@/state/store";
+import { setLanguage, useDemo, useDemoSelect, useScored } from "@/state/store";
 import {
 	IconArrowRight,
 	IconChevronRight,
@@ -399,16 +400,22 @@ export function TalkView() {
 	const [showAll, setShowAll] = useState(false);
 	const [today, setToday] = useState(false);
 	const endRef = useRef<HTMLDivElement>(null);
+	// The turn's language (the one last spoken), the one or two chosen, and the one to listen in.
 	const language: Language = demo?.language ?? "hi";
+	const languages: Language[] = demo?.languages ?? ["hi", "en"];
+	const listenIn = listenLanguage(languages);
 
 	const handle = useCallback(
 		async (text: string, source: ActivitySource, confidence = 1) => {
 			const clean = text.trim();
 			if (!clean) return done();
+			// Answer in the language this sentence was spoken in (of the one or two chosen).
+			const lang = detectLanguage(clean, languages);
+			if (lang !== language) setLanguage(lang);
 			addMessage({
 				who: "you",
 				text: clean,
-				language,
+				language: lang,
 				source,
 				tenders: [],
 				suggest: [],
@@ -425,7 +432,7 @@ export function TalkView() {
 			addMessage({
 				who: "app",
 				text: reply.text,
-				language,
+				language: lang,
 				tenders: reply.tenders,
 				suggest: reply.suggest,
 				confirm: reply.confirm,
@@ -433,15 +440,15 @@ export function TalkView() {
 				numberFrom: reply.numberFrom,
 				choices: reply.choices,
 			});
-			if (reply.speak) await speak(reply.text, language);
+			if (reply.speak) await speak(reply.text, lang);
 			else done();
 			// A read-back or a question: listen for the answer without another tap (F17), when speaking.
 			if (source === "voice" && (reply.confirm || reply.choices.length > 0))
-				listen(language);
+				listen(listenIn);
 			// Hands-free: listen for the next sentence after every answer (task 31).
-			else afterReply(language);
+			else afterReply(listenIn);
 		},
-		[language, voice.rate],
+		[language, languages, listenIn, voice.rate],
 	);
 
 	// Final sentences from the mic come here.
@@ -628,7 +635,7 @@ export function TalkView() {
 									id="type-instead"
 									value={typed}
 									onChange={(e) => setTyped(e.target.value)}
-									placeholder={`Type in ${LANGUAGE_LABEL[language]}…`}
+									placeholder={`Type in ${languages.map((l) => LANGUAGE_LABEL[l]).join(" or ")}…`}
 									className="h-10 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
 									lang={language}
 									autoComplete="off"
@@ -653,7 +660,7 @@ export function TalkView() {
 							onClick={() => {
 								const on = !voice.handsFree;
 								setHandsFree(on);
-								if (on) afterReply(language);
+								if (on) afterReply(listenIn);
 							}}
 							className={cx(
 								"grid size-9 shrink-0 place-items-center rounded-full",
@@ -664,7 +671,7 @@ export function TalkView() {
 						>
 							<IconHeadphones className="size-[18px]" />
 						</button>
-						<MicToggle language={language} />
+						<MicToggle language={listenIn} />
 					</form>
 					<p className="mt-2 px-2 text-center text-[12px] text-muted">
 						{voice.handsFree ? (

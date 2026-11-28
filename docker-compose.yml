@@ -1,0 +1,9 @@
+# One command: docker compose up  →  http://localhost:3000
+# No .env is needed. The browser's microphone works on localhost.
+services:
+  web:
+    build: .
+    image: bidbyvoice:latest
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

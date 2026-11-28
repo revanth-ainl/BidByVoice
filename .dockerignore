@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.claude
+.agents
+.ai
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
+coverage
+*.md
+!README.md

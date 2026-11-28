@@ -19,6 +19,18 @@ export type SampleKey =
 	| "profile"
 	| "profile_set"
 	| "restore"
+	| "eligible"
+	| "go"
+	| "nogo"
+	| "pending"
+	| "approve"
+	| "reject"
+	| "submitted"
+	| "won"
+	| "lost"
+	| "status"
+	| "deadlines"
+	| "emd"
 	| "help";
 
 export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
@@ -82,6 +94,62 @@ export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
 		hi: "Wapas lao",
 		te: "తిరిగి తీసుకురా",
 		en: "Bring it back",
+	},
+	eligible: {
+		hi: "Kya hum eligible hain?",
+		te: "మనం అర్హులమా?",
+		en: "Are we eligible?",
+	},
+	go: {
+		hi: "Is mein Go karo, margin achha hai",
+		te: "దీనికి గో, margin బాగుంది",
+		en: "Go on this one, the margin is good",
+	},
+	nogo: {
+		hi: "No-Go, EMD zyada hai",
+		te: "నో గో, EMD ఎక్కువ",
+		en: "No-Go, the EMD is too high",
+	},
+	pending: {
+		hi: "Mere paas kya pending hai?",
+		te: "నా దగ్గర ఏమి పెండింగ్ ఉంది?",
+		en: "What is pending for me?",
+	},
+	approve: {
+		hi: "Pehla approve karo",
+		te: "మొదటిది ఆమోదించు",
+		en: "Approve the first",
+	},
+	reject: { hi: "Reject karo", te: "తిరస్కరించు", en: "Reject it" },
+	submitted: {
+		hi: "TGTS wala tender submit ho gaya",
+		te: "TGTS టెండర్ submit అయింది",
+		en: "The TGTS tender is submitted",
+	},
+	won: {
+		hi: "GHMC wala mil gaya, 42 lakh",
+		te: "GHMC టెండర్ వచ్చింది, 42 లక్షలు",
+		en: "We won the GHMC one, 42 lakh",
+	},
+	lost: {
+		hi: "Haar gaye, doosre number par aaye",
+		te: "ఓడిపోయాం, రెండో స్థానం",
+		en: "We lost, we came second",
+	},
+	status: {
+		hi: "Kaun se bid chal rahe hain?",
+		te: "నడుస్తున్న బిడ్లు ఏవి?",
+		en: "Which bids are running?",
+	},
+	deadlines: {
+		hi: "Is hafte kaun si deadline hai?",
+		te: "ఈ వారం గడువులు ఏవి?",
+		en: "Which deadlines are this week?",
+	},
+	emd: {
+		hi: "Kaun se EMD wapas aane hain?",
+		te: "ఏ EMDలు తిరిగి రావాలి?",
+		en: "Which EMDs are due back?",
 	},
 	help: { hi: "Kya bol sakte hain?", te: "సహాయం", en: "What can I say?" },
 };

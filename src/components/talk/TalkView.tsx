@@ -30,6 +30,7 @@ import {
 	IconShield,
 	IconX,
 } from "../icons";
+import { LogoMark } from "../Logo";
 import {
 	BandChip,
 	BidChip,
@@ -41,28 +42,42 @@ import { Card, cx } from "../ui";
 import { MicButton } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
 
-function TenderCard({ t }: { t: ScoredTender }) {
+function TenderCard({ t, n }: { t: ScoredTender; n: number | null }) {
 	return (
 		<Link
 			href="/tenders"
-			className="block rounded-xl border border-border bg-card p-3 text-sm transition-colors hover:border-voice/50"
+			className="group flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-sm transition-colors hover:border-voice/50"
 		>
 			<span className="flex items-center gap-2">
+				{n !== null && (
+					<span className="grid size-6 shrink-0 place-items-center rounded-full bg-voice-soft text-xs font-semibold text-voice">
+						{n}
+					</span>
+				)}
 				<MatchBar score={t.score} band={t.band} />
-				{t.bid ? <BidChip t={t} /> : <BandChip band={t.band} />}
-			</span>
-			<span className="mt-1.5 block font-medium leading-snug">{t.title}</span>
-			<span className="mt-0.5 block text-xs text-muted">
-				{sourceLine(t, false)}
-			</span>
-			<span className="mt-2 flex items-end justify-between gap-2">
-				<span className="text-xs">
-					<span className="text-muted">Value </span>
-					<span className="font-medium">{inrShort(t.value)}</span>
-					<span className="text-muted"> · EMD </span>
-					<span className="font-medium">{inrShort(t.emd)}</span>
+				<span className="ml-auto">
+					{t.bid ? <BidChip t={t} /> : <BandChip band={t.band} />}
 				</span>
-				<span className="text-right text-xs">
+			</span>
+			<span>
+				<span className="line-clamp-2 font-medium leading-snug group-hover:text-voice">
+					{t.title}
+				</span>
+				<span className="mt-0.5 block text-xs text-muted">
+					{sourceLine(t, false)}
+				</span>
+			</span>
+			<span className="mt-auto grid grid-cols-3 gap-2 border-t border-border pt-2 text-xs">
+				<span className="flex flex-col">
+					<span className="text-muted">Value</span>
+					<span className="font-medium tabular-nums">{inrShort(t.value)}</span>
+				</span>
+				<span className="flex flex-col">
+					<span className="text-muted">EMD</span>
+					<span className="font-medium tabular-nums">{inrShort(t.emd)}</span>
+				</span>
+				<span className="flex flex-col">
+					<span className="text-muted">Closes</span>
 					<ClosesCell t={t} />
 				</span>
 			</span>
@@ -112,7 +127,7 @@ function Bubble({
 						saved until then
 					</span>
 				)}
-				{m.text}
+				{m.display ?? m.text}
 				{you && m.source && m.source !== "voice" && (
 					<span className="ml-2 text-xs text-white/70">({m.source})</span>
 				)}
@@ -120,7 +135,11 @@ function Bubble({
 			{cards.length > 0 && (
 				<div className="grid w-full max-w-[88%] gap-2 sm:grid-cols-2 lg:grid-cols-3">
 					{cards.map((t) => (
-						<TenderCard key={t.id} t={t} />
+						<TenderCard
+							key={t.id}
+							t={t}
+							n={m.numberFrom != null ? m.numberFrom + cards.indexOf(t) : null}
+						/>
 					))}
 				</div>
 			)}
@@ -257,6 +276,7 @@ export function TalkView() {
 	const voice = useVoice();
 	const [typed, setTyped] = useState("");
 	const [typing, setTyping] = useState(false);
+	const [showAll, setShowAll] = useState(false);
 	const endRef = useRef<HTMLDivElement>(null);
 	const language: Language = demo?.language ?? "hi";
 
@@ -287,6 +307,8 @@ export function TalkView() {
 				tenders: reply.tenders,
 				suggest: reply.suggest,
 				confirm: reply.confirm,
+				display: reply.display,
+				numberFrom: reply.numberFrom,
 				choices: reply.choices,
 			});
 			if (reply.speak) await speak(reply.text, language);
@@ -347,10 +369,11 @@ export function TalkView() {
 				{!demo.guide_closed && <Guide language={language} />}
 				<SpeechNotice error={voice.error} language={language} />
 
-				<Card className="flex min-h-[26rem] flex-col p-4 sm:p-6">
+				<Card className="flex min-h-[22rem] flex-col p-4 sm:p-6">
 					{messages.length === 0 ? (
 						<div className="m-auto max-w-sm py-8 text-center">
-							<p className="text-lg font-medium">
+							<LogoMark size={48} className="mx-auto" />
+							<p className="mt-4 text-lg font-medium">
 								Namaste. Tap the mic and ask.
 							</p>
 							<p className="mt-2 text-sm text-muted">
@@ -383,19 +406,26 @@ export function TalkView() {
 					<div ref={endRef} />
 				</Card>
 
-				<div className="sticky bottom-20 z-10 rounded-3xl border border-border bg-card/95 p-5 shadow-lg backdrop-blur md:bottom-4">
+				<div className="sticky bottom-[4.75rem] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-black/10 backdrop-blur sm:p-4 md:bottom-4">
 					<MicButton language={language} />
-					<div className="mt-4">
-						<p className="mb-2 text-center text-xs text-muted">
-							{lastSuggest ? "Try next" : "Or tap a sentence"}
-						</p>
-						<div className="flex flex-wrap justify-center gap-2">
-							{suggestions.map((key) => (
+					<div className="mt-3 flex items-center gap-2">
+						<span className="shrink-0 text-xs font-medium text-muted">
+							{lastSuggest ? "Try next" : "Try"}
+						</span>
+						<div
+							className={cx(
+								"flex min-w-0 flex-1 gap-2",
+								showAll
+									? "flex-wrap"
+									: "overflow-x-auto [scrollbar-width:none]",
+							)}
+						>
+							{(showAll ? suggestions : suggestions.slice(0, 5)).map((key) => (
 								<button
 									key={key}
 									type="button"
 									onClick={() => tap(key)}
-									className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
+									className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
 									lang={language}
 								>
 									{sampleText(key, language)}
@@ -403,46 +433,61 @@ export function TalkView() {
 							))}
 						</div>
 					</div>
-					<div className="mt-3 text-center">
-						{typing ? (
-							<form
-								className="mx-auto flex max-w-md gap-2"
-								onSubmit={(e) => {
-									e.preventDefault();
-									const t = typed;
-									setTyped("");
-									void handle(t, "typed");
-								}}
+					<div className="mt-2 flex items-center justify-between gap-3 text-xs">
+						{suggestions.length > 5 ? (
+							<button
+								type="button"
+								onClick={() => setShowAll((v) => !v)}
+								aria-expanded={showAll}
+								className="text-muted hover:text-ink"
 							>
-								<label className="sr-only" htmlFor="type-instead">
-									Type instead
-								</label>
-								<input
-									id="type-instead"
-									value={typed}
-									onChange={(e) => setTyped(e.target.value)}
-									placeholder={sampleText("list", language)}
-									className="h-10 flex-1 rounded-xl border border-input-border bg-background px-3 text-sm"
-									lang={language}
-								/>
-								<button
-									type="submit"
-									className="grid size-10 place-items-center rounded-xl bg-primary text-primary-fg"
-									aria-label="Send"
-								>
-									<IconArrowRight className="size-4" />
-								</button>
-							</form>
+								{showAll
+									? "Fewer sentences"
+									: `More sentences (${suggestions.length - 5})`}
+							</button>
 						) : (
+							<span />
+						)}
+						{typing ? null : (
 							<button
 								type="button"
 								onClick={() => setTyping(true)}
-								className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline"
+								className="text-muted underline-offset-2 hover:text-ink hover:underline"
 							>
 								No microphone? Type instead
 							</button>
 						)}
 					</div>
+					{typing && (
+						<form
+							className="mt-2 flex gap-2"
+							onSubmit={(e) => {
+								e.preventDefault();
+								const t = typed;
+								setTyped("");
+								void handle(t, "typed");
+							}}
+						>
+							<label className="sr-only" htmlFor="type-instead">
+								Type instead
+							</label>
+							<input
+								id="type-instead"
+								value={typed}
+								onChange={(e) => setTyped(e.target.value)}
+								placeholder={sampleText("list", language)}
+								className="h-10 flex-1 rounded-xl border border-input-border bg-background px-3 text-sm"
+								lang={language}
+							/>
+							<button
+								type="submit"
+								className="grid size-10 place-items-center rounded-xl bg-primary text-primary-fg"
+								aria-label="Send"
+							>
+								<IconArrowRight className="size-4" />
+							</button>
+						</form>
+					)}
 				</div>
 			</div>
 

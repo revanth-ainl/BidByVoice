@@ -14,9 +14,12 @@ import { inrShort } from "@/domain/format";
 import type { ActivitySource, Language, ScoredTender } from "@/domain/types";
 import { FLOW, type SampleKey } from "@/language/samples";
 import {
+	afterReply,
 	done,
 	listen,
+	loadHandsFree,
 	onHeard,
+	setHandsFree,
 	setRate,
 	speak,
 	stopSpeaking,
@@ -294,6 +297,7 @@ export function TalkView() {
 			});
 			const { intent, reply } = respond(clean, confidence, source);
 			if (intent.type === "stop") {
+				setHandsFree(false);
 				stopSpeaking();
 				return done();
 			}
@@ -316,6 +320,8 @@ export function TalkView() {
 			// A read-back or a question: listen for the answer without another tap (F17), when speaking.
 			if (source === "voice" && (reply.confirm || reply.choices.length > 0))
 				listen(language);
+			// Hands-free: listen for the next sentence after every answer (task 31).
+			else afterReply(language);
 		},
 		[language, voice.rate],
 	);
@@ -327,6 +333,10 @@ export function TalkView() {
 		});
 		return () => onHeard(null);
 	}, [handle]);
+
+	useEffect(() => {
+		loadHandsFree();
+	}, []);
 
 	// Keep the newest message in view.
 	useEffect(() => {
@@ -414,6 +424,12 @@ export function TalkView() {
 
 				<div className="sticky bottom-[4.75rem] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-black/10 backdrop-blur sm:p-4 md:bottom-4">
 					<MicButton language={language} />
+					{voice.handsFree && (
+						<p className="mt-2 rounded-lg bg-voice-soft px-3 py-2 text-xs text-voice">
+							Hands-free is on: it listens again after every answer, so you can
+							keep your eyes on the road. Say “ruko” or tap the mic to stop.
+						</p>
+					)}
 					{waitingYes ? (
 						<p className="mt-3 text-sm text-muted" lang={language}>
 							Answer with{" "}
@@ -470,6 +486,28 @@ export function TalkView() {
 						) : (
 							<span />
 						)}
+						<label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-muted hover:text-ink">
+							<input
+								type="checkbox"
+								className="peer sr-only"
+								checked={voice.handsFree}
+								onChange={(e) => {
+									setHandsFree(e.target.checked);
+									if (e.target.checked) afterReply(language);
+								}}
+							/>
+							<span
+								aria-hidden
+								className="relative h-5 w-9 rounded-full bg-border transition-colors peer-checked:bg-voice-solid peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-focus after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"
+							/>
+							<span
+								className={
+									voice.handsFree ? "font-medium text-voice" : undefined
+								}
+							>
+								Hands-free
+							</span>
+						</label>
 						{typing ? null : (
 							<button
 								type="button"

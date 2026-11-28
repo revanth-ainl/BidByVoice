@@ -1,5 +1,6 @@
 "use client";
-// The one mic button (F1, F17): four states, each with words and its own look. Space bar works like a tap.
+// The mic (F1, F17): a round button with four states, each with words and its own look, and a status line
+// with the live transcript. The space bar works like a tap.
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect } from "react";
 import { LANGUAGE_LABEL, type Language } from "@/domain/types";
@@ -47,17 +48,8 @@ function Bars({ active }: { active: boolean }) {
 	);
 }
 
-export function MicButton({
-	language,
-	disabled,
-}: {
-	language: Language;
-	disabled?: boolean;
-}) {
-	const { state, interim } = useVoice();
-	const reduce = useReducedMotion();
-
-	// Space bar = the mic, unless typing in a field.
+/** Space bar = the mic, unless typing in a field. */
+function useSpaceToTalk(language: Language, disabled?: boolean) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.code !== "Space" || e.repeat || disabled) return;
@@ -77,107 +69,91 @@ export function MicButton({
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [language, disabled]);
+}
 
+/** The round mic button at the end of the composer. */
+export function MicToggle({
+	language,
+	disabled,
+}: {
+	language: Language;
+	disabled?: boolean;
+}) {
+	const { state } = useVoice();
+	const reduce = useReducedMotion();
+	useSpaceToTalk(language, disabled);
 	const listening = state === "listening";
 	const speaking = state === "speaking";
 	const busy = state === "understanding";
 
 	return (
-		<div className="flex items-center gap-3">
-			<div className="relative grid size-14 shrink-0 place-items-center">
-				{/* Pulse rings while listening */}
-				<AnimatePresence>
-					{listening &&
-						!reduce &&
-						[0, 1].map((r) => (
-							<motion.span
-								key={r}
-								className="absolute inset-1 rounded-full bg-voice-solid/25"
-								initial={{ scale: 0.8, opacity: 0.6 }}
-								animate={{ scale: 1.5, opacity: 0 }}
-								exit={{ opacity: 0 }}
-								transition={{
-									duration: 1.6,
-									repeat: Number.POSITIVE_INFINITY,
-									delay: r * 0.8,
-									ease: "easeOut",
-								}}
-							/>
-						))}
-				</AnimatePresence>
-				<motion.button
-					type="button"
-					onClick={() => toggle(language)}
-					disabled={disabled || busy}
-					aria-label={`${ARIA[state]} (${LANGUAGE_LABEL[language]})`}
-					aria-pressed={listening}
-					whileTap={{ scale: 0.94 }}
-					animate={{ scale: listening ? 1.05 : 1 }}
-					transition={{ type: "spring", stiffness: 400, damping: 22 }}
-					className={cx(
-						"relative grid size-12 place-items-center rounded-full text-white shadow-[0_4px_14px_rgba(0,113,227,0.35)] outline-offset-4 transition-colors disabled:opacity-60",
-						listening && "bg-voice-solid shadow-voice-solid/40",
-						speaking && "bg-voice-solid/90",
-						busy && "bg-voice-solid/80",
-						state === "ready" && "bg-voice-solid shadow-voice-solid/30",
-					)}
-				>
-					{listening ? (
-						<IconStop className="size-5" />
-					) : speaking ? (
-						<IconSpeaker className="size-6" />
-					) : busy ? (
-						<span
-							className="size-5 rounded-full border-[2.5px] border-white/40 border-t-white motion-safe:animate-spin"
-							aria-hidden
+		<div className="relative grid size-11 shrink-0 place-items-center">
+			<AnimatePresence>
+				{listening &&
+					!reduce &&
+					[0, 1].map((r) => (
+						<motion.span
+							key={r}
+							className="absolute inset-0.5 rounded-full bg-voice-solid/25"
+							initial={{ scale: 0.85, opacity: 0.6 }}
+							animate={{ scale: 1.55, opacity: 0 }}
+							exit={{ opacity: 0 }}
+							transition={{
+								duration: 1.6,
+								repeat: Number.POSITIVE_INFINITY,
+								delay: r * 0.8,
+								ease: "easeOut",
+							}}
 						/>
-					) : (
-						<IconMic className="size-6" />
-					)}
-				</motion.button>
-			</div>
+					))}
+			</AnimatePresence>
+			<motion.button
+				type="button"
+				onClick={() => toggle(language)}
+				disabled={disabled || busy}
+				aria-label={`${ARIA[state]} (${LANGUAGE_LABEL[language]})`}
+				aria-pressed={listening}
+				title={`${LABEL[state]} · space bar`}
+				whileTap={{ scale: 0.92 }}
+				transition={{ type: "spring", stiffness: 400, damping: 22 }}
+				className={cx(
+					"relative grid size-10 place-items-center rounded-full text-white outline-offset-4 transition-colors disabled:opacity-60",
+					listening ? "bg-danger" : "bg-voice-solid hover:brightness-110",
+				)}
+			>
+				{listening ? (
+					<IconStop className="size-4" />
+				) : speaking ? (
+					<IconSpeaker className="size-5" />
+				) : busy ? (
+					<span
+						className="size-4 rounded-full border-2 border-white/40 border-t-white motion-safe:animate-spin"
+						aria-hidden
+					/>
+				) : (
+					<IconMic className="size-5" />
+				)}
+			</motion.button>
+		</div>
+	);
+}
 
-			<div className="min-w-0 flex-1">
-				<p
-					className={cx(
-						"flex items-center gap-2 text-[15px] font-semibold",
-						listening || speaking ? "text-voice" : "text-ink",
-					)}
-					aria-live="polite"
-				>
-					{(listening || speaking) && <Bars active />}
-					{LABEL[state]}
+/** While the mic is busy: what it is doing, with the words heard so far (a live transcript). */
+export function MicStatus({ language }: { language: Language }) {
+	const { state, interim } = useVoice();
+	const listening = state === "listening";
+	const speaking = state === "speaking";
+	return (
+		<div className="min-w-0 flex-1 px-1" aria-live="polite">
+			<p className="flex items-center gap-2 text-[15px] font-medium text-voice">
+				{(listening || speaking) && <Bars active />}
+				{LABEL[state]}
+			</p>
+			{interim && state !== "speaking" && (
+				<p className="truncate text-[13px] text-ink" lang={language}>
+					“{interim}”
 				</p>
-				{/* Live transcript, or the hint when idle */}
-				<AnimatePresence mode="wait" initial={false}>
-					{(listening || busy) && interim ? (
-						<motion.p
-							key="heard"
-							initial={{ opacity: 0, y: 3 }}
-							animate={{ opacity: 1, y: 0 }}
-							exit={{ opacity: 0 }}
-							className="mt-0.5 truncate text-sm font-medium"
-							lang={language}
-						>
-							“{interim}”
-						</motion.p>
-					) : (
-						<motion.p
-							key="hint"
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							exit={{ opacity: 0 }}
-							className="mt-0.5 text-xs text-muted"
-						>
-							{LANGUAGE_LABEL[language]}
-							<span className="hidden sm:inline">
-								{" "}
-								· or press the space bar
-							</span>
-						</motion.p>
-					)}
-				</AnimatePresence>
-			</div>
+			)}
 		</div>
 	);
 }

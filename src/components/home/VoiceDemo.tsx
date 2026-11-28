@@ -34,7 +34,9 @@ const STEP_MS = 1900;
 
 export function VoiceDemo() {
 	const reduce = useReducedMotion();
-	const [shown, setShown] = useState(reduce ? SCRIPT.length : 1);
+	// Start part-way through, so the panel never opens empty.
+	const START = 4;
+	const [shown, setShown] = useState(reduce ? SCRIPT.length : START);
 
 	useEffect(() => {
 		if (reduce) {
@@ -42,7 +44,7 @@ export function VoiceDemo() {
 			return;
 		}
 		const id = window.setInterval(() => {
-			setShown((n) => (n >= SCRIPT.length + 2 ? 1 : n + 1));
+			setShown((n) => (n >= SCRIPT.length + 2 ? START : n + 1));
 		}, STEP_MS);
 		return () => window.clearInterval(id);
 	}, [reduce]);
@@ -101,7 +103,7 @@ export function VoiceDemo() {
 				<span
 					className={cx(
 						"relative grid size-12 place-items-center rounded-full text-white",
-						listening ? "bg-voice-solid" : "bg-primary",
+						"bg-voice-solid",
 					)}
 					aria-hidden
 				>

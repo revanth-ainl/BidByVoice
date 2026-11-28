@@ -2,24 +2,28 @@
 // A tiny external store so React screens and the conversation engine read and change the same state.
 import { useMemo, useSyncExternalStore } from "react";
 import { DEFAULT_FILTER, type TenderFilter } from "@/domain/filters";
-import { SAMPLE_PROFILE, sampleTenders } from "@/domain/sample";
+import { SAMPLE_PROFILE, sampleRequests, sampleTenders } from "@/domain/sample";
 import { scoreAll } from "@/domain/scoring";
 import type {
 	Activity,
 	ActivitySource,
 	Language,
 	MatchedTender,
+	PendingRequest,
 	Profile,
 	ScoredTender,
 } from "@/domain/types";
 
-const STORAGE_KEY = "bbv-demo-v1";
+// v2: sample bids and requests were added; older saved demos start fresh.
+const STORAGE_KEY = "bbv-demo-v2";
 
 export type DemoState = {
 	version: 1;
 	started_at: string;
 	profile: Profile;
 	tenders: MatchedTender[];
+	/** What the agents are waiting on (C6). */
+	requests: PendingRequest[];
 	activity: Activity[];
 	language: Language;
 	last_search_at: string | null;
@@ -34,6 +38,7 @@ function seed(now = new Date()): DemoState {
 		started_at: now.toISOString(),
 		profile: structuredClone(SAMPLE_PROFILE),
 		tenders: sampleTenders(now),
+		requests: sampleRequests(now),
 		activity: [],
 		language: "hi",
 		last_search_at: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
@@ -55,6 +60,7 @@ function load(): DemoState {
 					...seed(),
 					...parsed,
 					filter: parsed.filter ?? DEFAULT_FILTER,
+					requests: parsed.requests ?? sampleRequests(),
 				};
 		}
 	} catch {
@@ -217,11 +223,37 @@ export function changeProfile(
 	});
 }
 
+/** Approve or reject a request and log it, keeping what it was so it can be undone. */
+export function changeRequest(
+	id: string,
+	patch: Partial<PendingRequest>,
+	log: Omit<LogInput, "before" | "after">,
+) {
+	setState((s) => {
+		const current = s.requests.find((r) => r.id === id);
+		if (!current) return s;
+		const before: Partial<PendingRequest> = { id };
+		for (const key of Object.keys(patch) as Array<keyof PendingRequest>) {
+			(before as Record<string, unknown>)[key] = current[key];
+		}
+		return {
+			...s,
+			requests: s.requests.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+			activity: [
+				entry(s, { ...log, before, after: { id, ...patch }, kind: "request" }),
+				...s.activity,
+			],
+		};
+	});
+}
+
 /** The last change that can be undone (tender or profile), if any. */
 export function lastUndoable(s: DemoState): Activity | null {
 	return (
 		s.activity.find(
-			(a) => (a.kind === "tender" || a.kind === "profile") && a.before !== null,
+			(a) =>
+				(a.kind === "tender" || a.kind === "profile" || a.kind === "request") &&
+				a.before !== null,
 		) ?? null
 	);
 }
@@ -245,6 +277,16 @@ export function undoLast(
 			tender_id: last.tender_id,
 			kind: "demo",
 		});
+		if (last.kind === "request") {
+			const before = last.before as Partial<PendingRequest>;
+			return {
+				...cur,
+				requests: cur.requests.map((r) =>
+					r.id === before.id ? { ...r, ...before } : r,
+				),
+				activity: [undo, ...marked],
+			};
+		}
 		if (last.kind === "profile") {
 			return {
 				...cur,

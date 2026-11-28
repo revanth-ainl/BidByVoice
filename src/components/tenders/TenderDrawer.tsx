@@ -4,9 +4,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { setFocus } from "@/conversation/engine";
+import { eligibility, type PqKey } from "@/domain/eligibility";
 import { dateTime, inr } from "@/domain/format";
+import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons } from "@/domain/scoring";
 import {
+	BID_STATUS_LABEL,
 	type CheckResult,
 	NFU_REASONS,
 	PORTAL_NAME,
@@ -15,7 +18,7 @@ import {
 import { markSeen } from "@/state/store";
 import { IconCheck, IconFile, IconMic, IconQuestion, IconX } from "../icons";
 import { Badge, ButtonLink, cx } from "../ui";
-import { BandChip, ClosesCell, Flags, MatchBar } from "./parts";
+import { BandChip, BidChip, ClosesCell, Flags, MatchBar } from "./parts";
 
 const RESULT_ICON: Record<CheckResult, typeof IconCheck> = {
 	pass: IconCheck,
@@ -53,6 +56,134 @@ function Fact({
 			<dt className="text-xs text-muted">{label}</dt>
 			<dd className="mt-0.5 font-medium">{children}</dd>
 		</div>
+	);
+}
+
+const PQ_LABEL: Record<PqKey, string> = {
+	turnover: "Average turnover",
+	experience: "Similar work experience",
+	oem: "OEM authorisation letter",
+	iso: "ISO 9001",
+	office: "Service centre in the state",
+	emd: "EMD",
+};
+
+const PQ_FIX: Partial<Record<PqKey, string>> = {
+	turnover: "Add a consortium partner's turnover.",
+	experience:
+		"Ask in a pre-bid query to accept two works of 50%, or bid as a JV with a partner who has the certificate.",
+	oem: "Ask the OEM for an authorisation letter for this tender.",
+	iso: "Renew the certificate.",
+	office:
+		"Give an undertaking to open a service centre within 30 days of award.",
+};
+
+function pqDetail(key: PqKey, d: Record<string, unknown>): string {
+	const r = (n: unknown) => inr(Number(n ?? 0));
+	switch (key) {
+		case "turnover":
+			return `Need ${r(d.need)}, you have ${r(d.have)}`;
+		case "experience":
+			return `One work of ${r(d.need_one)} or two of ${r(d.need_two)}; your largest is ${d.best ? r(d.best) : "none"}`;
+		case "oem":
+			return `For ${d.subject}`;
+		case "office":
+			return `Needed in ${d.state}`;
+		case "emd":
+			return d.mse
+				? "Exempt as a micro or small enterprise"
+				: `${r(d.emd)} to be paid`;
+		default:
+			return "";
+	}
+}
+
+function BidSection({ t }: { t: ScoredTender }) {
+	const b = t.bid;
+	if (!b) return null;
+	const rows: Array<[string, string]> = [
+		["Bid", b.bid_id],
+		["Status", BID_STATUS_LABEL[b.bid_status]],
+	];
+	if (b.decision)
+		rows.push([
+			"Decision",
+			`${b.decision === "go" ? "Go" : "No-Go"}${b.decision_reason ? `: “${b.decision_reason}”` : ""}`,
+		]);
+	if (b.submitted_at) rows.push(["Submitted", dateTime(b.submitted_at)]);
+	if (b.result === "won" && b.awarded_value)
+		rows.push(["Won at", inr(b.awarded_value)]);
+	if (b.result === "lost" && b.our_rank)
+		rows.push(["Our rank", `L${b.our_rank}`]);
+	rows.push([
+		"EMD",
+		b.emd_paid
+			? b.emd_returned
+				? "Paid, returned"
+				: "Paid, not back yet"
+			: "Not paid",
+	]);
+	return (
+		<section>
+			<h3 className="text-sm font-semibold">Our bid</h3>
+			<dl className="mt-2 divide-y divide-border rounded-xl border border-border text-sm">
+				{rows.map(([k, v]) => (
+					<div key={k} className="flex justify-between gap-4 px-3 py-2">
+						<dt className="text-muted">{k}</dt>
+						<dd className="text-right font-medium">{v}</dd>
+					</div>
+				))}
+			</dl>
+		</section>
+	);
+}
+
+function EligibilitySection({ t }: { t: ScoredTender }) {
+	const e = eligibility(t, SAMPLE_CREDENTIALS);
+	return (
+		<section>
+			<h3 className="flex items-center gap-2 text-sm font-semibold">
+				Eligibility
+				<Badge tone={e.eligible ? "green" : "amber"}>
+					{e.eligible
+						? "Eligible"
+						: `${e.gaps.length} gap${e.gaps.length === 1 ? "" : "s"}`}
+				</Badge>
+			</h3>
+			<ul className="mt-2 space-y-1.5">
+				{e.items.map((i) => (
+					<li
+						key={i.key}
+						className="flex items-start gap-2.5 rounded-xl border border-border p-2.5 text-sm"
+					>
+						<span
+							className={cx(
+								"mt-0.5 grid size-5 shrink-0 place-items-center rounded-full",
+								i.met
+									? "bg-success-soft text-success"
+									: "bg-danger-soft text-danger",
+							)}
+						>
+							{i.met ? (
+								<IconCheck className="size-3.5" />
+							) : (
+								<IconX className="size-3.5" />
+							)}
+							<span className="sr-only">{i.met ? "Met" : "Gap"}</span>
+						</span>
+						<span className="flex-1">
+							<span className="font-medium">{PQ_LABEL[i.key]}</span>
+							<span className="text-muted"> · {pqDetail(i.key, i.data)}</span>
+							{!i.met && PQ_FIX[i.key] && (
+								<span className="mt-1 block text-xs text-ink">
+									To close it: {PQ_FIX[i.key]}
+								</span>
+							)}
+						</span>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 }
 
@@ -111,7 +242,8 @@ export function TenderDrawer({
 								<div className="mt-2 flex flex-wrap items-center gap-2">
 									<MatchBar score={tender.score} band={tender.band} />
 									<BandChip band={tender.band} />
-									{tender.status === "kept" && (
+									<BidChip t={tender} />
+									{tender.status === "kept" && !tender.bid && (
 										<Badge tone="violet">In our tenders</Badge>
 									)}
 									{tender.status === "not_for_us" && (
@@ -156,6 +288,9 @@ export function TenderDrawer({
 									{tender.nfu_comment ? ` (“${tender.nfu_comment}”)` : ""}
 								</p>
 							)}
+
+							<BidSection t={tender} />
+							<EligibilitySection t={tender} />
 
 							<section>
 								<h3 className="text-sm font-semibold">Why this match %</h3>
@@ -242,8 +377,8 @@ export function TenderDrawer({
 
 						<div className="border-t border-border bg-surface p-4">
 							<p className="text-xs text-muted">
-								Changes are made by voice. Say “Isko rakh lo” to keep it, or
-								“Yeh hamare liye nahi” with a reason.
+								Changes are made by voice. Say “Isko rakh lo”, “Kya hum eligible
+								hain?” or “Is mein Go karo” with a reason.
 							</p>
 							<ButtonLink
 								href="/talk"

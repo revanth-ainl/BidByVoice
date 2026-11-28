@@ -37,3 +37,13 @@ not committed). Use it to check timing and framing; the submitted video should u
 - Nothing heard: say it again closer to the mic; after two misses it offers buttons.
 - A wrong change read back: say "nahi", nothing is saved.
 - Start again any time with **Reset demo**.
+
+## Optional: a paid voice (only with a key)
+
+The video works with no key: the browser listens and speaks. With a key, one extra shot shows the difference:
+
+- **Settings → Voice**, paste a Sarvam AI key, press **Test speaking** ("Working"). Back on Talk, switch to
+  తెలుగు and say "ఈ రోజు బిడ్ సమాచారం చెప్పు.": the reply is spoken in a Telugu voice, which most browsers
+  don't have. (Voice-over: "Free by default; a paid Indian-language voice when you want one.")
+- With an OpenAI or Google Gemini key, turn on **Live conversation** for one natural back-and-forth; a change
+  is still saved only after "haan".

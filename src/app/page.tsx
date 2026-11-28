@@ -27,7 +27,7 @@ const REASONS = [
 	{
 		icon: IconGlobe,
 		title: "Your language.",
-		body: "Hindi and English mixed in one sentence, Telugu, Kannada, or English. Amounts in lakh and crore, the way you say them.",
+		body: "Pick one or two of Hindi, Telugu, Kannada and English, and speak either: it answers in the one you used. Amounts in lakh and crore, the way you say them.",
 	},
 	{
 		icon: IconShield,

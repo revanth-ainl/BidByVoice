@@ -38,3 +38,45 @@ export const deepgramListen: ListenAdapter = {
 		};
 	},
 };
+
+/**
+ * Live words (BBV-68): a short-lived token from Deepgram, so the browser can stream to Deepgram directly
+ * while the real key stays on this server. The token lasts seconds and can only listen.
+ */
+export async function deepgramStream(
+	language: Language,
+	creds: { key: string },
+	signal: AbortSignal,
+): Promise<{ url: string; protocols: string[] }> {
+	const code = CODE[language];
+	if (!code || !supports("deepgram", "listen", language))
+		throw new VoiceError("unsupported_language");
+	const res = await call(
+		"https://api.deepgram.com/v1/auth/grant",
+		{
+			method: "POST",
+			headers: {
+				Authorization: `Token ${creds.key}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ ttl_seconds: 30 }),
+		},
+		signal,
+	);
+	const data = (await res.json()) as { access_token?: string };
+	if (!data.access_token) throw new VoiceError("other");
+	const q = new URLSearchParams({
+		model: "nova-2",
+		language: code,
+		encoding: "linear16",
+		sample_rate: "16000",
+		channels: "1",
+		interim_results: "true",
+		smart_format: "true",
+		endpointing: "500",
+	});
+	return {
+		url: `wss://api.deepgram.com/v1/listen?${q}`,
+		protocols: ["bearer", data.access_token],
+	};
+}

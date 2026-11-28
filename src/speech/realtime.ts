@@ -1,5 +1,6 @@
 "use client";
-// A Live voice-to-voice session (BBV-74–76) with OpenAI Realtime over WebRTC. Our server mints a short-lived
+// A Live voice-to-voice session (BBV-74–76). This file: the shared shape, and OpenAI Realtime over WebRTC
+// (Gemini Live is in gemini-live.ts). Our server mints a short-lived
 // secret, so the real key never reaches this page. The model hears and speaks; every turn goes through the
 // bidbyvoice tool to our own engine, and the model says our reply word for word. A session ends by itself at
 // the minute limit, and any failure ends it so the normal voice takes over.
@@ -39,7 +40,18 @@ type Event = {
 	};
 };
 
-export class LiveSession {
+/** One Live session, whichever provider runs it. */
+export interface LiveTransport {
+	start(
+		id: ProviderId,
+		languages: Language[],
+		maxMinutes: number,
+	): Promise<void>;
+	stop(): void;
+}
+
+/** OpenAI Realtime over WebRTC. */
+export class LiveSession implements LiveTransport {
 	private pc: RTCPeerConnection | null = null;
 	private dc: RTCDataChannel | null = null;
 	private stream: MediaStream | null = null;

@@ -8,8 +8,9 @@ import {
 	type SpeechEngine,
 	type SpeechErrorKind,
 } from "./engine";
+import { GeminiLive } from "./gemini-live";
 import { HybridSpeech } from "./hybrid";
-import { type LiveEnd, LiveSession } from "./realtime";
+import { type LiveEnd, LiveSession, type LiveTransport } from "./realtime";
 import { headphonesInUse, openMic, watchForSpeech } from "./recorder";
 import { getVoiceSettings, recordLive, setNotice } from "./settings";
 
@@ -149,7 +150,7 @@ export function stop() {
 type LiveConfig = { provider: ProviderId; languages: Language[] };
 let liveConfig: LiveConfig | null = null;
 let liveTurn: ((text: string) => Promise<string>) | null = null;
-let session: LiveSession | null = null;
+let session: LiveTransport | null = null;
 
 /** Talk says whether Live can be used now (chosen, keyed, languages it handles). */
 export function setLiveConfig(c: LiveConfig | null) {
@@ -167,14 +168,14 @@ export function onLiveTurn(
 const LIVE_END: Partial<Record<LiveEnd, string>> = {
 	limit: "Live reached its time limit and ended; tap the mic to talk as usual.",
 	bad_key:
-		"Live couldn't start: the OpenAI key wasn't accepted. Using the normal voice.",
-	no_credit:
-		"Live couldn't continue: no OpenAI credit left. Using the normal voice.",
+		"Live couldn't start: the key wasn't accepted. Using the normal voice.",
+	no_credit: "Live couldn't continue: no credit left. Using the normal voice.",
 	rate_limited: "Live is busy right now. Using the normal voice.",
 	unreachable: "Live lost its connection. Using the normal voice.",
 	unsupported_language:
 		"Live doesn't speak this language. Using the normal voice.",
-	not_configured: "Live needs an OpenAI key. Using the normal voice.",
+	not_configured:
+		"Live needs an OpenAI or Google Gemini key. Using the normal voice.",
 	other: "Live stopped unexpectedly. Using the normal voice.",
 };
 
@@ -182,7 +183,8 @@ export async function startLive() {
 	if (!liveConfig || session) return;
 	stopSpeaking();
 	const c = liveConfig;
-	const s = new LiveSession({
+	const Session = c.provider === "gemini" ? GeminiLive : LiveSession;
+	const s = new Session({
 		onTurn: async (text) => (liveTurn ? liveTurn(text) : ""),
 		onHeard: (text) => set({ interim: text }),
 		onState: (state) => set({ state }),

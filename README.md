@@ -2,7 +2,7 @@
 
 **Find government tenders by speaking.** For owners and bid heads of small firms who sell to
 government and spend the day on the road. Hear today's matched tenders, ask why they fit, narrow the
-list and hear the details, in Hindi and English mixed, Telugu, or English. No login.
+list and hear the details, in Hindi and English mixed, Telugu, Kannada, or English. No login.
 
 A voice-first prototype for the _India Runs on Voice_ hackathon, running on built-in sample data.
 
@@ -45,7 +45,7 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 | Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                    |
 | Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change |
 | Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
-| Languages                   | Hindi + English (Devanagari or Latin letters), Telugu, English; amounts in lakh and crore                               |
+| Languages                   | Hindi + English (Devanagari or Latin letters), Telugu, Kannada, English; amounts in lakh and crore                      |
 | Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
 
 ## Qualify, decide and track (Modules 2 and 3)
@@ -84,7 +84,7 @@ pnpm build
 Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
 - **148 unit tests pass** in 5 files: Indian amounts in three languages and two scripts; spoken amounts
-  and dates; every sample sentence in Hindi, Telugu and English; tender references; scoring, bands and
+  and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent.
 - **19 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for

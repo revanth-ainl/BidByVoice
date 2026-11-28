@@ -27,7 +27,7 @@ const REASONS = [
 	{
 		icon: IconGlobe,
 		title: "Your language.",
-		body: "Hindi and English mixed in one sentence, Telugu, or English. Amounts in lakh and crore, the way you say them.",
+		body: "Hindi and English mixed in one sentence, Telugu, Kannada, or English. Amounts in lakh and crore, the way you say them.",
 	},
 	{
 		icon: IconShield,
@@ -83,6 +83,16 @@ const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 			"కొత్త టెండర్లు చెప్పు.",
 			"రెండోది ఎందుకు సరిపోతుంది?",
 			"మనం అర్హులమా?",
+		],
+	},
+	{
+		lang: "kn",
+		label: "ಕನ್ನಡ",
+		lines: [
+			"ಇವತ್ತಿನ ಬಿಡ್ ಮಾಹಿತಿ ಹೇಳಿ.",
+			"ಹೊಸ ಟೆಂಡರ್‌ಗಳನ್ನು ಹೇಳಿ.",
+			"ಎರಡನೆಯದು ಯಾಕೆ ಹೊಂದುತ್ತದೆ?",
+			"ನಾವು ಅರ್ಹರಾ?",
 		],
 	},
 	{
@@ -185,8 +195,8 @@ export default function Home() {
 						</h1>
 						<p className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed text-muted">
 							Hear today's matches, check eligibility and decide Go or No-Go, in
-							Hindi, Telugu or English. Made for small firms that sell to
-							government.
+							Hindi, Telugu, Kannada or English. Made for small firms that sell
+							to government.
 						</p>
 						<div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
 							<ButtonLink href="/talk" variant="primary" size="lg">
@@ -267,7 +277,7 @@ export default function Home() {
 					title="Speak the way you already talk about bids."
 					tint
 				>
-					<div className="mt-14 grid gap-4 md:grid-cols-3">
+					<div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 						{SENTENCES.map((g, i) => (
 							<Reveal
 								key={g.lang}

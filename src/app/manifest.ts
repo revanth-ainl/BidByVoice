@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
 		name: "BidByVoice",
 		short_name: "BidByVoice",
 		description:
-			"Find government tenders by speaking, in Hindi, Telugu or English. No login needed.",
+			"Find government tenders by speaking, in Hindi, Telugu, Kannada or English. No login needed.",
 		start_url: "/talk",
 		display: "standalone",
 		background_color: "#ffffff",

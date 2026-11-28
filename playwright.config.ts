@@ -15,6 +15,8 @@ export default defineConfig({
 		// The installed Chrome by default; set E2E_CHANNEL="" to use Playwright's own Chromium.
 		channel: process.env.E2E_CHANNEL ?? "chrome",
 		trace: "retain-on-failure",
+		// Paid voices play audio without a further tap, as after a tap on the mic in real use.
+		launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
 	},
 	projects: [
 		{

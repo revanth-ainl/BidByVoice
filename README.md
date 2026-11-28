@@ -77,15 +77,16 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 Voice works with no key: the browser listens and speaks. Add a key to use a paid provider for the
 languages it does best. If it fails or runs out of credit, the browser takes over and Talk says so once.
 
-| Provider     | Listens | Speaks | Good for                                                   |
-| ------------ | ------- | ------ | ---------------------------------------------------------- |
-| Browser      | ✓       | ✓      | Free, no key; Chrome and Edge; voices depend on the device |
-| Sarvam AI    | ✓       | ✓      | Hindi, Telugu, Kannada and Hindi–English mixing            |
-| Google Cloud | ✓       | ✓      | All four languages                                         |
-| Azure Speech | ✓       | ✓      | All four languages (needs the region too)                  |
-| ElevenLabs   |         | ✓      | Natural Hindi and English voices                           |
-| OpenAI       | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
-| Deepgram     | ✓       |        | Hindi and English, with live words while you speak         |
+| Provider      | Listens | Speaks | Good for                                                   |
+| ------------- | ------- | ------ | ---------------------------------------------------------- |
+| Browser       | ✓       | ✓      | Free, no key; Chrome and Edge; voices depend on the device |
+| Sarvam AI     | ✓       | ✓      | Hindi, Telugu, Kannada and Hindi–English mixing            |
+| Google Cloud  | ✓       | ✓      | All four languages                                         |
+| Azure Speech  | ✓       | ✓      | All four languages (needs the region too)                  |
+| ElevenLabs    |         | ✓      | Natural Hindi and English voices                           |
+| OpenAI        | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
+| Deepgram      | ✓       |        | Hindi and English, with live words while you speak         |
+| Google Gemini |         |        | **Live** voice-to-voice in all four languages              |
 
 - **Add a key** in Settings → Voice (kept in an encrypted cookie that page scripts cannot read), or set it
   on the server in `.env` (see `.env.example`). The page only ever sees "key set" and the last characters.
@@ -98,8 +99,8 @@ languages it does best. If it fails or runs out of credit, the browser takes ove
   optional spending limit per provider.
 - **Interrupting a reply** by speaking (off, with headphones, always), with a guard against the reply's
   own echo.
-- **Live conversation** (OpenAI, Hindi and English, off by default): one continuous conversation with a
-  voice model. Every answer still comes from BidByVoice's own engine through a single tool, so a change
+- **Live conversation** (off by default): one continuous conversation with a voice model, with OpenAI
+  (Hindi and English) or Google Gemini (all four languages). Every answer still comes from BidByVoice's own engine through a single tool, so a change
   is saved only after your spoken "haan". A session ends at its minute limit, and falls back to the normal
   voice if it fails.
 
@@ -115,7 +116,7 @@ pnpm build
 
 Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **316 unit tests pass** in 9 files: Indian amounts in four languages and their scripts; spoken amounts
+- **319 unit tests pass** in 9 files: Indian amounts in four languages and their scripts; spoken amounts
   and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent; voice providers (every
   adapter against recorded responses, the resolver, keys that never leave the server, error classes, the

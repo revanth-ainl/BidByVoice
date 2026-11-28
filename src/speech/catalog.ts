@@ -12,6 +12,7 @@ export type ProviderId =
 	| "elevenlabs"
 	| "openai"
 	| "deepgram"
+	| "gemini"
 	| "fake";
 
 /** One key can serve every kind a provider offers (listening, speaking, live). */
@@ -223,6 +224,24 @@ export const CATALOG: ProviderInfo[] = [
 		signupUrl: "https://console.deepgram.com",
 	},
 	{
+		id: "gemini",
+		name: "Google Gemini",
+		blurb:
+			"Live voice-to-voice in Hindi, Telugu, Kannada and English, with natural turn-taking.",
+		keyFamily: "gemini",
+		live: {
+			languages: ALL,
+			model: "gemini-2.5-flash-native-audio-preview-09-2025",
+			voice: "Puck",
+		},
+		price: {
+			currency: "USD",
+			livePerMin: 0.03,
+			source: "https://ai.google.dev/gemini-api/docs/pricing",
+		},
+		signupUrl: "https://aistudio.google.com/apikey",
+	},
+	{
 		id: "fake",
 		name: "Test provider",
 		blurb: "For automated tests only.",
@@ -265,5 +284,6 @@ export const KEY_ENV: Record<KeyFamily, { key: string; region?: string }> = {
 	elevenlabs: { key: "ELEVENLABS_API_KEY" },
 	openai: { key: "OPENAI_API_KEY" },
 	deepgram: { key: "DEEPGRAM_API_KEY" },
+	gemini: { key: "GEMINI_API_KEY" },
 	fake: { key: "FAKE_VOICE_KEY" },
 };

@@ -151,16 +151,18 @@ export function liveReady(
 ): { provider: ProviderId | null; reason: string | null } {
 	const live = CATALOG.filter((p) => p.live);
 	const keyed = live.filter((p) => hasKey(p.id, keys));
-	if (!keyed.length) return { provider: null, reason: "Needs an OpenAI key." };
+	if (!keyed.length)
+		return { provider: null, reason: "Needs an OpenAI or Google Gemini key." };
 	const fits = keyed.find((p) =>
 		languages.every((l) => p.live?.languages.includes(l)),
 	);
-	if (!fits)
+	if (!fits) {
+		const names = keyed.map((p) => p.name).join(" and ");
 		return {
 			provider: null,
-			reason:
-				"Live speaks only Hindi and English well; choose only those languages.",
+			reason: `${names} can't do Live in every language you chose; choose only languages it handles, or add a Google Gemini key.`,
 		};
+	}
 	if (!prefs.live) return { provider: null, reason: "Off." };
 	return { provider: fits.id, reason: null };
 }

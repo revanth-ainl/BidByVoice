@@ -69,10 +69,8 @@ test("approvals, results and status questions (C6, C7, C8)", async ({
 
 test("asking it to submit is refused politely (F8)", async ({ page, talk }) => {
 	await talk.open();
-	await page
-		.getByRole("button", { name: "No microphone? Type instead" })
-		.click();
-	await page.getByLabel("Type instead").fill("submit kar do");
+	await page.getByRole("button", { name: "Type instead" }).click();
+	await page.getByLabel("Type a sentence").fill("submit kar do");
 	await page.getByRole("button", { name: "Send" }).click();
 	await expect(talk.lastAnswer()).toContainText(
 		"portal पर bid submit नहीं करता",

@@ -27,6 +27,8 @@ export type Price = {
 	listenPerMin?: number;
 	/** Per 1,000 characters spoken. */
 	speakPer1k?: number;
+	/** Per minute of a Live session. */
+	livePerMin?: number;
 	source: string;
 };
 
@@ -40,6 +42,8 @@ export type ProviderInfo = {
 	needsRegion?: boolean;
 	listen?: { languages: Language[]; streaming: boolean; model: string };
 	speak?: { languages: Language[]; voices: Partial<Record<Language, Voice[]>> };
+	/** Live voice-to-voice (BBV-74): only for languages it handles well. */
+	live?: { languages: Language[]; model: string; voice: string };
 	price?: Price;
 	signupUrl?: string;
 	/** Only offered when the server runs with VOICE_FAKE=1 (tests). */
@@ -188,8 +192,10 @@ export const CATALOG: ProviderInfo[] = [
 	{
 		id: "openai",
 		name: "OpenAI",
-		blurb: "Accurate transcription of Hindi and English speech.",
+		blurb:
+			"Accurate transcription of Hindi and English speech, and Live voice-to-voice.",
 		keyFamily: "openai",
+		live: { languages: ["hi", "en"], model: "gpt-realtime", voice: "marin" },
 		listen: {
 			languages: ALL,
 			streaming: false,
@@ -198,6 +204,7 @@ export const CATALOG: ProviderInfo[] = [
 		price: {
 			currency: "USD",
 			listenPerMin: 0.003,
+			livePerMin: 0.06,
 			source: "https://openai.com/api/pricing/",
 		},
 		signupUrl: "https://platform.openai.com/api-keys",

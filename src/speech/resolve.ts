@@ -23,6 +23,10 @@ export type VoicePrefs = {
 	bargeIn: "off" | "on" | "headphones";
 	/** Soft limit per provider, in the provider's currency (BBV-70). */
 	softLimit: Partial<Record<ProviderId, number>>;
+	/** Live voice-to-voice (BBV-73–76): off unless chosen. */
+	live: boolean;
+	/** A Live session ends by itself after this many minutes (cost guard). */
+	liveMaxMinutes: number;
 };
 
 export const DEFAULT_PREFS: VoicePrefs = {
@@ -31,6 +35,8 @@ export const DEFAULT_PREFS: VoicePrefs = {
 	voices: {},
 	bargeIn: "off",
 	softLimit: {},
+	live: false,
+	liveMaxMinutes: 10,
 };
 
 export type KeyState = {
@@ -132,4 +138,29 @@ export function candidates(
 	return CATALOG.filter(
 		(p) => (!p.testOnly || allowTest) && supports(p.id, kind, language),
 	).map((p) => p.id);
+}
+
+/**
+ * Whether Live can be used now (BBV-76): chosen, a Live provider with a key, and every chosen language one it
+ * handles well, so a sentence is never answered in the wrong language. The reason is shown when it can't.
+ */
+export function liveReady(
+	prefs: VoicePrefs,
+	keys: KeyStatus,
+	languages: Language[],
+): { provider: ProviderId | null; reason: string | null } {
+	const live = CATALOG.filter((p) => p.live);
+	const keyed = live.filter((p) => hasKey(p.id, keys));
+	if (!keyed.length) return { provider: null, reason: "Needs an OpenAI key." };
+	const fits = keyed.find((p) =>
+		languages.every((l) => p.live?.languages.includes(l)),
+	);
+	if (!fits)
+		return {
+			provider: null,
+			reason:
+				"Live speaks only Hindi and English well; choose only those languages.",
+		};
+	if (!prefs.live) return { provider: null, reason: "Off." };
+	return { provider: fits.id, reason: null };
 }

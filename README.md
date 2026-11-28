@@ -96,4 +96,5 @@ details → eligibility → Go with a reason → saved after "haan"), with appro
 | `src/state/`        | The demo state kept in the browser                                              |
 | `src/data/`         | The bid platform slot (sample data in this build)                               |
 | `tests/`            | Vitest tests for understanding, wording, scoring, eligibility and the flows     |
+| `scripts/`          | `make-icons.py`: favicon and app icons from the logo in `src/brand/logo.json`   |
 | `.ai/specs/`        | The build plan                                                                  |

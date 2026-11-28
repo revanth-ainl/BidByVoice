@@ -21,6 +21,7 @@ import {
 	Flags,
 	filterChips,
 	MatchBar,
+	sourceLine,
 } from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
 
@@ -84,7 +85,7 @@ function Row({
 						<span className="truncate font-medium">{t.title}</span>
 					</span>
 					<span className="mt-0.5 block truncate text-sm text-muted">
-						{t.buyer_short} · {t.portal} · {t.portal_tender_id}
+						{sourceLine(t)}
 					</span>
 					{t.flags.length > 0 && (
 						<span className="mt-1.5 block">
@@ -92,16 +93,22 @@ function Row({
 						</span>
 					)}
 				</span>
-				<span className="text-sm">
-					<span className="text-xs text-muted md:hidden">Value </span>
-					<span className="font-medium tabular-nums">{inrShort(t.value)}</span>
-				</span>
-				<span className="text-sm">
-					<span className="text-xs text-muted md:hidden">EMD </span>
-					<span className="tabular-nums">{inrShort(t.emd)}</span>
-				</span>
-				<span className="text-sm">
-					<ClosesCell t={t} />
+				{/* On phones the three figures sit side by side under the title; on wide screens they are columns. */}
+				<span className="grid grid-cols-3 gap-3 border-t border-border pt-3 text-sm md:contents md:border-0 md:pt-0">
+					<span className="flex flex-col">
+						<span className="text-xs text-muted md:hidden">Value</span>
+						<span className="font-medium tabular-nums">
+							{inrShort(t.value)}
+						</span>
+					</span>
+					<span className="flex flex-col">
+						<span className="text-xs text-muted md:hidden">EMD</span>
+						<span className="tabular-nums">{inrShort(t.emd)}</span>
+					</span>
+					<span className="flex flex-col">
+						<span className="text-xs text-muted md:hidden">Closes</span>
+						<ClosesCell t={t} />
+					</span>
 				</span>
 			</button>
 		</motion.li>

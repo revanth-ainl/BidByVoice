@@ -30,7 +30,13 @@ import {
 	IconShield,
 	IconX,
 } from "../icons";
-import { BandChip, BidChip, ClosesCell, MatchBar } from "../tenders/parts";
+import {
+	BandChip,
+	BidChip,
+	ClosesCell,
+	MatchBar,
+	sourceLine,
+} from "../tenders/parts";
 import { Card, cx } from "../ui";
 import { MicButton } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
@@ -47,7 +53,7 @@ function TenderCard({ t }: { t: ScoredTender }) {
 			</span>
 			<span className="mt-1.5 block font-medium leading-snug">{t.title}</span>
 			<span className="mt-0.5 block text-xs text-muted">
-				{t.buyer_short} · {t.portal}
+				{sourceLine(t, false)}
 			</span>
 			<span className="mt-2 flex items-end justify-between gap-2">
 				<span className="text-xs">

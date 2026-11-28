@@ -141,3 +141,24 @@ export function BidChip({ t }: { t: ScoredTender }) {
 		</Badge>
 	);
 }
+
+/** "GHMC · TGTS · TGTS-2026-1219": buyer, portal and tender number, without repeating a name. */
+export function sourceLine(
+	t: Pick<ScoredTender, "buyer_short" | "portal" | "portal_tender_id">,
+	withId = true,
+): string {
+	return [
+		t.buyer_short,
+		t.portal !== t.buyer_short ? t.portal : null,
+		withId ? t.portal_tender_id : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+/** "Hyderabad, Telangana", or just the location when it already names the state. */
+export function placeLine(t: Pick<ScoredTender, "location" | "state">): string {
+	return t.location.includes(t.state)
+		? t.location
+		: `${t.location}, ${t.state}`;
+}

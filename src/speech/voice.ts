@@ -18,6 +18,11 @@ export type VoiceSnapshot = {
 	error: SpeechErrorKind | null;
 	/** Speaking rate: 1 normal, lower after "dheere bolo". */
 	rate: number;
+	/**
+	 * Hands-free (task 31): it listens again after every answer, so nothing needs a tap or a look at the
+	 * screen. Two silences in a row, "ruko", or a tap on the mic turn it off.
+	 */
+	handsFree: boolean;
 };
 
 type FinalHandler = (text: string, confidence: number) => void;
@@ -28,7 +33,11 @@ let snapshot: VoiceSnapshot = {
 	interim: "",
 	error: null,
 	rate: 1,
+	handsFree: false,
 };
+/** Listens in a row that heard nothing, in hands-free mode. */
+let silences = 0;
+const HANDS_FREE_KEY = "bbv-hands-free";
 const listeners = new Set<() => void>();
 let stopListening: (() => void) | null = null;
 let onFinal: FinalHandler | null = null;
@@ -71,9 +80,43 @@ export function listen(language: Language) {
 		},
 		onEnd: () => {
 			stopListening = null;
-			if (!heard) set({ state: "ready", interim: "" });
+			if (heard) {
+				silences = 0;
+				return;
+			}
+			set({ state: "ready", interim: "" });
+			// Hands-free: one silence → listen once more; two → stop, so it never listens forever.
+			if (snapshot.handsFree) {
+				silences += 1;
+				if (silences < 2) listen(language);
+				else setHandsFree(false);
+			}
 		},
 	});
+}
+
+export function setHandsFree(on: boolean) {
+	silences = 0;
+	set({ handsFree: on });
+	try {
+		localStorage.setItem(HANDS_FREE_KEY, on ? "1" : "0");
+	} catch {
+		// Private mode: the setting lasts for this visit.
+	}
+}
+
+/** Restore the hands-free choice saved in this browser. */
+export function loadHandsFree() {
+	try {
+		if (localStorage.getItem(HANDS_FREE_KEY) === "1") set({ handsFree: true });
+	} catch {
+		// Storage blocked: off.
+	}
+}
+
+/** After an answer has been spoken: in hands-free mode, listen for the next sentence. */
+export function afterReply(language: Language) {
+	if (snapshot.handsFree && snapshot.state !== "listening") listen(language);
 }
 
 export function stop() {
@@ -84,8 +127,11 @@ export function stop() {
 
 /** The mic button: start, stop, or interrupt speech and listen (barge-in). */
 export function toggle(language: Language) {
-	if (snapshot.state === "listening") stop();
-	else listen(language);
+	if (snapshot.state === "listening") {
+		// A tap while hands-free is listening means "enough": stop and leave hands-free.
+		if (snapshot.handsFree) setHandsFree(false);
+		stop();
+	} else listen(language);
 }
 
 export async function speak(text: string, language: Language) {
@@ -123,6 +169,7 @@ const SERVER: VoiceSnapshot = {
 	interim: "",
 	error: null,
 	rate: 1,
+	handsFree: false,
 };
 
 export function useVoice(): VoiceSnapshot {

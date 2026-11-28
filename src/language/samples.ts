@@ -17,6 +17,8 @@ export type SampleKey =
 	| "undo"
 	| "clear"
 	| "profile"
+	| "profile_set"
+	| "restore"
 	| "help";
 
 export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
@@ -71,11 +73,22 @@ export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
 		te: "మన profile చెప్పు",
 		en: "Read our profile",
 	},
+	profile_set: {
+		hi: "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak",
+		te: "మేము CCTV, networking పని చేస్తాము, 10 లక్షల నుండి 2 కోట్ల వరకు",
+		en: "We do CCTV and networking, 10 lakh to 2 crore",
+	},
+	restore: {
+		hi: "Wapas lao",
+		te: "తిరిగి తీసుకురా",
+		en: "Bring it back",
+	},
 	help: { hi: "Kya bol sakte hain?", te: "సహాయం", en: "What can I say?" },
 };
 
 /** The order of the Module 1 core flow (task 35), for the sample buttons. */
 export const FLOW: SampleKey[] = [
+	"profile_set",
 	"briefing",
 	"list",
 	"more",
@@ -83,7 +96,10 @@ export const FLOW: SampleKey[] = [
 	"filter",
 	"clear",
 	"detail",
-	"about",
+	"keep",
+	"not_for_us",
+	"search",
+	"undo",
 	"profile",
 	"help",
 ];

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { setFocus } from "@/conversation/engine";
 import { eligibility, type PqKey } from "@/domain/eligibility";
-import { dateTime, inr } from "@/domain/format";
+import { dateTime, inr, inrShort } from "@/domain/format";
 import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons } from "@/domain/scoring";
 import {
@@ -18,7 +18,15 @@ import {
 import { markSeen } from "@/state/store";
 import { IconCheck, IconFile, IconMic, IconQuestion, IconX } from "../icons";
 import { Badge, ButtonLink, cx } from "../ui";
-import { BandChip, BidChip, ClosesCell, Flags, MatchBar } from "./parts";
+import {
+	BandChip,
+	BidChip,
+	ClosesCell,
+	Flags,
+	MatchBar,
+	placeLine,
+	sourceLine,
+} from "./parts";
 
 const RESULT_ICON: Record<CheckResult, typeof IconCheck> = {
 	pass: IconCheck,
@@ -79,7 +87,7 @@ const PQ_FIX: Partial<Record<PqKey, string>> = {
 };
 
 function pqDetail(key: PqKey, d: Record<string, unknown>): string {
-	const r = (n: unknown) => inr(Number(n ?? 0));
+	const r = (n: unknown) => inrShort(Number(n ?? 0));
 	switch (key) {
 		case "turnover":
 			return `Need ${r(d.need)}, you have ${r(d.have)}`;
@@ -232,10 +240,7 @@ export function TenderDrawer({
 					>
 						<div className="flex items-start gap-3 border-b border-border p-5">
 							<div className="min-w-0 flex-1">
-								<p className="text-xs text-muted">
-									{tender.buyer_short} · {tender.portal} ·{" "}
-									{tender.portal_tender_id}
-								</p>
+								<p className="text-xs text-muted">{sourceLine(tender)}</p>
 								<h2 id="tender-title" className="mt-1 text-lg font-semibold">
 									{tender.title}
 								</h2>
@@ -275,9 +280,7 @@ export function TenderDrawer({
 								<Fact label="Last date">
 									<ClosesCell t={tender} />
 								</Fact>
-								<Fact label="Location">
-									{tender.location}, {tender.state}
-								</Fact>
+								<Fact label="Location">{placeLine(tender)}</Fact>
 								<Fact label="Reference">{tender.reference}</Fact>
 								<Fact label="Category">{tender.category}</Fact>
 							</dl>

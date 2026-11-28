@@ -32,7 +32,7 @@ describe("the catalog (BBV-51)", () => {
 	it("every provider is complete and the browser is free for all four languages", () => {
 		for (const p of CATALOG) {
 			expect(p.name).toBeTruthy();
-			expect(p.listen || p.speak).toBeTruthy();
+			expect(p.listen || p.speak || p.live).toBeTruthy();
 			if (p.id !== "browser") expect(p.keyFamily).toBeTruthy();
 			for (const v of Object.values(p.speak?.voices ?? {}))
 				for (const voice of v ?? []) expect(voice.id).toBeTruthy();

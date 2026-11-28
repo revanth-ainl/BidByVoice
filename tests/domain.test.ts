@@ -127,3 +127,11 @@ describe("sorting the list by a column (Tenders headers)", () => {
 		expect(NATURAL_ORDER.value).toBe("desc");
 	});
 });
+
+describe("the sample data looks the same all day", () => {
+	it("the tender due today is still open in the evening", () => {
+		const evening = new Date("2026-11-28T13:30:00Z"); // 7 pm IST
+		const today = scoreAll(sampleTenders(evening), SAMPLE_PROFILE, evening);
+		expect(today.some((t) => t.days_to_close === 0)).toBe(true);
+	});
+});

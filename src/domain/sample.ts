@@ -603,10 +603,12 @@ const SEEDS: Seed[] = [
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Closing time is 17:00 India time on the closing day. */
+/** Tenders close at 5 pm IST; one due today closes at 11:59 pm, so the demo looks the same all day. */
 function closingIso(now: Date, days: number): string {
 	const d = new Date(now.getTime() + days * DAY);
 	const ist = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
-	ist.setUTCHours(17, 0, 0, 0);
+	if (days === 0) ist.setUTCHours(23, 59, 0, 0);
+	else ist.setUTCHours(17, 0, 0, 0);
 	return new Date(ist.getTime() - 5.5 * 60 * 60 * 1000).toISOString();
 }
 

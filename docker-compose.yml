@@ -7,3 +7,12 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    # Optional voice keys and settings (see .env.example); the app runs without them.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - voice-data:/app/data
+
+volumes:
+  voice-data:

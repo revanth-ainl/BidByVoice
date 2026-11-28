@@ -11,11 +11,30 @@ const googleSans = Google_Sans({
 	adjustFontFallback: false,
 });
 
+const DESCRIPTION =
+	"Find government tenders by speaking. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu or English. No login needed.";
+
 export const metadata: Metadata = {
+	metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
 	applicationName: "BidByVoice",
-	title: "BidByVoice: find government tenders by speaking",
-	description:
-		"Hear today's matched tenders, ask why they fit, and keep the right ones, by speaking in Hindi, Telugu or English. No login needed.",
+	title: {
+		default: "BidByVoice: find government tenders by speaking",
+		template: "%s · BidByVoice",
+	},
+	description: DESCRIPTION,
+	openGraph: {
+		type: "website",
+		siteName: "BidByVoice",
+		title: "BidByVoice: find government tenders by speaking",
+		description: DESCRIPTION,
+		locale: "en_IN",
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: "BidByVoice: find government tenders by speaking",
+		description: DESCRIPTION,
+	},
+	appleWebApp: { title: "BidByVoice", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

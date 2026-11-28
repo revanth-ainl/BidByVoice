@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TendersView } from "@/components/tenders/TendersView";
 
-export const metadata: Metadata = { title: "Tenders · BidByVoice" };
+export const metadata: Metadata = { title: "Tenders" };
 
 export default function Page() {
 	return (

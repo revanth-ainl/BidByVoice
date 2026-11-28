@@ -10,10 +10,8 @@ export default function NotFound() {
 		<main className="grid min-h-dvh place-items-center bg-background px-6">
 			<div className="max-w-md text-center">
 				<LogoMark size={56} className="mx-auto" />
-				<p className="mt-6 text-sm font-semibold uppercase tracking-wider text-voice">
-					404
-				</p>
-				<h1 className="mt-2 text-3xl font-semibold tracking-tight">
+				<p className="mt-6 text-[15px] font-medium text-muted">404</p>
+				<h1 className="mt-2 text-[32px] font-semibold">
 					This page does not exist
 				</h1>
 				<p className="mt-3 text-muted">
@@ -21,7 +19,7 @@ export default function NotFound() {
 					Talk.
 				</p>
 				<div className="mt-8 flex flex-wrap justify-center gap-3">
-					<ButtonLink href="/talk" variant="voice" size="lg">
+					<ButtonLink href="/talk" variant="primary" size="lg">
 						<IconMic className="size-5" />
 						Start without login
 					</ButtonLink>

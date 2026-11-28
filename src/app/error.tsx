@@ -20,15 +20,13 @@ export default function ErrorPage({
 		<main className="grid min-h-dvh place-items-center bg-background px-6">
 			<div className="max-w-md text-center">
 				<LogoMark size={56} className="mx-auto" />
-				<h1 className="mt-6 text-3xl font-semibold tracking-tight">
-					Something went wrong
-				</h1>
+				<h1 className="mt-6 text-[32px] font-semibold">Something went wrong</h1>
 				<p className="mt-3 text-muted">
 					This screen could not be shown. Your saved demo data is safe. Try
 					again, or go back to Talk.
 				</p>
 				<div className="mt-8 flex flex-wrap justify-center gap-3">
-					<Button variant="voice" size="lg" onClick={reset}>
+					<Button variant="primary" size="lg" onClick={reset}>
 						<IconReset className="size-5" />
 						Try again
 					</Button>

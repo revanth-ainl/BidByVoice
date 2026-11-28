@@ -38,6 +38,7 @@ import {
 	IconArrowRight,
 	IconChevronRight,
 	IconHeadphones,
+	IconKeyboard,
 	IconShield,
 	IconSidebar,
 	IconX,
@@ -400,6 +401,8 @@ export function TalkView() {
 	const voice = useVoice();
 	const requests = useDemoSelect((s) => s.requests);
 	const [typed, setTyped] = useState("");
+	// Talking is the default; the keyboard opens only when asked for.
+	const [keyboard, setKeyboard] = useState(false);
 	const [showAll, setShowAll] = useState(false);
 	const [today, setToday] = useState(false);
 	const endRef = useRef<HTMLDivElement>(null);
@@ -629,6 +632,16 @@ export function TalkView() {
 					>
 						{micBusy ? (
 							<MicStatus language={language} />
+						) : !keyboard ? (
+							<p className="min-w-0 flex-1 px-1 leading-tight">
+								<span className="block text-[15px] font-medium">
+									Tap the mic and speak
+								</span>
+								<span className="block truncate text-[12px] text-muted">
+									{languages.map((l) => LANGUAGE_LABEL[l]).join(" or ")}
+									<span className="hidden md:inline"> · or press space</span>
+								</span>
+							</p>
 						) : (
 							<>
 								<label className="sr-only" htmlFor="type-instead">
@@ -642,10 +655,18 @@ export function TalkView() {
 									className="h-10 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
 									lang={language}
 									autoComplete="off"
+									// biome-ignore lint/a11y/noAutofocus: opened on purpose with the keyboard button
+									autoFocus
+									onKeyDown={(e) => {
+										if (e.key === "Escape") {
+											setTyped("");
+											setKeyboard(false);
+										}
+									}}
 								/>
 							</>
 						)}
-						{typed.trim() && !micBusy && (
+						{keyboard && typed.trim() && !micBusy && (
 							<button
 								type="submit"
 								className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-background"
@@ -654,6 +675,24 @@ export function TalkView() {
 								<IconArrowRight className="size-4" />
 							</button>
 						)}
+						<button
+							type="button"
+							onClick={() => {
+								setTyped("");
+								setKeyboard((v) => !v);
+							}}
+							aria-pressed={keyboard}
+							aria-label="Type instead"
+							title={keyboard ? "Back to talking" : "Type instead"}
+							className={cx(
+								"grid size-9 shrink-0 place-items-center rounded-full",
+								keyboard
+									? "bg-voice-soft text-voice"
+									: "text-muted hover:bg-fill hover:text-ink",
+							)}
+						>
+							<IconKeyboard className="size-[18px]" />
+						</button>
 						<button
 							type="button"
 							role="switch"

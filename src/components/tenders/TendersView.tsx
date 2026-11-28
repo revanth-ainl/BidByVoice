@@ -1,5 +1,5 @@
 "use client";
-// The Tenders screen: tabs by relevance and status, filter chips set by voice, rows, and a details panel.
+// The Tenders screen: one clean list under a segmented control, with search, and a details panel.
 // It follows the shared filter, so what is read out on Talk is what is listed here.
 import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
@@ -9,20 +9,12 @@ import {
 	DEFAULT_FILTER,
 	type TenderFilter,
 } from "@/domain/filters";
-import { inrShort } from "@/domain/format";
-import type { ScoredTender } from "@/domain/types";
+import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
+import { BID_STATUS_LABEL, type ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
-import { IconMic, IconX } from "../icons";
-import { Badge, ButtonLink, Card, cx } from "../ui";
-import {
-	BandChip,
-	BidChip,
-	ClosesCell,
-	Flags,
-	filterChips,
-	MatchBar,
-	sourceLine,
-} from "./parts";
+import { IconChevronRight, IconMic, IconSearch, IconX } from "../icons";
+import { ButtonLink, cx } from "../ui";
+import { FlagText, filterChips, MatchScore, sourceLine } from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
 
 type TabKey = "matched" | "related" | "low" | "kept" | "not_for_us";
@@ -48,6 +40,8 @@ function tabFilter(f: TenderFilter, key: TabKey): TenderFilter {
 	return { ...f, view: "active", bands: [key] };
 }
 
+const COLS = "md:grid-cols-[minmax(0,1fr)_6rem_5.5rem_7rem_5rem_1rem]";
+
 function Row({
 	t,
 	onOpen,
@@ -55,23 +49,17 @@ function Row({
 	t: ScoredTender;
 	onOpen: (t: ScoredTender) => void;
 }) {
+	const urgent = isUrgent(t.days_to_close);
 	return (
-		<motion.li
-			layout
-			initial={{ opacity: 0, y: 6 }}
-			animate={{ opacity: 1, y: 0 }}
-			exit={{ opacity: 0 }}
-			transition={{ duration: 0.18 }}
-		>
+		<li>
 			<button
 				type="button"
 				onClick={() => onOpen(t)}
-				className="grid w-full gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-voice/50 hover:bg-surface md:grid-cols-[7rem_minmax(0,1fr)_6.5rem_6rem_6.5rem] md:items-center"
+				className={cx(
+					"grid w-full items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left transition-colors hover:bg-fill/60 md:px-5",
+					COLS,
+				)}
 			>
-				<span className="flex items-center gap-2 md:flex-col md:items-start">
-					<MatchBar score={t.score} band={t.band} />
-					{t.bid ? <BidChip t={t} /> : <BandChip band={t.band} />}
-				</span>
 				<span className="min-w-0">
 					<span className="flex items-center gap-2">
 						{t.status === "new" && (
@@ -82,36 +70,52 @@ function Row({
 								<span className="sr-only">New</span>
 							</span>
 						)}
-						<span className="truncate font-medium">{t.title}</span>
+						<span className="truncate text-[15px] font-medium">{t.title}</span>
 					</span>
-					<span className="mt-0.5 block truncate text-sm text-muted">
-						{sourceLine(t)}
+					<span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+						<span className="truncate">{sourceLine(t)}</span>
+						<FlagText flags={t.flags} />
 					</span>
-					{t.flags.length > 0 && (
-						<span className="mt-1.5 block">
-							<Flags flags={t.flags} />
+					{/* Phones: the figures on one line under the title. */}
+					<span className="mt-1 block text-[13px] text-muted md:hidden">
+						{inrShort(t.value)} · EMD {inrShort(t.emd)} ·{" "}
+						<span className={urgent ? "font-medium text-danger" : undefined}>
+							{daysLeftText(t.days_to_close)}
+						</span>{" "}
+						· {t.bid ? BID_STATUS_LABEL[t.bid.bid_status] : `${t.score}%`}
+					</span>
+				</span>
+				<span className="hidden text-right text-[15px] tabular-nums md:block">
+					{inrShort(t.value)}
+				</span>
+				<span className="hidden text-right text-[13px] tabular-nums text-muted md:block">
+					{inrShort(t.emd)}
+				</span>
+				<span className="hidden text-right md:block">
+					<span className="block text-[13px] tabular-nums">
+						{shortDate(t.closing_at)}
+					</span>
+					<span
+						className={cx(
+							"block text-[12px]",
+							urgent ? "font-medium text-danger" : "text-muted",
+						)}
+					>
+						{daysLeftText(t.days_to_close)}
+					</span>
+				</span>
+				<span className="hidden text-right text-[13px] md:block">
+					{t.bid ? (
+						<span className="font-medium">
+							{BID_STATUS_LABEL[t.bid.bid_status]}
 						</span>
+					) : (
+						<MatchScore score={t.score} band={t.band} />
 					)}
 				</span>
-				{/* On phones the three figures sit side by side under the title; on wide screens they are columns. */}
-				<span className="grid grid-cols-3 gap-3 border-t border-border pt-3 text-sm md:contents md:border-0 md:pt-0">
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">Value</span>
-						<span className="font-medium tabular-nums">
-							{inrShort(t.value)}
-						</span>
-					</span>
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">EMD</span>
-						<span className="tabular-nums">{inrShort(t.emd)}</span>
-					</span>
-					<span className="flex flex-col">
-						<span className="text-xs text-muted md:hidden">Closes</span>
-						<ClosesCell t={t} />
-					</span>
-				</span>
+				<IconChevronRight className="hidden size-4 text-muted/60 md:block" />
 			</button>
-		</motion.li>
+		</li>
 	);
 }
 
@@ -120,9 +124,17 @@ export function TendersView() {
 	const filter = useDemoSelect((s) => s.filter);
 	const [openId, setOpenId] = useState<string | null>(null);
 
+	// The active view with no band chosen means Matched, as on Talk.
+	const shownFilter = useMemo<TenderFilter | null>(
+		() =>
+			filter && filter.view === "active" && filter.bands.length === 0
+				? { ...filter, bands: ["matched"] }
+				: filter,
+		[filter],
+	);
 	const list = useMemo(
-		() => (scored && filter ? applyFilter(scored, filter) : []),
-		[scored, filter],
+		() => (scored && shownFilter ? applyFilter(scored, shownFilter) : []),
+		[scored, shownFilter],
 	);
 	const tally = useMemo(() => (scored ? counts(scored) : null), [scored]);
 	const open = useMemo(
@@ -131,86 +143,99 @@ export function TendersView() {
 	);
 	const onClose = useCallback(() => setOpenId(null), []);
 
-	if (!scored || !filter || !tally) {
+	if (!scored || !filter || !shownFilter || !tally) {
 		return (
-			<div className="space-y-3" aria-busy="true">
-				{[0, 1, 2, 3].map((i) => (
-					<div
-						key={i}
-						className="h-20 animate-pulse rounded-2xl border border-border bg-card"
-					/>
-				))}
-			</div>
+			<div
+				className="mx-auto h-96 max-w-5xl animate-pulse rounded-2xl bg-fill"
+				aria-busy="true"
+			/>
 		);
 	}
 
-	const activeTab = tabOf(filter);
-	const chips = filterChips(filter);
+	const activeTab = tabOf(shownFilter);
+	const chips = filterChips(filter).filter((c) => c.key !== "keyword");
 
 	return (
-		<div>
-			<div className="flex flex-wrap items-end justify-between gap-4">
+		<div className="mx-auto max-w-5xl">
+			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div>
-					<h1 className="text-2xl font-semibold tracking-tight">Tenders</h1>
-					<p className="mt-1 text-sm text-muted">
-						Found for your company and scored against your profile.{" "}
-						{tally.new > 0 && (
-							<span className="text-ink">
-								{tally.new} new matched tender{tally.new === 1 ? "" : "s"}.
-							</span>
-						)}
+					<h1 className="text-[28px] font-semibold">Tenders</h1>
+					<p className="mt-1 text-[15px] text-muted">
+						Found for your company and scored against your profile.
+						{tally.new > 0 && ` ${tally.new} new.`}
 					</p>
 				</div>
-				<ButtonLink href="/talk" variant="voice" size="md">
+				<ButtonLink href="/talk" variant="ghost" size="md">
 					<IconMic className="size-4" />
 					Ask by voice
 				</ButtonLink>
 			</div>
 
-			<LayoutGroup>
-				<div
-					role="tablist"
-					aria-label="Tender lists"
-					className="mt-6 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1"
-				>
-					{TABS.map((tab) => {
-						const selected = activeTab === tab.key;
-						return (
-							<button
-								key={tab.key}
-								type="button"
-								role="tab"
-								aria-selected={selected}
-								onClick={() => setFilter((f) => tabFilter(f, tab.key))}
-								className={cx(
-									"relative flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium",
-									selected ? "text-ink" : "text-muted hover:text-ink",
-								)}
-							>
-								{selected && (
-									<motion.span
-										layoutId="tab-pill"
-										className="absolute inset-0 rounded-xl bg-surface ring-1 ring-border"
-										transition={{ type: "spring", stiffness: 500, damping: 40 }}
-									/>
-								)}
-								<span className="relative">{tab.label}</span>
-								<span className="relative rounded-full bg-neutral-soft px-1.5 text-xs tabular-nums">
-									{tally[tab.key]}
-								</span>
-							</button>
-						);
-					})}
-				</div>
-			</LayoutGroup>
+			<div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+				<LayoutGroup>
+					<div
+						role="tablist"
+						aria-label="Tender lists"
+						className="flex gap-0.5 overflow-x-auto rounded-[10px] bg-fill p-0.5 [scrollbar-width:none]"
+					>
+						{TABS.map((tab) => {
+							const selected = activeTab === tab.key;
+							return (
+								<button
+									key={tab.key}
+									type="button"
+									role="tab"
+									aria-selected={selected}
+									onClick={() => setFilter((f) => tabFilter(f, tab.key))}
+									className={cx(
+										"relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium",
+										selected ? "text-ink" : "text-muted hover:text-ink",
+									)}
+								>
+									{selected && (
+										<motion.span
+											layoutId="tab-pill"
+											className="absolute inset-0 rounded-lg bg-card shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+											transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+										/>
+									)}
+									<span className="relative">{tab.label}</span>
+									<span className="relative tabular-nums text-muted">
+										{tally[tab.key]}
+									</span>
+								</button>
+							);
+						})}
+					</div>
+				</LayoutGroup>
+				<label className="relative md:ml-auto md:w-64">
+					<span className="sr-only">Search tenders</span>
+					<IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+					<input
+						type="search"
+						value={filter.keyword ?? ""}
+						onChange={(e) =>
+							setFilter((f) => ({
+								...f,
+								keyword: e.target.value.trim() ? e.target.value : null,
+							}))
+						}
+						placeholder="Search"
+						className="h-9 w-full rounded-[10px] bg-fill pl-9 pr-3 text-[15px] placeholder:text-muted"
+					/>
+				</label>
+			</div>
 
 			{chips.length > 0 && (
-				<div className="mt-4 flex flex-wrap items-center gap-2">
-					<span className="text-xs text-muted">Filtered by voice:</span>
+				<div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+					<span className="text-muted">Filtered by voice:</span>
 					{chips.map((c) => (
-						<Badge key={c.key} tone="violet" className="py-1">
+						<span
+							key={c.key}
+							className="rounded-full bg-voice-soft px-2.5 py-1 font-medium text-voice"
+						>
 							{c.label}
-						</Badge>
+						</span>
 					))}
 					<button
 						type="button"
@@ -221,44 +246,49 @@ export function TendersView() {
 								bands: f.bands,
 							}))
 						}
-						className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-muted hover:bg-surface hover:text-ink"
+						className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-muted hover:bg-fill hover:text-ink"
 					>
 						<IconX className="size-3.5" /> Clear filters
 					</button>
 				</div>
 			)}
 
-			<div
-				className="mt-4 hidden px-4 text-xs font-medium text-muted md:grid md:grid-cols-[7rem_minmax(0,1fr)_6.5rem_6rem_6.5rem] md:gap-3"
-				aria-hidden
-			>
-				<span>Match</span>
-				<span>Tender</span>
-				<span>Value</span>
-				<span>EMD</span>
-				<span>Closes</span>
+			<div className="mt-4 overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+				<div
+					className={cx(
+						"hidden gap-x-4 border-b border-border px-5 py-2.5 text-[12px] font-medium text-muted md:grid",
+						COLS,
+					)}
+					aria-hidden
+				>
+					<span>Tender</span>
+					<span className="text-right">Value</span>
+					<span className="text-right">EMD</span>
+					<span className="text-right">Closes</span>
+					<span className="text-right">Match</span>
+					<span />
+				</div>
+				{list.length === 0 ? (
+					<div className="px-6 py-14 text-center">
+						<p className="font-medium">Nothing here</p>
+						<p className="mt-1 text-[13px] text-muted">
+							{chips.length || filter.keyword
+								? "No tender fits these filters. Clear them, or say “filter hatao”."
+								: activeTab === "kept"
+									? "Tenders you keep appear here. Say “Isko rakh lo” about a matched tender."
+									: activeTab === "not_for_us"
+										? "Tenders you set aside appear here, with the reason."
+										: "No tenders in this list yet. Say “Naye tender dhoondo”."}
+						</p>
+					</div>
+				) : (
+					<ul className="divide-y divide-border">
+						{list.map((t) => (
+							<Row key={t.id} t={t} onOpen={(x) => setOpenId(x.id)} />
+						))}
+					</ul>
+				)}
 			</div>
-
-			{list.length === 0 ? (
-				<Card className="mt-3 p-10 text-center">
-					<p className="font-medium">Nothing here</p>
-					<p className="mt-1 text-sm text-muted">
-						{chips.length
-							? "No tender fits these filters. Say “filter hatao” or clear them."
-							: activeTab === "kept"
-								? "Kept tenders appear here. Say “Isko rakh lo” about a matched tender."
-								: activeTab === "not_for_us"
-									? "Tenders you set aside appear here, with the reason."
-									: "No tenders in this list yet. Say “Naye tender dhoondo”."}
-					</p>
-				</Card>
-			) : (
-				<ul className="mt-2 space-y-2">
-					{list.map((t) => (
-						<Row key={t.id} t={t} onOpen={(x) => setOpenId(x.id)} />
-					))}
-				</ul>
-			)}
 
 			<TenderDrawer tender={open} onClose={onClose} />
 		</div>

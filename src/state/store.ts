@@ -302,3 +302,41 @@ export function resetDemo() {
 		guide_closed: keep.guide_closed,
 	}));
 }
+
+/** Log something that is not a tender or profile change (a search, a reset). Not undoable. */
+export function logActivity(log: {
+	heard: string;
+	source: ActivitySource;
+	action: string;
+}) {
+	setState((s) => ({
+		...s,
+		activity: [entry(s, { ...log, kind: "demo" }), ...s.activity],
+	}));
+}
+
+/**
+ * "Search now" on sample data (C13): the tenders held back become found today, as new.
+ * Returns the ids found (empty when everything has been found already).
+ */
+export function releaseHeldBack(): string[] {
+	const s = getState();
+	const now = new Date().toISOString();
+	const found = s.tenders.filter((t) => t.held_back).map((t) => t.id);
+	setState((cur) => ({
+		...cur,
+		last_search_at: now,
+		tenders: cur.tenders.map((t) =>
+			t.held_back
+				? {
+						...t,
+						held_back: false,
+						status: "new",
+						first_seen_at: now,
+						last_changed_at: now,
+					}
+				: t,
+		),
+	}));
+	return found;
+}

@@ -83,7 +83,7 @@ pnpm build
 
 Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **217 unit tests pass** in 5 files: Indian amounts in four languages and their scripts; spoken amounts
+- **218 unit tests pass** in 5 files: Indian amounts in four languages and their scripts; spoken amounts
   and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent.
 - **24 end-to-end tests pass** in a real browser. A fake microphone and voices stand in for speech, so

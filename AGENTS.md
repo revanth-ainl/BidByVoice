@@ -29,8 +29,9 @@ the build plan is in `.ai/specs/`.
    only after a spoken yes. Nothing is guessed: a missing tender, amount or reason is asked for.
 8. **One module at a time.** Build Module 1 ("Find bids for your company") first, as the spec in
    `.ai/specs/` sets out, and start the next module only when asked.
-9. **Tested.** Understanding rules and the core flow have automated tests; run them before each commit
-   that changes behaviour.
+9. **Tested.** Understanding rules and the core flows have unit tests (`pnpm test`) and end-to-end tests
+   in a real browser with a fake speech engine (`BASE_URL=http://localhost:3000 pnpm e2e`). Run them
+   before each commit that changes behaviour.
 
 ## Skills
 

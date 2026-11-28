@@ -133,7 +133,7 @@ function Bubble({
 				)}
 			</div>
 			{cards.length > 0 && (
-				<div className="grid w-full max-w-[88%] gap-2 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-3">
 					{cards.map((t) => (
 						<TenderCard
 							key={t.id}
@@ -403,7 +403,8 @@ export function TalkView() {
 							</AnimatePresence>
 						</ol>
 					)}
-					<div ref={endRef} />
+					{/* Scroll target: leaves room for the mic dock that floats over the bottom. */}
+					<div ref={endRef} className="scroll-mb-64" />
 				</Card>
 
 				<div className="sticky bottom-[4.75rem] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-black/10 backdrop-blur sm:p-4 md:bottom-4">

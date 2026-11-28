@@ -1,19 +1,7 @@
-// The BidByVoice mark: a voice wave on a violet tile. The same geometry (src/brand/logo.json) makes the
-// favicon and app icons (scripts/make-icons.py), so the mark is identical everywhere.
+// The BidByVoice mark in the app: a tender page that speaks, on a blue tile. Its geometry lives in
+// src/brand/logo.ts, which also makes the favicon, app icons and share image, so it is identical everywhere.
 import { useId } from "react";
-import logo from "@/brand/logo.json";
-
-export function logoBars() {
-	const { size, barWidth, gap, heights } = logo;
-	const total = heights.length * barWidth + (heights.length - 1) * gap;
-	const left = (size - total) / 2;
-	return heights.map((h, i) => ({
-		x: left + i * (barWidth + gap),
-		y: (size - h) / 2,
-		width: barWidth,
-		height: h,
-	}));
-}
+import { LOGO, logoBars } from "@/brand/logo";
 
 export function LogoMark({
 	size = 32,
@@ -29,7 +17,7 @@ export function LogoMark({
 	return (
 		// biome-ignore lint/a11y/noSvgWithoutTitle: decorative (aria-hidden) beside the name; a title is rendered when given
 		<svg
-			viewBox={`0 0 ${logo.size} ${logo.size}`}
+			viewBox={`0 0 ${LOGO.size} ${LOGO.size}`}
 			width={size}
 			height={size}
 			className={className}
@@ -38,17 +26,19 @@ export function LogoMark({
 		>
 			{title && <title>{title}</title>}
 			<defs>
-				<linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-					<stop offset="0" stopColor={logo.from} />
-					<stop offset="1" stopColor={logo.to} />
+				<linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor={LOGO.tile.top} />
+					<stop offset="1" stopColor={LOGO.tile.bottom} />
 				</linearGradient>
 			</defs>
 			<rect
-				width={logo.size}
-				height={logo.size}
-				rx={logo.radius}
+				width={LOGO.size}
+				height={LOGO.size}
+				rx={LOGO.radius}
 				fill={`url(#${id})`}
 			/>
+			<path d={LOGO.page.d} fill={LOGO.page.fill} />
+			<path d={LOGO.fold.d} fill={LOGO.fold.fill} />
 			{logoBars().map((b) => (
 				<rect
 					key={b.x}
@@ -57,7 +47,7 @@ export function LogoMark({
 					width={b.width}
 					height={b.height}
 					rx={b.width / 2}
-					fill={logo.bar}
+					fill={LOGO.wave.fill}
 				/>
 			))}
 		</svg>

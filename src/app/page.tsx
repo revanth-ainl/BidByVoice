@@ -55,20 +55,21 @@ const STEPS = [
 	{
 		title: "Check eligibility",
 		body: "Turnover, experience certificates, OEM letters: every criterion in the tender is checked against your documents. A gap is something to fix, not a dead end.",
-		today: '"Kya hum eligible hain?" with the gaps read out.',
-		state: "next" as const,
+		today: '"Kya hum eligible hain?" with each gap and what closes it.',
+		state: "today" as const,
 	},
 	{
 		title: "Decide Go or No-Go, then prepare",
 		body: "A person decides, with a reason. Then the bid is prepared: technical documents, OEM quotes, the price.",
-		today: '"Is mein Go karo, margin achha hai."',
-		state: "next" as const,
+		today: '"Is mein Go karo, margin achha hai." Saved after your "haan".',
+		state: "today" as const,
 	},
 	{
 		title: "Submit, then track to the result",
 		body: "You submit on the portal yourself. Then you follow the evaluation, the result, and the EMD coming back.",
-		today: '"GHMC wala mil gaya, 42 lakh."',
-		state: "next" as const,
+		today:
+			'"GHMC wala mil gaya, 42 lakh." Also running bids, deadlines and EMDs due back.',
+		state: "today" as const,
 	},
 ];
 
@@ -179,9 +180,9 @@ export default function Home() {
 							</h1>
 							<p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
 								For owners and bid heads of small firms who sell to government
-								and spend the day on the road. Hear today's matched tenders, ask
-								why they fit, and keep the right ones, in Hindi, Telugu or
-								English.
+								and spend the day on the road. Hear today's matched tenders,
+								check eligibility, decide Go or No-Go and track results, in
+								Hindi, Telugu or English.
 							</p>
 							<div className="mt-8 flex flex-wrap items-center gap-3">
 								<ButtonLink href="/talk" variant="voice" size="lg">
@@ -260,8 +261,8 @@ export default function Home() {
 								Five steps from a portal to the result.
 							</h2>
 							<p className="mt-4 max-w-2xl text-muted">
-								This prototype does the first two by voice today. The rest come
-								next, the same way.
+								Every step can be done by voice in this prototype, on sample
+								tenders.
 							</p>
 						</Reveal>
 						<ol className="mt-12 space-y-4">

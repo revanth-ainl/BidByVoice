@@ -111,7 +111,12 @@ export type CheckName =
 export type Check = {
 	name: CheckName;
 	result: CheckResult;
+	/** A short English line for the screen. Spoken wording is built from `data` per language. */
 	detail: string;
+	/** The facts behind the result (amounts in rupees, days, matched words). */
+	data: Record<string, number | string | string[] | null>;
+	/** How much this check added to the score. */
+	points: number;
 };
 
 export type Band = "matched" | "related" | "low";

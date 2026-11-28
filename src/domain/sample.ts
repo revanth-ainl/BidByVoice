@@ -241,7 +241,7 @@ const SEEDS: Seed[] = [
 		state: "Telangana",
 		summary:
 			"Face and fingerprint attendance devices for 60 offices, with software.",
-		keywords: ["biometric", "it hardware"],
+		keywords: ["biometric", "attendance"],
 		documents: ["RFP.pdf"],
 	},
 	{

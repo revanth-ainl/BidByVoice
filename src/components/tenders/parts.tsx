@@ -30,7 +30,7 @@ export function BandChip({ band }: { band: Band }) {
 
 export function MatchBar({ score, band }: { score: number; band: Band }) {
 	return (
-		<span className="inline-flex items-center gap-2">
+		<span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
 			<span
 				aria-hidden
 				className="relative h-1.5 w-14 overflow-hidden rounded-full bg-border"

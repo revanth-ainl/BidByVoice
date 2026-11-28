@@ -16,7 +16,6 @@ test("Tenders: tabs, details panel with eligibility, filters spoken on Talk show
 
 	await talk.open();
 	await talk.tap("Naye tender batao");
-	await page.getByRole("button", { name: "Type instead" }).click();
 	await page.getByLabel("Type a sentence").fill("sirf 50 lakh se upar wale");
 	await page.getByRole("button", { name: "Send" }).click();
 	await page.goto("/tenders");

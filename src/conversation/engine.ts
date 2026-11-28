@@ -2,20 +2,25 @@
 // read, the page, the tender in focus, a pending "which one?") and reads the demo state.
 // Questions are answered at once. Changes (keep, not for us, restore, profile, undo, reset) are read back
 // and applied only after a spoken yes (F6); "nahi, …" corrects what is waiting (F9).
+
+import { eligibility, type PqItem } from "@/domain/eligibility";
 import {
 	applyFilter,
 	DEFAULT_FILTER,
 	type TenderFilter,
 } from "@/domain/filters";
+import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons, scoreAll } from "@/domain/scoring";
 import type {
 	ActivitySource,
+	BidStatus,
 	Language,
 	ScoredTender,
 	TenderStatus,
 } from "@/domain/types";
 import type { DetailField } from "@/language/lexicon";
 import { normalize } from "@/language/normalize";
+import { findAmounts, plainNumbers } from "@/language/numbers";
 import { SAMPLES, type SampleKey } from "@/language/samples";
 import {
 	amount,
@@ -27,6 +32,7 @@ import {
 	tenderName,
 } from "@/language/say";
 import {
+	findRank,
 	findReason,
 	type Intent,
 	type Reason,
@@ -82,9 +88,21 @@ type Pending =
 			heard: string;
 			source: ActivitySource;
 	  }
+	| {
+			kind: "ask";
+			what: "decision_reason" | "won_value" | "lost_rank";
+			tenderId: string;
+			decision?: "go" | "no_go";
+			heard: string;
+			source: ActivitySource;
+	  }
 	| null;
 
 type Context = {
+	/** Requests just read out, for "pehla approve karo" (C6). */
+	requests: string[];
+	/** The request last talked about. */
+	request: string | null;
 	list: string[];
 	page: number;
 	focus: string | null;
@@ -94,6 +112,8 @@ type Context = {
 };
 
 const ctx: Context = {
+	requests: [],
+	request: null,
 	list: [],
 	page: 0,
 	focus: null,
@@ -108,6 +128,8 @@ export function setFocus(id: string) {
 }
 
 export function resetContext() {
+	ctx.requests = [];
+	ctx.request = null;
 	ctx.list = [];
 	ctx.page = 0;
 	ctx.focus = null;
@@ -219,14 +241,66 @@ type Resolved =
 	| { ok: true; tender: ScoredTender }
 	| { ok: false; reply: Reply };
 
-const LIVE: TenderStatus[] = ["new", "seen", "kept"];
+/** Which tenders a reference may mean, in order of preference: the matched list first, then our bids. */
+type Scope = {
+	groups: TenderStatus[][];
+	accept?: (t: ScoredTender) => boolean;
+};
+
+const LIVE: Scope = { groups: [["new", "seen"], ["kept"]] };
+const SET_ASIDE: Scope = { groups: [["not_for_us"]] };
+
+/** Bids that can take a result (submitted, under evaluation). */
+const AWAITING_RESULT: Scope = {
+	groups: [["kept"]],
+	accept: (t) =>
+		t.bid?.bid_status === "submitted" ||
+		t.bid?.bid_status === "under_evaluation",
+};
+/** Bids still being prepared (can be recorded as submitted). */
+const PREPARING: Scope = {
+	groups: [["kept"]],
+	accept: (t) =>
+		!t.bid ||
+		![
+			"submitted",
+			"under_evaluation",
+			"awarded",
+			"lost",
+			"cancelled",
+			"no_go",
+		].includes(t.bid.bid_status),
+};
+
+function inScope(t: ScoredTender, scope: Scope): boolean {
+	return (
+		scope.groups.some((g) => g.includes(t.status)) &&
+		(scope.accept?.(t) ?? true)
+	);
+}
+
+function askWhich(
+	options: ScoredTender[],
+	intent: Intent,
+	lang: Language,
+	head: string,
+): Resolved {
+	ctx.pending = { kind: "which", intent, options: options.map((t) => t.id) };
+	const lines = options.slice(0, 6).map((t, i) => listItem(t, i + 1, lang));
+	return {
+		ok: false,
+		reply: reply([head, ...lines].join(" "), {
+			tenders: options.slice(0, 6).map((t) => t.id),
+		}),
+	};
+}
 
 function resolve(
 	s: DemoState,
 	ref: TenderRef | null,
 	intent: Intent,
 	lang: Language,
-	statuses: TenderStatus[] = LIVE,
+	scope: Scope = LIVE,
 ): Resolved {
 	const all = scored(s);
 	const inList = ctx.list.length ? ctx.list : currentList(s).map((t) => t.id);
@@ -253,45 +327,57 @@ function resolve(
 		if (t) return { ok: true, tender: t };
 	}
 	if (ref?.kind === "buyer") {
-		const active = all.filter(
-			(t) => ref.ids.includes(t.id) && statuses.includes(t.status),
-		);
-		// Prefer the ones in the list just read; then the relevant ones.
-		const listed = active.filter((t) => inList.includes(t.id));
-		const pool = listed.length
-			? listed
-			: active.filter((t) => t.band !== "low");
-		const options = pool.length ? pool : active;
-		if (options.length === 1) return { ok: true, tender: options[0] };
-		if (options.length > 1) {
-			ctx.pending = {
-				kind: "which",
-				intent,
-				options: options.map((t) => t.id),
-			};
-			const lines = options.map((t, i) => listItem(t, i + 1, lang));
-			return {
-				ok: false,
-				reply: reply(
-					[
-						say(
-							lang,
-							`${ref.name.toUpperCase()} के ${options.length} tender हैं। कौन सा?`,
-							`${ref.name.toUpperCase()}వి ${options.length} టెండర్లు ఉన్నాయి. ఏది?`,
-							`There are ${options.length} ${ref.name.toUpperCase()} tenders. Which one?`,
-						),
-						...lines,
-					].join(" "),
-					{ tenders: options.map((t) => t.id), suggest: [] },
-				),
-			};
+		for (const group of scope.groups) {
+			const active = all.filter(
+				(t) =>
+					ref.ids.includes(t.id) &&
+					group.includes(t.status) &&
+					(scope.accept?.(t) ?? true),
+			);
+			// Prefer the ones in the list just read; then the relevant ones.
+			const listed = active.filter((t) => inList.includes(t.id));
+			const pool = listed.length
+				? listed
+				: active.filter((t) => t.band !== "low" || t.status === "kept");
+			const options = pool.length ? pool : active;
+			if (options.length === 1) return { ok: true, tender: options[0] };
+			if (options.length > 1)
+				return askWhich(
+					options,
+					intent,
+					lang,
+					say(
+						lang,
+						`${ref.name.toUpperCase()} के ${options.length} tender हैं। कौन सा?`,
+						`${ref.name.toUpperCase()}వి ${options.length} టెండర్లు ఉన్నాయి. ఏది?`,
+						`There are ${options.length} ${ref.name.toUpperCase()} tenders. Which one?`,
+					),
+				);
 		}
 	}
 	if (ref?.kind === "this" || ref === null) {
 		const t = find(ctx.focus ?? undefined);
-		if (t && statuses.includes(t.status)) return { ok: true, tender: t };
+		if (t && inScope(t, scope)) return { ok: true, tender: t };
 	}
-	// Missing: one short question, never a guess (F12). "pehla / doosra" next picks from the list.
+	// Missing: one short question, never a guess (F12). Offer the candidates so "pehla" can answer.
+	const listed = inList
+		.map((id) => find(id))
+		.filter((t): t is ScoredTender => !!t && inScope(t, scope));
+	const candidates = listed.length
+		? listed
+		: all.filter((t) => inScope(t, scope));
+	if (candidates.length && scope !== LIVE)
+		return askWhich(
+			candidates,
+			intent,
+			lang,
+			say(
+				lang,
+				"कौन सा tender? नंबर या buyer का नाम बोलिए।",
+				"ఏ టెండర్? నంబర్ లేదా buyer పేరు చెప్పండి.",
+				"Which tender? Say the number or the buyer's name.",
+			),
+		);
 	if (inList.length) ctx.pending = { kind: "which", intent, options: inList };
 	return {
 		ok: false,
@@ -324,7 +410,7 @@ function briefing(s: DemoState, lang: Language): Reply {
 		(t) => t.band === "matched" && t.days_to_close < 3,
 	).length;
 	const corrigenda = active.filter((t) => t.corrigenda.length > 0).length;
-	const kept = all.filter((t) => t.status === "kept").length;
+	const waiting = pendingRequests(s).length;
 	if (soonest) ctx.focus = soonest.id;
 
 	const parts =
@@ -336,7 +422,7 @@ function briefing(s: DemoState, lang: Language): Reply {
 						: "",
 					urgent > 1 ? `${urgent} tender तीन दिन के अंदर बंद हो रहे हैं।` : "",
 					corrigenda ? `${corrigenda} tender में corrigendum आया है।` : "",
-					kept ? `आपने ${kept} tender रखे हैं।` : "",
+					waiting ? `${waiting} approval आपका इंतज़ार कर रहे हैं।` : "",
 					"सुनने के लिए कहिए 'नए tender बताओ'।",
 				]
 			: lang === "te"
@@ -346,7 +432,7 @@ function briefing(s: DemoState, lang: Language): Reply {
 							? `త్వరగా ముగిసేది: ${tenderName(soonest, "te")}, ${daysLeft(soonest.days_to_close, "te")}, ${soonest.score}% match.`
 							: "",
 						corrigenda ? `${corrigenda} టెండర్‌లో corrigendum వచ్చింది.` : "",
-						kept ? `మీరు ${kept} టెండర్లు ఉంచారు.` : "",
+						waiting ? `${waiting} approvals మీ కోసం వేచి ఉన్నాయి.` : "",
 						"వినడానికి 'కొత్త టెండర్లు చెప్పు' అనండి.",
 					]
 				: [
@@ -356,7 +442,7 @@ function briefing(s: DemoState, lang: Language): Reply {
 							: "",
 						urgent > 1 ? `${urgent} close within three days.` : "",
 						corrigenda ? `${corrigenda} has a corrigendum.` : "",
-						kept ? `You have kept ${kept}.` : "",
+						waiting ? `${waiting} approvals are waiting for you.` : "",
 						"Say 'read the new tenders' to hear them.",
 					];
 	return reply(parts.filter(Boolean).join(" "), {
@@ -518,6 +604,442 @@ function unclear(lang: Language): Reply {
 	);
 }
 
+// ── Module 2 and 3: eligibility, decisions, results, approvals, status ──────────────────────────
+
+const STATUS_WORDS: Partial<Record<BidStatus, Record<Language, string>>> = {
+	draft: { hi: "तैयारी में", te: "తయారీలో", en: "being prepared" },
+	details_complete: { hi: "तैयारी में", te: "తయారీలో", en: "being prepared" },
+	pq_fix_loop: {
+		hi: "eligibility ठीक हो रही है",
+		te: "అర్హత సరిచేస్తున్నాం",
+		en: "fixing eligibility",
+	},
+	pq_eligible: {
+		hi: "eligible, तैयारी में",
+		te: "అర్హత ఉంది, తయారీలో",
+		en: "eligible, being prepared",
+	},
+	go: { hi: "Go, तैयारी में", te: "Go, తయారీలో", en: "Go, being prepared" },
+	no_go: { hi: "No-Go", te: "No-Go", en: "No-Go" },
+	submitted: { hi: "submit हो गया", te: "submit అయింది", en: "submitted" },
+	under_evaluation: {
+		hi: "evaluation में",
+		te: "పరిశీలనలో",
+		en: "under evaluation",
+	},
+	awarded: { hi: "मिल गया", te: "వచ్చింది", en: "won" },
+	lost: { hi: "नहीं मिला", te: "రాలేదు", en: "lost" },
+	cancelled: {
+		hi: "buyer ने रद्द किया",
+		te: "రద్దు అయింది",
+		en: "cancelled by the buyer",
+	},
+};
+
+function statusWords(t: ScoredTender, lang: Language): string {
+	const st = t.bid?.bid_status ?? "draft";
+	return STATUS_WORDS[st]?.[lang] ?? st;
+}
+
+function pqWords(item: PqItem, lang: Language): { what: string; fix: string } {
+	const d = item.data;
+	const a = (n: unknown) => amount(Number(n ?? 0), lang);
+	switch (item.key) {
+		case "turnover":
+			return {
+				what: say(
+					lang,
+					`औसत turnover ${a(d.need)} चाहिए, आपका ${a(d.have)} है`,
+					`సగటు turnover ${a(d.need)} కావాలి, మీది ${a(d.have)}`,
+					`average turnover of ${a(d.need)} is needed; yours is ${a(d.have)}`,
+				),
+				fix: say(
+					lang,
+					"consortium partner की turnover जोड़ें",
+					"consortium partner turnover కలపండి",
+					"add a consortium partner's turnover",
+				),
+			};
+		case "experience":
+			return {
+				what: say(
+					lang,
+					`similar काम का experience certificate कम है: एक काम ${a(d.need_one)} का या दो काम ${a(d.need_two)} के चाहिए${d.best ? `, आपका सबसे बड़ा ${a(d.best)} का है` : ", ऐसा कोई काम नहीं है"}`,
+					`similar పని experience certificate సరిపోదు: ${a(d.need_one)} పని ఒకటి లేదా ${a(d.need_two)} పనులు రెండు కావాలి${d.best ? `, మీ పెద్దది ${a(d.best)}` : ", అలాంటి పని లేదు"}`,
+					`the similar-work experience certificate falls short: one work of ${a(d.need_one)} or two of ${a(d.need_two)} are needed${d.best ? `; your largest is ${a(d.best)}` : "; you have none"}`,
+				),
+				fix: say(
+					lang,
+					"pre-bid query में 50% के दो काम माँगें, या certificate वाले partner के साथ JV करें",
+					"pre-bid queryలో 50% రెండు పనులు అడగండి, లేదా certificate ఉన్న partnerతో JV చేయండి",
+					"ask in a pre-bid query to accept two works of 50%, or bid as a JV with a partner who has the certificate",
+				),
+			};
+		case "oem":
+			return {
+				what: say(
+					lang,
+					`${d.subject} के OEM का authorisation letter नहीं है`,
+					`${d.subject} OEM authorisation letter లేదు`,
+					`there is no OEM authorisation letter for ${d.subject}`,
+				),
+				fix: say(
+					lang,
+					"OEM से इस tender के लिए authorisation letter माँगें",
+					"OEM నుండి ఈ టెండర్ కోసం authorisation letter అడగండి",
+					"ask the OEM for an authorisation letter for this tender",
+				),
+			};
+		case "iso":
+			return {
+				what: say(
+					lang,
+					"ISO 9001 certificate चाहिए",
+					"ISO 9001 certificate కావాలి",
+					"an ISO 9001 certificate is needed",
+				),
+				fix: say(
+					lang,
+					"certificate renew करवाएँ",
+					"certificate renew చేయించండి",
+					"renew the certificate",
+				),
+			};
+		case "office":
+			return {
+				what: say(
+					lang,
+					`${d.state} में service centre चाहिए, आपका office सिर्फ Telangana में है`,
+					`${d.state}లో service centre కావాలి, మీ office Telanganaలో మాత్రమే`,
+					`a service centre in ${d.state} is needed; your office is only in Telangana`,
+				),
+				fix: say(
+					lang,
+					"award के 30 दिन में service centre खोलने का undertaking दें",
+					"award అయిన 30 రోజుల్లో service centre తెరుస్తామని undertaking ఇవ్వండి",
+					"give an undertaking to open a service centre within 30 days of award",
+				),
+			};
+		default:
+			return {
+				what: d.mse
+					? say(
+							lang,
+							"MSE होने से EMD नहीं भरना पड़ेगा",
+							"MSE కాబట్టి EMD కట్టనక్కర్లేదు",
+							"as an MSE you are exempt from the EMD",
+						)
+					: say(
+							lang,
+							`EMD ${a(d.emd)} भरना होगा`,
+							`EMD ${a(d.emd)} కట్టాలి`,
+							`an EMD of ${a(d.emd)} is to be paid`,
+						),
+				fix: "",
+			};
+	}
+}
+
+function eligibilityReply(t: ScoredTender, lang: Language): Reply {
+	ctx.focus = t.id;
+	const e = eligibility(t, SAMPLE_CREDENTIALS);
+	const emd = e.items.find((i) => i.key === "emd");
+	const emdLine = emd ? pqWords(emd, lang).what : "";
+	if (e.eligible) {
+		return reply(
+			say(
+				lang,
+				`हाँ, ${tenderName(t, "hi")} के लिए आप eligible हैं। Turnover, experience और बाकी शर्तें पूरी हैं। ${emdLine}।`,
+				`అవును, ${tenderName(t, "te")}కి మీకు అర్హత ఉంది. Turnover, experience, ఇతర షరతులు సరిపోతాయి. ${emdLine}.`,
+				`Yes, you are eligible for ${tenderName(t, "en")}. Turnover, experience and the other criteria are met. ${cap(emdLine)}.`,
+			),
+			{ tenders: [t.id], suggest: ["go", "keep", "why"] },
+		);
+	}
+	const gaps = e.gaps.map((g, i) => {
+		const w = pqWords(g, lang);
+		return say(
+			lang,
+			`${i + 1}) ${w.what}। उपाय: ${w.fix}।`,
+			`${i + 1}) ${w.what}. పరిష్కారం: ${w.fix}.`,
+			`${i + 1}) ${cap(w.what)}. To close it: ${w.fix}.`,
+		);
+	});
+	return reply(
+		[
+			say(
+				lang,
+				`अभी नहीं: ${tenderName(t, "hi")} में ${e.gaps.length} कमी है।`,
+				`ఇప్పుడు కాదు: ${tenderName(t, "te")}లో ${e.gaps.length} లోపం ఉంది.`,
+				`Not yet: ${tenderName(t, "en")} has ${e.gaps.length} gap${e.gaps.length === 1 ? "" : "s"}.`,
+			),
+			...gaps,
+			emdLine
+				? say(lang, `${emdLine}।`, `${emdLine}.`, `${cap(emdLine)}.`)
+				: "",
+		]
+			.filter(Boolean)
+			.join(" "),
+		{ tenders: [t.id], suggest: ["go", "nogo", "pending"] },
+	);
+}
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function askFor(
+	what: "decision_reason" | "won_value" | "lost_rank",
+	t: ScoredTender,
+	heard: string,
+	source: ActivitySource,
+	lang: Language,
+	decision?: "go" | "no_go",
+): Reply {
+	ctx.pending = { kind: "ask", what, tenderId: t.id, decision, heard, source };
+	ctx.focus = t.id;
+	const text =
+		what === "decision_reason"
+			? say(
+					lang,
+					`${decision === "go" ? "Go" : "No-Go"}, किस वजह से?`,
+					`${decision === "go" ? "Go" : "No-Go"}, ఏ కారణంతో?`,
+					`${decision === "go" ? "Go" : "No-Go"} for what reason?`,
+				)
+			: what === "won_value"
+				? say(
+						lang,
+						`${tenderName(t, "hi")} कितने का मिला?`,
+						`${tenderName(t, "te")} ఎంతకు వచ్చింది?`,
+						`At what value did you win ${tenderName(t, "en")}?`,
+					)
+				: say(
+						lang,
+						`${tenderName(t, "hi")} में हम कौन से नंबर पर रहे?`,
+						`${tenderName(t, "te")}లో మనం ఎన్నో స్థానం?`,
+						`What was our rank in ${tenderName(t, "en")}?`,
+					);
+	return reply(text, { tenders: [t.id] });
+}
+
+function submitRefusal(lang: Language): Reply {
+	return reply(
+		say(
+			lang,
+			"मैं portal पर bid submit नहीं करता: वो आप अपने digital signature से करते हैं। Submit करने के बाद कहिए 'TGTS वाला submit हो गया', मैं लिख लूँगा।",
+			"నేను portalలో bid submit చేయను: అది మీరు మీ digital signatureతో చేస్తారు. Submit చేశాక 'TGTS టెండర్ submit అయింది' అనండి, నేను రాసుకుంటాను.",
+			"I never submit a bid on a portal: you do that with your digital signature. Once you have, say 'the TGTS tender is submitted' and I will record it.",
+		),
+		{ suggest: ["status"] },
+	);
+}
+
+function pendingRequests(s: DemoState) {
+	return s.requests.filter((r) => r.status === "pending");
+}
+
+function approvalsList(s: DemoState, lang: Language): Reply {
+	const list = pendingRequests(s);
+	ctx.requests = list.map((r) => r.id);
+	ctx.request = list[0]?.id ?? null;
+	if (!list.length)
+		return reply(
+			say(
+				lang,
+				"अभी कुछ भी आपका इंतज़ार नहीं कर रहा।",
+				"ప్రస్తుతం మీ కోసం ఏదీ వేచి లేదు.",
+				"Nothing is waiting for you right now.",
+			),
+			{ suggest: ["briefing", "status"] },
+		);
+	const ord = (n: number) =>
+		say(
+			lang,
+			["पहला", "दूसरा", "तीसरा", "चौथा"][n] ?? `${n + 1}`,
+			["మొదటిది", "రెండోది", "మూడోది", "నాలుగోది"][n] ?? `${n + 1}`,
+			["First", "Second", "Third", "Fourth"][n] ?? `${n + 1}`,
+		);
+	const lines = list.map((r, i) => `${ord(i)}: ${r.ask[lang]}`);
+	return reply(
+		[
+			say(
+				lang,
+				`${list.length} चीज़ें आपका इंतज़ार कर रही हैं।`,
+				`${list.length} విషయాలు మీ కోసం వేచి ఉన్నాయి.`,
+				`${list.length} requests are waiting for you.`,
+			),
+			...lines,
+			say(
+				lang,
+				"कहिए 'पहला approve करो' या 'reject करो'।",
+				"'మొదటిది ఆమోదించు' లేదా 'తిరస్కరించు' అనండి.",
+				"Say 'approve the first' or 'reject it'.",
+			),
+		].join(" "),
+		{
+			tenders: [...new Set(list.map((r) => r.tender_id))],
+			suggest: ["approve", "reject"],
+		},
+	);
+}
+
+/** Which request "approve / reject" means: by position, by buyer, or the one last read. */
+function resolveRequest(
+	s: DemoState,
+	ref: TenderRef | null,
+): string | null | "many" {
+	const list = pendingRequests(s);
+	if (!list.length) return null;
+	if (ref?.kind === "ordinal") return ctx.requests[ref.n - 1] ?? null;
+	if (ref?.kind === "buyer") {
+		const hits = list.filter((r) => ref.ids.includes(r.tender_id));
+		if (hits.length === 1) return hits[0].id;
+		if (hits.length > 1) return "many";
+	}
+	if (ctx.request && list.some((r) => r.id === ctx.request)) return ctx.request;
+	return list.length === 1 ? list[0].id : "many";
+}
+
+function runningBids(s: DemoState, lang: Language): Reply {
+	const done: BidStatus[] = ["lost", "cancelled", "awarded", "no_go"];
+	const list = scored(s).filter(
+		(t) => t.status === "kept" && !done.includes(t.bid?.bid_status ?? "draft"),
+	);
+	ctx.list = list.map((t) => t.id);
+	ctx.page = 0;
+	if (!list.length)
+		return reply(
+			say(
+				lang,
+				"अभी कोई bid नहीं चल रही।",
+				"ప్రస్తుతం నడుస్తున్న బిడ్లు లేవు.",
+				"No bids are running right now.",
+			),
+		);
+	ctx.focus = list[0].id;
+	const lines = list.map((t, i) =>
+		say(
+			lang,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "hi")}।`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "te")}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "en")}.`,
+		),
+	);
+	return reply(
+		[
+			say(
+				lang,
+				`${list.length} bid चल रही हैं।`,
+				`${list.length} బిడ్లు నడుస్తున్నాయి.`,
+				`${list.length} bids are running.`,
+			),
+			...lines,
+		].join(" "),
+		{ tenders: list.map((t) => t.id), suggest: ["submitted", "won", "lost"] },
+	);
+}
+
+function deadlines(s: DemoState, lang: Language): Reply {
+	const list = scored(s)
+		.filter(
+			(t) =>
+				t.days_to_close >= 0 &&
+				t.days_to_close <= 7 &&
+				((t.status === "kept" &&
+					![
+						"submitted",
+						"under_evaluation",
+						"awarded",
+						"lost",
+						"cancelled",
+						"no_go",
+					].includes(t.bid?.bid_status ?? "draft")) ||
+					((t.status === "new" || t.status === "seen") &&
+						t.band === "matched")),
+		)
+		.sort((a, b) => a.days_to_close - b.days_to_close);
+	ctx.list = list.map((t) => t.id);
+	ctx.page = 0;
+	if (!list.length)
+		return reply(
+			say(
+				lang,
+				"इस हफ़्ते कोई deadline नहीं है।",
+				"ఈ వారం గడువులు లేవు.",
+				"No deadlines this week.",
+			),
+		);
+	ctx.focus = list[0].id;
+	const lines = list.map((t, i) => {
+		const ours = t.status === "kept";
+		return say(
+			lang,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "hi")}, ${daysLeft(t.days_to_close, "hi")}${ours ? " (हमारा bid)" : ""}।`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "te")}, ${daysLeft(t.days_to_close, "te")}${ours ? " (మన బిడ్)" : ""}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "en")}, ${daysLeft(t.days_to_close, "en")}${ours ? " (our bid)" : ""}.`,
+		);
+	});
+	return reply(
+		[
+			say(
+				lang,
+				`इस हफ़्ते ${list.length} deadline हैं।`,
+				`ఈ వారం ${list.length} గడువులు.`,
+				`${list.length} deadlines this week.`,
+			),
+			...lines,
+		].join(" "),
+		{
+			tenders: list.slice(0, 6).map((t) => t.id),
+			suggest: ["about", "eligible"],
+		},
+	);
+}
+
+function emdDue(s: DemoState, lang: Language): Reply {
+	const bids = scored(s).filter(
+		(t) => t.status === "kept" && t.bid?.emd_paid && !t.bid.emd_returned,
+	);
+	const due = bids.filter(
+		(t) => t.bid?.result === "lost" || t.bid?.result === "cancelled",
+	);
+	const locked = bids.filter((t) => t.bid?.result === "awaiting");
+	const sum = (l: ScoredTender[]) => l.reduce((n, t) => n + t.emd, 0);
+	ctx.list = due.map((t) => t.id);
+	ctx.page = 0;
+	const lines = due.map((t, i) =>
+		say(
+			lang,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "hi")} (${statusWords(t, "hi")})।`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "te")} (${statusWords(t, "te")}).`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}: ${amount(t.emd, "en")} (${statusWords(t, "en")}).`,
+		),
+	);
+	const head = due.length
+		? say(
+				lang,
+				`${due.length} EMD वापस आने हैं, कुल ${amount(sum(due), "hi")}।`,
+				`${due.length} EMDలు తిరిగి రావాలి, మొత్తం ${amount(sum(due), "te")}.`,
+				`${due.length} EMDs are due back, ${amount(sum(due), "en")} in all.`,
+			)
+		: say(
+				lang,
+				"अभी कोई EMD वापस आना बाकी नहीं।",
+				"తిరిగి రావాల్సిన EMDలు లేవు.",
+				"No EMD is due back right now.",
+			);
+	const tail = locked.length
+		? say(
+				lang,
+				`${locked.length} bid के result का इंतज़ार है, उनमें ${amount(sum(locked), "hi")} EMD लगा है।`,
+				`${locked.length} బిడ్ల ఫలితం కోసం వేచి ఉంది, వాటిలో ${amount(sum(locked), "te")} EMD ఉంది.`,
+				`${amount(sum(locked), "en")} more is held in ${locked.length} bids awaiting results.`,
+			)
+		: "";
+	return reply([head, ...lines, tail].filter(Boolean).join(" "), {
+		tenders: due.map((t) => t.id),
+		suggest: ["status", "briefing"],
+	});
+}
+
 // ── Changes (F6, F9, C2, C10, C13) ─────────────────────────────────────────────────────────────
 
 /** Read a change back and wait for the yes. */
@@ -642,9 +1164,8 @@ function correct(
 		(c.kind === "keep" || c.kind === "not_for_us" || c.kind === "restore") &&
 		intent.ref
 	) {
-		const statuses: TenderStatus[] =
-			c.kind === "restore" ? ["not_for_us"] : LIVE;
-		const r = resolve(s, intent.ref, { type: "unknown" }, lang, statuses);
+		const scope = c.kind === "restore" ? SET_ASIDE : LIVE;
+		const r = resolve(s, intent.ref, { type: "unknown" }, lang, scope);
 		if (!r.ok) return r.reply;
 		return propose(
 			{ ...c, tenderId: r.tender.id },
@@ -740,19 +1261,95 @@ export function respond(
 		}
 	}
 
+	// Waiting for a decision's reason (F7), a won value or our rank (F12).
+	if (ctx.pending?.kind === "ask") {
+		const pending = ctx.pending;
+		ctx.pending = null;
+		if (intent.type === "no" || intent.type === "stop")
+			return { intent, reply: reply(cancelled(lang), { suggest: ["status"] }) };
+		const n = normalize(text);
+		if (pending.what === "decision_reason") {
+			const reason =
+				intent.type === "decision" && intent.reason
+					? intent.reason
+					: text.trim();
+			return {
+				intent,
+				reply: propose(
+					{
+						kind: "decision",
+						tenderId: pending.tenderId,
+						decision: pending.decision ?? "go",
+						reason,
+					},
+					pending.heard,
+					pending.source,
+					lang,
+				),
+			};
+		}
+		if (pending.what === "won_value") {
+			const value = findAmounts(n)[0]?.value ?? null;
+			if (value !== null)
+				return {
+					intent,
+					reply: propose(
+						{ kind: "won", tenderId: pending.tenderId, value },
+						pending.heard,
+						pending.source,
+						lang,
+					),
+				};
+		}
+		if (pending.what === "lost_rank") {
+			const rank =
+				findRank(n).rank ??
+				plainNumbers(n)[0]?.value ??
+				(intent.type === "detail" && intent.ref?.kind === "ordinal"
+					? intent.ref.n
+					: null);
+			if (rank !== null)
+				return {
+					intent,
+					reply: propose(
+						{ kind: "lost", tenderId: pending.tenderId, rank },
+						pending.heard,
+						pending.source,
+						lang,
+					),
+				};
+		}
+		const t = byId(s, pending.tenderId);
+		if (t)
+			return {
+				intent,
+				reply: askFor(
+					pending.what,
+					t,
+					pending.heard,
+					pending.source,
+					lang,
+					pending.decision,
+				),
+			};
+	}
+
 	// Answering "which one?": an ordinal or buyer picks among the options, then the question continues.
 	if (ctx.pending?.kind === "which") {
 		const pending = ctx.pending;
-		const ref =
-			intent.type === "detail" ||
-			intent.type === "why" ||
-			intent.type === "keep" ||
-			intent.type === "not_for_us" ||
-			intent.type === "restore"
-				? intent.ref
-				: null;
-		if (ref && ref.kind === "ordinal" && pending.options[ref.n - 1]) {
-			ctx.focus = pending.options[ref.n - 1];
+		const ref = "ref" in intent ? intent.ref : null;
+		const byBuyer =
+			ref?.kind === "buyer"
+				? pending.options.filter((id) => ref.ids.includes(id))
+				: [];
+		const picked =
+			ref?.kind === "ordinal"
+				? pending.options[ref.n - 1]
+				: byBuyer.length === 1
+					? byBuyer[0]
+					: undefined;
+		if (picked) {
+			ctx.focus = picked;
 			ctx.pending = null;
 			intent = { ...pending.intent, ref: { kind: "this" } } as Intent;
 		} else if (intent.type === "no") {
@@ -874,7 +1471,7 @@ export function respond(
 				);
 			}
 			case "restore": {
-				const r = resolve(s, intent.ref, intent, lang, ["not_for_us"]);
+				const r = resolve(s, intent.ref, intent, lang, SET_ASIDE);
 				if (!r.ok) {
 					const aside = scored(s).filter((t) => t.status === "not_for_us");
 					if (aside.length === 1 && !intent.ref)
@@ -931,6 +1528,112 @@ export function respond(
 					);
 				return propose(change, text, source, lang);
 			}
+			case "eligibility": {
+				const r = resolve(s, intent.ref, intent, lang);
+				return r.ok ? eligibilityReply(r.tender, lang) : r.reply;
+			}
+			case "decision": {
+				const r = resolve(s, intent.ref, intent, lang);
+				if (!r.ok) return r.reply;
+				if (!intent.reason)
+					return askFor(
+						"decision_reason",
+						r.tender,
+						text,
+						source,
+						lang,
+						intent.decision,
+					);
+				return propose(
+					{
+						kind: "decision",
+						tenderId: r.tender.id,
+						decision: intent.decision,
+						reason: intent.reason,
+					},
+					text,
+					source,
+					lang,
+				);
+			}
+			case "submit_request":
+				return submitRefusal(lang);
+			case "submitted": {
+				const r = resolve(s, intent.ref, intent, lang, PREPARING);
+				if (!r.ok) return r.reply;
+				return propose(
+					{ kind: "submitted", tenderId: r.tender.id },
+					text,
+					source,
+					lang,
+				);
+			}
+			case "won": {
+				const r = resolve(s, intent.ref, intent, lang, AWAITING_RESULT);
+				if (!r.ok) return r.reply;
+				if (intent.amount === null)
+					return askFor("won_value", r.tender, text, source, lang);
+				return propose(
+					{ kind: "won", tenderId: r.tender.id, value: intent.amount },
+					text,
+					source,
+					lang,
+				);
+			}
+			case "lost": {
+				const r = resolve(s, intent.ref, intent, lang, AWAITING_RESULT);
+				if (!r.ok) return r.reply;
+				if (intent.rank === null)
+					return askFor("lost_rank", r.tender, text, source, lang);
+				return propose(
+					{ kind: "lost", tenderId: r.tender.id, rank: intent.rank },
+					text,
+					source,
+					lang,
+				);
+			}
+			case "approvals":
+				return approvalsList(s, lang);
+			case "approve":
+			case "reject": {
+				const id = resolveRequest(s, intent.ref);
+				if (id === null) {
+					// "Reject" with no request waiting: about a tender, it means not for us.
+					if (intent.type === "reject") {
+						const r = resolve(s, intent.ref, intent, lang);
+						if (r.ok) return askReason(r.tender, text, source, lang);
+					}
+					return reply(
+						say(
+							lang,
+							"अभी कोई approval pending नहीं है।",
+							"ప్రస్తుతం pending approvals లేవు.",
+							"Nothing is waiting for approval.",
+						),
+						{ suggest: ["status"] },
+					);
+				}
+				if (id === "many") {
+					const list = approvalsList(s, lang);
+					return reply(
+						`${say(lang, "किसको?", "దేనిని?", "Which one?")} ${list.text}`,
+						{ tenders: list.tenders, suggest: ["approve", "reject"] },
+					);
+				}
+				ctx.request = id;
+				return propose(
+					{ kind: intent.type, requestId: id },
+					text,
+					source,
+					lang,
+				);
+			}
+			case "status_running":
+				return runningBids(s, lang);
+			case "status_deadlines":
+				return deadlines(s, lang);
+			case "status_emd":
+				return emdDue(s, lang);
 			case "reset_demo":
 				return propose({ kind: "reset" }, text, source, lang);
 			case "yes":

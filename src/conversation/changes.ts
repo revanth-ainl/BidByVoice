@@ -44,38 +44,53 @@ export type Change =
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-const say = (lang: Language, hi: string, te: string, en: string) =>
-	lang === "hi" ? hi : lang === "te" ? te : en;
+const say = (lang: Language, hi: string, te: string, kn: string, en: string) =>
+	lang === "hi" ? hi : lang === "te" ? te : lang === "kn" ? kn : en;
 
 export const REASON_WORDS: Record<NfuReasonCode, Record<Language, string>> = {
 	not_our_category: {
 		hi: "हमारा काम नहीं",
 		te: "మా పని కాదు",
+		kn: "ನಮ್ಮ ಕೆಲಸ ಅಲ್ಲ",
 		en: "not our category",
 	},
-	value_too_low: { hi: "value बहुत कम", te: "విలువ తక్కువ", en: "value too low" },
+	value_too_low: {
+		hi: "value बहुत कम",
+		te: "విలువ తక్కువ",
+		kn: "ಮೌಲ್ಯ ತುಂಬಾ ಕಡಿಮೆ",
+		en: "value too low",
+	},
 	value_too_high: {
 		hi: "value बहुत ज़्यादा",
 		te: "విలువ ఎక్కువ",
+		kn: "ಮೌಲ್ಯ ತುಂಬಾ ಹೆಚ್ಚು",
 		en: "value too high",
 	},
 	outside_regions: {
 		hi: "हमारे इलाके से बाहर",
 		te: "మా ప్రాంతం బయట",
+		kn: "ನಮ್ಮ ಪ್ರದೇಶದ ಹೊರಗೆ",
 		en: "outside our regions",
 	},
-	too_little_time: { hi: "समय कम है", te: "సమయం తక్కువ", en: "too little time" },
+	too_little_time: {
+		hi: "समय कम है",
+		te: "సమయం తక్కువ",
+		kn: "ಸಮಯ ಕಡಿಮೆ",
+		en: "too little time",
+	},
 	brand_specific: {
 		hi: "brand-specific है",
 		te: "brand-specific",
+		kn: "brand-specific",
 		en: "brand-specific",
 	},
 	eligibility: {
 		hi: "eligibility पूरी नहीं होती",
 		te: "అర్హత లేదు",
+		kn: "ಅರ್ಹತೆ ಇಲ್ಲ",
 		en: "eligibility we cannot meet",
 	},
-	other: { hi: "दूसरी वजह", te: "ఇతర కారణం", en: "other" },
+	other: { hi: "दूसरी वजह", te: "ఇతర కారణం", kn: "ಬೇರೆ ಕಾರಣ", en: "other" },
 };
 
 export function reasonWords(r: Reason, lang: Language): string {
@@ -115,6 +130,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`काम: ${joinList(c.keywords_include, "hi")}`,
 				`పని: ${joinList(c.keywords_include, "te")}`,
+				`ಕೆಲಸ: ${joinList(c.keywords_include, "kn")}`,
 				`you do ${joinList(c.keywords_include, "en")}`,
 			),
 		);
@@ -124,6 +140,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`नहीं करते: ${joinList(c.keywords_exclude, "hi")}`,
 				`చేయనివి: ${joinList(c.keywords_exclude, "te")}`,
+				`ಮಾಡದಿರುವುದು: ${joinList(c.keywords_exclude, "kn")}`,
 				`you don't do ${joinList(c.keywords_exclude, "en")}`,
 			),
 		);
@@ -133,6 +150,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`States: ${joinList(c.states, "hi")}`,
 				`రాష్ట్రాలు: ${joinList(c.states, "te")}`,
+				`ರಾಜ್ಯಗಳು: ${joinList(c.states, "kn")}`,
 				`states ${joinList(c.states, "en")}`,
 			),
 		);
@@ -142,6 +160,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`कम से कम value ${amount(c.value_min, "hi")}`,
 				`కనీస విలువ ${amount(c.value_min, "te")}`,
+				`ಕನಿಷ್ಠ ಮೌಲ್ಯ ${amount(c.value_min, "kn")}`,
 				`value from ${amount(c.value_min, "en")}`,
 			),
 		);
@@ -151,6 +170,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`ज़्यादा से ज़्यादा value ${amount(c.value_max, "hi")}`,
 				`గరిష్ట విలువ ${amount(c.value_max, "te")}`,
+				`ಗರಿಷ್ಠ ಮೌಲ್ಯ ${amount(c.value_max, "kn")}`,
 				`value up to ${amount(c.value_max, "en")}`,
 			),
 		);
@@ -160,6 +180,7 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`EMD ${amount(c.emd_max, "hi")} तक`,
 				`EMD ${amount(c.emd_max, "te")} వరకు`,
+				`EMD ${amount(c.emd_max, "kn")}ವರೆಗೆ`,
 				`EMD up to ${amount(c.emd_max, "en")}`,
 			),
 		);
@@ -169,10 +190,11 @@ export function profileWords(c: Partial<Profile>, lang: Language): string {
 				lang,
 				`कम से कम ${c.min_days_to_close} दिन बाकी`,
 				`కనీసం ${c.min_days_to_close} రోజులు మిగిలి ఉండాలి`,
+				`ಕನಿಷ್ಠ ${c.min_days_to_close} ದಿನ ಉಳಿದಿರಬೇಕು`,
 				`at least ${c.min_days_to_close} days left`,
 			),
 		);
-	return parts.join(say(lang, "; ", "; ", "; "));
+	return parts.join(say(lang, "; ", "; ", "; ", "; "));
 }
 
 /**
@@ -203,7 +225,7 @@ export function mergeProfile(
 
 /** What it reads back before a change, ending with the yes / no question. */
 export function readBack(change: Change, lang: Language): string {
-	const ask = say(lang, "हाँ या नहीं?", "అవునా కాదా?", "Yes or no?");
+	const ask = say(lang, "हाँ या नहीं?", "అవునా కాదా?", "ಹೌದು ಅಥವಾ ಬೇಡ?", "Yes or no?");
 	switch (change.kind) {
 		case "keep": {
 			const t = tender(change.tenderId);
@@ -212,6 +234,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${tenderName(t, "hi")}, "${t.title}", को Our tenders में रखूँ? ${ask}`,
 				`${tenderName(t, "te")}, "${t.title}", ను Our tendersలో ఉంచాలా? ${ask}`,
+				`${tenderName(t, "kn")}, "${t.title}", ಅನ್ನು Our tendersನಲ್ಲಿ ಇಡಲೇ? ${ask}`,
 				`Keep ${tenderName(t, "en")}, "${t.title}", in Our tenders? ${ask}`,
 			);
 		}
@@ -223,6 +246,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${tenderName(t, "hi")} को "हमारे लिए नहीं" में डालूँ, वजह: ${why}? ${ask}`,
 				`${tenderName(t, "te")} ను "మనకు వద్దు"లో పెట్టాలా, కారణం: ${why}? ${ask}`,
+				`${tenderName(t, "kn")} ಅನ್ನು "ನಮಗೆ ಬೇಡ"ದಲ್ಲಿ ಇಡಲೇ, ಕಾರಣ: ${why}? ${ask}`,
 				`Set aside ${tenderName(t, "en")} as not for us, because: ${why}? ${ask}`,
 			);
 		}
@@ -233,6 +257,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${tenderName(t, "hi")} को वापस list में लाऊँ? ${ask}`,
 				`${tenderName(t, "te")} ను తిరిగి జాబితాలోకి తేవాలా? ${ask}`,
+				`${tenderName(t, "kn")} ಅನ್ನು ಮತ್ತೆ ಪಟ್ಟಿಗೆ ತರಲೇ? ${ask}`,
 				`Bring ${tenderName(t, "en")} back to the list? ${ask}`,
 			);
 		}
@@ -241,6 +266,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`Profile बदलूँ: ${profileWords(change.change, "hi")}? ${ask}`,
 				`Profile మార్చాలా: ${profileWords(change.change, "te")}? ${ask}`,
+				`Profile ಬದಲಾಯಿಸಲೇ: ${profileWords(change.change, "kn")}? ${ask}`,
 				`Change the profile: ${profileWords(change.change, "en")}? ${ask}`,
 			);
 		case "undo":
@@ -248,6 +274,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`आखिरी बदलाव वापस करूँ: "${change.action}"? ${ask}`,
 				`చివరి మార్పు వెనక్కి తీసుకోవాలా: "${change.action}"? ${ask}`,
+				`ಕೊನೆಯ ಬದಲಾವಣೆಯನ್ನು ರದ್ದು ಮಾಡಲೇ: "${change.action}"? ${ask}`,
 				`Undo the last change: "${change.action}"? ${ask}`,
 			);
 		case "decision": {
@@ -258,6 +285,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${tenderName(t, "hi")} पर ${word}, वजह: "${change.reason}"। Save करूँ? ${ask}`,
 				`${tenderName(t, "te")} పై ${word}, కారణం: "${change.reason}". Save చేయాలా? ${ask}`,
+				`${tenderName(t, "kn")} ಮೇಲೆ ${word}, ಕಾರಣ: "${change.reason}". Save ಮಾಡಲೇ? ${ask}`,
 				`${word} on ${tenderName(t, "en")}, because "${change.reason}". Save it? ${ask}`,
 			);
 		}
@@ -268,6 +296,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`लिख लूँ कि ${tenderName(t, "hi")} आपने portal पर submit कर दिया है? ${ask}`,
 				`${tenderName(t, "te")} ను మీరు portalలో submit చేశారని రాయాలా? ${ask}`,
+				`${tenderName(t, "kn")} ಅನ್ನು ನೀವು portalನಲ್ಲಿ submit ಮಾಡಿದ್ದೀರಿ ಎಂದು ಬರೆದುಕೊಳ್ಳಲೇ? ${ask}`,
 				`Record that you have submitted ${tenderName(t, "en")} on the portal? ${ask}`,
 			);
 		}
@@ -278,6 +307,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`लिख लूँ कि ${tenderName(t, "hi")} मिल गया, ${amount(change.value, "hi")} पर? ${ask}`,
 				`${tenderName(t, "te")} ${amount(change.value, "te")}కి వచ్చిందని రాయాలా? ${ask}`,
+				`${tenderName(t, "kn")} ${amount(change.value, "kn")}ಗೆ ಸಿಕ್ಕಿತು ಎಂದು ಬರೆದುಕೊಳ್ಳಲೇ? ${ask}`,
 				`Record that you won ${tenderName(t, "en")} at ${amount(change.value, "en")}? ${ask}`,
 			);
 		}
@@ -288,6 +318,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`लिख लूँ कि ${tenderName(t, "hi")} नहीं मिला, हम ${change.rank} नंबर पर रहे? ${ask}`,
 				`${tenderName(t, "te")} రాలేదు, మనం ${change.rank}వ స్థానంలో ఉన్నామని రాయాలా? ${ask}`,
+				`${tenderName(t, "kn")} ಸಿಗಲಿಲ್ಲ, ನಾವು ${change.rank}ನೇ ಸ್ಥಾನದಲ್ಲಿದ್ದೆವು ಎಂದು ಬರೆದುಕೊಳ್ಳಲೇ? ${ask}`,
 				`Record that you lost ${tenderName(t, "en")}, placed ${change.rank}? ${ask}`,
 			);
 		}
@@ -298,6 +329,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${tenderName(t, "hi")} पर Bid Manager agent शुरू करूँ? वो documents पढ़कर bid तैयार करेगा, और कुछ भी भेजने या submit करने से पहले आपसे पूछेगा। ${ask}`,
 				`${tenderName(t, "te")} పై Bid Manager agent ప్రారంభించాలా? అది documents చదివి bid తయారు చేస్తుంది, ఏదైనా పంపే ముందు మిమ్మల్ని అడుగుతుంది. ${ask}`,
+				`${tenderName(t, "kn")} ಮೇಲೆ Bid Manager agent ಶುರು ಮಾಡಲೇ? ಅದು documents ಓದಿ bid ಸಿದ್ಧಪಡಿಸುತ್ತದೆ, ಏನನ್ನಾದರೂ ಕಳುಹಿಸುವ ಅಥವಾ submit ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ${ask}`,
 				`Start the Bid Manager agent on ${tenderName(t, "en")}? It reads the documents and prepares the bid, and asks you before sending or submitting anything. ${ask}`,
 			);
 		}
@@ -310,6 +342,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`${yes ? "मंज़ूर करूँ" : "मना करूँ"}: "${r.ask.hi}" ${ask}`,
 				`${yes ? "ఆమోదించాలా" : "తిరస్కరించాలా"}: "${r.ask.te}" ${ask}`,
+				`${yes ? "ಅನುಮೋದಿಸಲೇ" : "ತಿರಸ್ಕರಿಸಲೇ"}: "${r.ask.kn}" ${ask}`,
 				`${yes ? "Approve" : "Reject"}: "${r.ask.en}" ${ask}`,
 			);
 		}
@@ -318,6 +351,7 @@ export function readBack(change: Change, lang: Language): string {
 				lang,
 				`Demo शुरू से करूँ? सारे बदलाव हट जाएँगे। ${ask}`,
 				`Demo మొదటి నుండి మొదలుపెట్టాలా? అన్ని మార్పులు పోతాయి. ${ask}`,
+				`Demo ಮೊದಲಿನಿಂದ ಶುರು ಮಾಡಲೇ? ಎಲ್ಲಾ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ. ${ask}`,
 				`Start the demo again? All changes will be cleared. ${ask}`,
 			);
 	}
@@ -374,6 +408,7 @@ export function apply(
 				lang,
 				`रख लिया। ${t ? tenderName(t, "hi") : "Tender"} अब Our tenders में है।`,
 				`ఉంచాను. ${t ? tenderName(t, "te") : "టెండర్"} ఇప్పుడు Our tendersలో ఉంది.`,
+				`ಇಟ್ಟುಕೊಂಡೆ. ${t ? tenderName(t, "kn") : "ಟೆಂಡರ್"} ಈಗ Our tendersನಲ್ಲಿದೆ.`,
 				`Kept. ${t ? cap(tenderName(t, "en")) : "The tender"} is now in Our tenders.`,
 			);
 		}
@@ -391,6 +426,7 @@ export function apply(
 				lang,
 				`हटा दिया, वजह लिख ली: ${reasonWords(change.reason, "hi")}। 'वापस लाओ' कहकर ला सकते हैं।`,
 				`పక్కన పెట్టాను, కారణం: ${reasonWords(change.reason, "te")}. 'తిరిగి తీసుకురా' అని తేవచ్చు.`,
+				`ಬದಿಗಿಟ್ಟೆ, ಕಾರಣ ಬರೆದುಕೊಂಡೆ: ${reasonWords(change.reason, "kn")}. 'ವಾಪಸ್ ತನ್ನಿ' ಎಂದು ಹೇಳಿ ಮತ್ತೆ ತರಬಹುದು.`,
 				`Set aside, reason noted: ${reasonWords(change.reason, "en")}. Say 'bring it back' to restore it.`,
 			);
 		case "restore":
@@ -399,7 +435,13 @@ export function apply(
 				{ status: "seen", nfu_reason_code: null, nfu_comment: null },
 				log,
 			);
-			return say(lang, "वापस ले आया।", "తిరిగి తెచ్చాను.", "Brought back.");
+			return say(
+				lang,
+				"वापस ले आया।",
+				"తిరిగి తెచ్చాను.",
+				"ವಾಪಸ್ ತಂದೆ.",
+				"Brought back.",
+			);
 		case "profile": {
 			changeProfile(change.change, log);
 			const s = getState();
@@ -413,17 +455,19 @@ export function apply(
 				lang,
 				`Profile save हो गई। अब ${matched} matched tender हैं।`,
 				`Profile సేవ్ అయింది. ఇప్పుడు ${matched} matched టెండర్లు ఉన్నాయి.`,
+				`Profile save ಆಯಿತು. ಈಗ ${matched} matched ಟೆಂಡರ್‌ಗಳಿವೆ.`,
 				`Profile saved. There are now ${matched} matched tenders.`,
 			);
 		}
 		case "undo": {
 			const undone = undoLast(heard, source);
 			return undone
-				? say(lang, "वापस कर दिया।", "వెనక్కి తీసుకున్నాను.", "Undone.")
+				? say(lang, "वापस कर दिया।", "వెనక్కి తీసుకున్నాను.", "ರದ್ದು ಮಾಡಿದೆ.", "Undone.")
 				: say(
 						lang,
 						"वापस करने को कुछ नहीं है।",
 						"వెనక్కి తీసుకోవడానికి ఏమీ లేదు.",
+						"ರದ್ದು ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
 						"There is nothing to undo.",
 					);
 		}
@@ -444,12 +488,14 @@ export function apply(
 						lang,
 						"Go save हो गया। Tender अब Our tenders में Go दिखेगा।",
 						"Go సేవ్ అయింది. టెండర్ Our tendersలో Go గా కనిపిస్తుంది.",
+						"Go save ಆಯಿತು. ಟೆಂಡರ್ ಈಗ Our tendersನಲ್ಲಿ Go ಎಂದು ಕಾಣುತ್ತದೆ.",
 						"Go saved. The tender now shows as Go in Our tenders.",
 					)
 				: say(
 						lang,
 						"No-Go save हो गया, वजह के साथ।",
 						"No-Go కారణంతో సేవ్ అయింది.",
+						"No-Go ಕಾರಣದೊಂದಿಗೆ save ಆಯಿತು.",
 						"No-Go saved, with the reason.",
 					);
 		}
@@ -464,6 +510,7 @@ export function apply(
 				lang,
 				"लिख लिया: submit हो गया। Result आने पर बताइए।",
 				"రాశాను: submit అయింది. ఫలితం వచ్చాక చెప్పండి.",
+				"ಬರೆದುಕೊಂಡೆ: submit ಆಯಿತು. ಫಲಿತಾಂಶ ಬಂದಾಗ ಹೇಳಿ.",
 				"Recorded as submitted. Tell me when the result comes.",
 			);
 		}
@@ -478,6 +525,7 @@ export function apply(
 				lang,
 				`बधाई हो! ${amount(change.value, "hi")} पर जीत लिख ली।`,
 				`అభినందనలు! ${amount(change.value, "te")}కి గెలుపు రాశాను.`,
+				`ಅಭಿನಂದನೆಗಳು! ${amount(change.value, "kn")}ಗೆ ಗೆಲುವು ಬರೆದುಕೊಂಡೆ.`,
 				`Congratulations! Recorded as won at ${amount(change.value, "en")}.`,
 			);
 		}
@@ -492,6 +540,7 @@ export function apply(
 				lang,
 				`लिख लिया: ${change.rank} नंबर पर रहे।${bid.emd_paid ? " EMD वापस आना है।" : ""}`,
 				`రాశాను: ${change.rank}వ స్థానం.${bid.emd_paid ? " EMD తిరిగి రావాలి." : ""}`,
+				`ಬರೆದುಕೊಂಡೆ: ${change.rank}ನೇ ಸ್ಥಾನ.${bid.emd_paid ? " EMD ವಾಪಸ್ ಬರಬೇಕು." : ""}`,
 				`Recorded: placed ${change.rank}.${bid.emd_paid ? " The EMD is due back." : ""}`,
 			);
 		}
@@ -513,6 +562,7 @@ export function apply(
 				lang,
 				"Bid Manager शुरू हो गया। इस prototype में यह नमूना job है; bid platform जुड़ने पर असली job चलेगा। Agent जो भी पूछेगा, 'मेरे पास क्या pending है' में आएगा।",
 				"Bid Manager ప్రారంభమైంది. ఈ prototypeలో ఇది నమూనా job; bid platform కలిసినప్పుడు నిజమైన job నడుస్తుంది. Agent అడిగేవి 'నా దగ్గర ఏమి పెండింగ్ ఉంది'లో వస్తాయి.",
+				"Bid Manager ಶುರುವಾಯಿತು. ಈ prototypeನಲ್ಲಿ ಇದು ಮಾದರಿ job; bid platform ಜೋಡಿಸಿದಾಗ ನಿಜವಾದ job ನಡೆಯುತ್ತದೆ. Agent ಕೇಳುವುದೆಲ್ಲ 'ನನ್ನ ಹತ್ತಿರ ಏನು ಬಾಕಿ ಇದೆ' ಎಂಬಲ್ಲಿ ಬರುತ್ತದೆ.",
 				"The Bid Manager has started. In this prototype it is a sample job; with the bid platform connected it runs the real job. Anything the agent asks will be in 'what is pending for me'.",
 			);
 		}
@@ -529,12 +579,14 @@ export function apply(
 						lang,
 						"मंज़ूर कर दिया। Agent को बता दिया।",
 						"ఆమోదించాను. Agentకు తెలియజేశాను.",
+						"ಅನುಮೋದಿಸಿದೆ. Agentಗೆ ತಿಳಿಸಿದೆ.",
 						"Approved. The agent has been told.",
 					)
 				: say(
 						lang,
 						"मना कर दिया। Agent को बता दिया।",
 						"తిరస్కరించాను. Agentకు తెలియజేశాను.",
+						"ತಿರಸ್ಕರಿಸಿದೆ. Agentಗೆ ತಿಳಿಸಿದೆ.",
 						"Rejected. The agent has been told.",
 					);
 		}
@@ -544,6 +596,7 @@ export function apply(
 				lang,
 				"Demo शुरू से। सारे sample tender वापस आ गए।",
 				"Demo మొదటి నుండి. అన్ని sample టెండర్లు తిరిగి వచ్చాయి.",
+				"Demo ಮೊದಲಿನಿಂದ. ಎಲ್ಲಾ sample ಟೆಂಡರ್‌ಗಳು ವಾಪಸ್ ಬಂದಿವೆ.",
 				"The demo starts again. All sample tenders are back.",
 			);
 	}
@@ -560,6 +613,7 @@ export function cancelled(lang: Language): string {
 		lang,
 		"ठीक है, कुछ नहीं बदला।",
 		"సరే, ఏమీ మార్చలేదు.",
+		"ಸರಿ, ಏನೂ ಬದಲಾಯಿಸಿಲ್ಲ.",
 		"Okay, nothing was changed.",
 	);
 }

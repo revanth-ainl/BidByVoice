@@ -121,6 +121,27 @@ to one form first.
   side panel with checks, facts, corrigenda.
 - **Activity log:** time, heard, source, what was done.
 
+## Batch 1: the first ten requirements (28 Nov 2026)
+
+No login anywhere: the app opens on a homepage, and "Start without login" goes straight to Talk.
+One commit (or a few) per requirement, in this order:
+
+| # | Requirement | BBV tasks |
+|---|---|---|
+| 1 | Repository setup: Next.js, Tailwind, Biome, Docker on port 3000, `.env.example` | 48, 28 |
+| 2 | Look and feel and app shell (themes, sidebar / bottom bar, top bar) | 45, F16 |
+| 3 | Homepage and "Start without login" | 49 |
+| 4 | Sample data: profile and tenders | 25 |
+| 5 | Demo state saved in the browser, Reset demo | 44 |
+| 6 | Scoring, checks and bands ("why it matched") | C11 (37) |
+| 7 | Tenders screen and Activity log | 26, F10 (21) |
+| 8 | Understanding rules: scripts, Indian amounts, intents, tender references | F2, F3, F4, 43 |
+| 9 | Speech in and out, mic states, unsupported browsers | F1, F17, F13, 43 |
+| 10 | Talk: briefing, matched list in pages, details, why, sample sentences | C1, C2 (hear), C3, F14, F15, 47 |
+
+Next batch: read-back and spoken yes, keep / not for us / restore, profile by voice, filters, search
+now, corrections and undo, ask which, unclear audio, missing detail, tests.
+
 ## Implementation plan (each step is one or more small commits)
 
 ### Phase 1: Foundation

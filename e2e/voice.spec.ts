@@ -49,11 +49,15 @@ test("hands-free listens after every answer and stops after two silences (task 3
 	page,
 }) => {
 	await talk.open();
-	await page.getByText("Hands-free", { exact: true }).click();
-	await expect(page.getByText(/Hands-free is on/)).toBeVisible();
-	// One tap, then three sentences in a row without touching anything.
-	await talk.willHear("Naye tender batao", "Aur batao");
-	await talk.say("Aaj ka bid haal batao");
+	// Turning hands-free on is the one tap: it listens at once, then after every answer, so three
+	// sentences are heard in a row without touching anything. They are queued first, because the
+	// fake microphone hears silence at once where a real one would wait.
+	await talk.willHear(
+		"Aaj ka bid haal batao",
+		"Naye tender batao",
+		"Aur batao",
+	);
+	await page.getByRole("switch", { name: "Hands-free" }).click();
 	await expect(talk.conversation()).toContainText("Aur batao");
 	// "Aur batao" read the next page: the cards are numbered from 4.
 	await expect(talk.lastAnswer()).toContainText("2 और हैं");

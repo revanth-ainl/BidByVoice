@@ -22,7 +22,7 @@ import {
 
 export type Health = { result: VoiceErrorKind | "ok"; at: number; ms?: number };
 
-export type Usage = { seconds: number; chars: number };
+export type Usage = { seconds: number; chars: number; liveSeconds?: number };
 
 export type VoiceSettings = {
 	prefs: VoicePrefs;
@@ -122,6 +122,33 @@ export function setVoiceChoice(
 
 export function setBargeIn(mode: VoicePrefs["bargeIn"]) {
 	savePrefs({ ...state.prefs, bargeIn: mode });
+}
+
+export function setLive(on: boolean) {
+	savePrefs({ ...state.prefs, live: on });
+}
+
+export function setLiveMaxMinutes(minutes: number) {
+	savePrefs({
+		...state.prefs,
+		liveMaxMinutes: Math.max(1, Math.min(60, Math.round(minutes) || 10)),
+	});
+}
+
+/** Count Live minutes (BBV-76). */
+export function recordLive(id: ProviderId, seconds: number) {
+	const u = state.usage[id] ?? { seconds: 0, chars: 0 };
+	const usage = {
+		...state.usage,
+		[id]: { ...u, liveSeconds: (u.liveSeconds ?? 0) + seconds },
+	};
+	write(USAGE_KEY, usage);
+	emit({ usage });
+}
+
+/** Say something about voice in the one-line notice (e.g. why Live stopped). */
+export function setNotice(text: string | null) {
+	emit({ notice: text });
 }
 
 export function setSoftLimit(id: ProviderId, limit: number | null) {
@@ -308,7 +335,8 @@ export function spend(id: ProviderId, usage = state.usage): number {
 	if (!u || !p) return 0;
 	return (
 		(u.seconds / 60) * (p.listenPerMin ?? 0) +
-		(u.chars / 1000) * (p.speakPer1k ?? 0)
+		(u.chars / 1000) * (p.speakPer1k ?? 0) +
+		((u.liveSeconds ?? 0) / 60) * (p.livePerMin ?? 0)
 	);
 }
 

@@ -38,6 +38,7 @@ export type Change =
 	| { kind: "submitted"; tenderId: string }
 	| { kind: "won"; tenderId: string; value: number }
 	| { kind: "lost"; tenderId: string; rank: number }
+	| { kind: "start_agent"; tenderId: string }
 	| { kind: "approve"; requestId: string }
 	| { kind: "reject"; requestId: string };
 
@@ -101,6 +102,7 @@ function newBid(id: string): Bid {
 		our_rank: null,
 		emd_paid: false,
 		emd_returned: false,
+		agent_job: null,
 	};
 }
 
@@ -289,6 +291,16 @@ export function readBack(change: Change, lang: Language): string {
 				`Record that you lost ${tenderName(t, "en")}, placed ${change.rank}? ${ask}`,
 			);
 		}
+		case "start_agent": {
+			const t = tender(change.tenderId);
+			if (!t) return "";
+			return say(
+				lang,
+				`${tenderName(t, "hi")} पर Bid Manager agent शुरू करूँ? वो documents पढ़कर bid तैयार करेगा, और कुछ भी भेजने या submit करने से पहले आपसे पूछेगा। ${ask}`,
+				`${tenderName(t, "te")} పై Bid Manager agent ప్రారంభించాలా? అది documents చదివి bid తయారు చేస్తుంది, ఏదైనా పంపే ముందు మిమ్మల్ని అడుగుతుంది. ${ask}`,
+				`Start the Bid Manager agent on ${tenderName(t, "en")}? It reads the documents and prepares the bid, and asks you before sending or submitting anything. ${ask}`,
+			);
+		}
 		case "approve":
 		case "reject": {
 			const r = getState().requests.find((x) => x.id === change.requestId);
@@ -333,6 +345,8 @@ function action(change: Change): string {
 			return `Recorded as won: ${name}, ${change.value.toLocaleString("en-IN")} rupees`;
 		case "lost":
 			return `Recorded as lost: ${name}, our rank ${change.rank}`;
+		case "start_agent":
+			return `Started the Bid Manager agent (sample job): ${name}`;
 		case "approve":
 		case "reject": {
 			const r = getState().requests.find((x) => x.id === change.requestId);
@@ -479,6 +493,27 @@ export function apply(
 				`लिख लिया: ${change.rank} नंबर पर रहे।${bid.emd_paid ? " EMD वापस आना है।" : ""}`,
 				`రాశాను: ${change.rank}వ స్థానం.${bid.emd_paid ? " EMD తిరిగి రావాలి." : ""}`,
 				`Recorded: placed ${change.rank}.${bid.emd_paid ? " The EMD is due back." : ""}`,
+			);
+		}
+		case "start_agent": {
+			const t = tender(change.tenderId);
+			const bid = { ...(t?.bid ?? newBid(change.tenderId)) };
+			bid.agent_job = {
+				job_id: `JOB-${Date.now().toString(36).toUpperCase()}`,
+				started_at: now,
+				mode: "sample",
+			};
+			if (bid.bid_status === "draft") bid.bid_status = "details_complete";
+			changeTender(
+				change.tenderId,
+				{ status: "kept", kept_at: t?.kept_at ?? now, bid },
+				log,
+			);
+			return say(
+				lang,
+				"Bid Manager शुरू हो गया। इस prototype में यह नमूना job है; bid platform जुड़ने पर असली job चलेगा। Agent जो भी पूछेगा, 'मेरे पास क्या pending है' में आएगा।",
+				"Bid Manager ప్రారంభమైంది. ఈ prototypeలో ఇది నమూనా job; bid platform కలిసినప్పుడు నిజమైన job నడుస్తుంది. Agent అడిగేవి 'నా దగ్గర ఏమి పెండింగ్ ఉంది'లో వస్తాయి.",
+				"The Bid Manager has started. In this prototype it is a sample job; with the bid platform connected it runs the real job. Anything the agent asks will be in 'what is pending for me'.",
 			);
 		}
 		case "approve":

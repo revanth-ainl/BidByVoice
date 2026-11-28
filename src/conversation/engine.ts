@@ -1570,6 +1570,26 @@ export function respond(
 					lang,
 				);
 			}
+			case "start_agent": {
+				const r = resolve(s, intent.ref, intent, lang);
+				if (!r.ok) return r.reply;
+				if (r.tender.bid?.agent_job)
+					return reply(
+						say(
+							lang,
+							`${tenderName(r.tender, "hi")} पर Bid Manager पहले से काम कर रहा है।`,
+							`${tenderName(r.tender, "te")} పై Bid Manager ఇప్పటికే పని చేస్తోంది.`,
+							`The Bid Manager is already working on ${tenderName(r.tender, "en")}.`,
+						),
+						{ tenders: [r.tender.id], suggest: ["pending", "status"] },
+					);
+				return propose(
+					{ kind: "start_agent", tenderId: r.tender.id },
+					text,
+					source,
+					lang,
+				);
+			}
 			case "submit_request":
 				return submitRefusal(lang);
 			case "submitted": {

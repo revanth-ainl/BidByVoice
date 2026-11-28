@@ -48,6 +48,18 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 | Languages                   | Hindi + English (Devanagari or Latin letters), Telugu, English; amounts in lakh and crore                               |
 | Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
 
+## Qualify, decide and track (Modules 2 and 3)
+
+|               |                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Eligibility   | "Kya hum eligible hain?": turnover, similar work, OEM letter, ISO, local office, EMD exemption; each gap with what closes it |
+| Go / No-Go    | "Is mein Go karo, margin achha hai"; a decision needs a reason and asks "kis wajah se?" if none is given                     |
+| Never submits | "Submit kar do" is answered: you submit on the portal; it records what you did                                               |
+| Approvals     | "Mere paas kya pending hai?", "Pehla approve karo", "Reject karo"                                                            |
+| Results       | "TGTS wala tender submit ho gaya", "GHMC wala mil gaya, 42 lakh", "Haar gaye, doosre number par aaye"                        |
+| Status        | "Kaun se bid chal rahe hain?", "Is hafte kaun si deadline hai?", "Kaun se EMD wapas aane hain?"                              |
+| Bid platform  | Sample data in this build; the top bar says "Bid platform not connected"                                                     |
+
 ## Browsers and privacy
 
 - Listening uses the browser's speech recognition: **Chrome or Edge**, on `localhost` or `https`.
@@ -62,8 +74,14 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
+
+Test results (28 Nov 2026): **144 tests pass** in 5 files: Indian amounts in three languages and two
+scripts; spoken amounts and dates; every sample sentence in Hindi, Telugu and English; tender
+references; scoring, bands and eligibility; and both core flows end to end (Module 1, and briefing →
+details → eligibility → Go with a reason → saved after "haan"), with approvals, results and status.
 
 ## Layout
 
@@ -76,4 +94,6 @@ pnpm build
 | `src/conversation/` | The dialogue: answers, "which one?", read-back, yes / no, corrections, undo     |
 | `src/speech/`       | Browser speech in and out, and the mic states                                   |
 | `src/state/`        | The demo state kept in the browser                                              |
+| `src/data/`         | The bid platform slot (sample data in this build)                               |
+| `tests/`            | Vitest tests for understanding, wording, scoring, eligibility and the flows     |
 | `.ai/specs/`        | The build plan                                                                  |

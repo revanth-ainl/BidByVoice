@@ -67,7 +67,7 @@ test("hands-free listens after every answer and stops after two silences (task 3
 	});
 });
 
-test("Telugu: the briefing and keep work in Telugu", async ({ talk, page }) => {
+test("Telugu: the briefing and keep work in Telugu", async ({ talk }) => {
 	await talk.open();
 	await talk.chooseLanguages("Telugu", "English");
 	await talk.say("ఈ రోజు బిడ్ సమాచారం చెప్పు");

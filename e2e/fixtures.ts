@@ -131,7 +131,8 @@ export class Talk {
 	}
 
 	lastAnswer() {
-		return this.conversation().locator("li").last();
+		// Messages only, not the tender rows listed inside a message.
+		return this.conversation().locator(":scope > li").last();
 	}
 
 	/** Everything the app has spoken aloud, in order. */

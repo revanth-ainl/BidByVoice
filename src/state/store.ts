@@ -1,13 +1,16 @@
 // The demo state: one sample company, kept in this browser (localStorage). No sign-in, no server.
 // A tiny external store so React screens and the conversation engine read and change the same state.
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { DEFAULT_FILTER, type TenderFilter } from "@/domain/filters";
 import { SAMPLE_PROFILE, sampleTenders } from "@/domain/sample";
+import { scoreAll } from "@/domain/scoring";
 import type {
 	Activity,
 	ActivitySource,
 	Language,
 	MatchedTender,
 	Profile,
+	ScoredTender,
 } from "@/domain/types";
 
 const STORAGE_KEY = "bbv-demo-v1";
@@ -21,6 +24,8 @@ export type DemoState = {
 	language: Language;
 	last_search_at: string | null;
 	guide_closed: boolean;
+	/** What the Tenders screen shows; set by tabs and by spoken filters, so screen and speech agree. */
+	filter: TenderFilter;
 };
 
 function seed(now = new Date()): DemoState {
@@ -33,6 +38,7 @@ function seed(now = new Date()): DemoState {
 		language: "hi",
 		last_search_at: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
 		guide_closed: false,
+		filter: DEFAULT_FILTER,
 	};
 }
 
@@ -44,7 +50,12 @@ function load(): DemoState {
 		const raw = localStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as DemoState;
-			if (parsed?.version === 1 && Array.isArray(parsed.tenders)) return parsed;
+			if (parsed?.version === 1 && Array.isArray(parsed.tenders))
+				return {
+					...seed(),
+					...parsed,
+					filter: parsed.filter ?? DEFAULT_FILTER,
+				};
 		}
 	} catch {
 		// Unreadable or blocked storage: start fresh.
@@ -106,6 +117,20 @@ export function useDemoSelect<T>(pick: (s: DemoState) => T): T | null {
 		() => pick(getState()),
 		() => null,
 	);
+}
+
+/** Every found tender, scored against the current profile, best first. */
+export function useScored(): ScoredTender[] | null {
+	const tenders = useDemoSelect((s) => s.tenders);
+	const profile = useDemoSelect((s) => s.profile);
+	return useMemo(
+		() => (tenders && profile ? scoreAll(tenders, profile) : null),
+		[tenders, profile],
+	);
+}
+
+export function setFilter(update: (f: TenderFilter) => TenderFilter) {
+	setState((s) => ({ ...s, filter: update(s.filter) }));
 }
 
 // ── Changes ────────────────────────────────────────────────────────────────────────────────────
@@ -272,6 +297,7 @@ export function resetDemo() {
 	const fresh = seed();
 	setState(() => ({
 		...fresh,
+		filter: DEFAULT_FILTER,
 		language: keep.language,
 		guide_closed: keep.guide_closed,
 	}));

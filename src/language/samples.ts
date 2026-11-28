@@ -154,20 +154,19 @@ export const SAMPLES: Record<SampleKey, Record<Language, string>> = {
 	help: { hi: "Kya bol sakte hain?", te: "సహాయం", en: "What can I say?" },
 };
 
-/** The order of the Module 1 core flow (task 35), for the sample buttons. */
+/** What to offer before anything is said: the core flows (tasks 2 and 35) and the status questions. */
 export const FLOW: SampleKey[] = [
-	"profile_set",
 	"briefing",
 	"list",
-	"more",
 	"why",
-	"filter",
-	"clear",
-	"detail",
 	"keep",
-	"not_for_us",
+	"eligible",
+	"go",
+	"pending",
+	"status",
+	"deadlines",
+	"emd",
 	"search",
-	"undo",
-	"profile",
+	"profile_set",
 	"help",
 ];

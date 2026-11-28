@@ -3,6 +3,7 @@
 import { scoreAll } from "@/domain/scoring";
 import {
 	type ActivitySource,
+	type Bid,
 	type Language,
 	NFU_REASONS,
 	type NfuReasonCode,
@@ -13,6 +14,7 @@ import { amount, joinList, tenderName } from "@/language/say";
 import type { Reason } from "@/language/understand";
 import {
 	changeProfile,
+	changeRequest,
 	changeTender,
 	getState,
 	lastUndoable,
@@ -26,7 +28,18 @@ export type Change =
 	| { kind: "restore"; tenderId: string }
 	| { kind: "profile"; change: Partial<Profile> }
 	| { kind: "undo"; action: string }
-	| { kind: "reset" };
+	| { kind: "reset" }
+	| {
+			kind: "decision";
+			tenderId: string;
+			decision: "go" | "no_go";
+			reason: string;
+	  }
+	| { kind: "submitted"; tenderId: string }
+	| { kind: "won"; tenderId: string; value: number }
+	| { kind: "lost"; tenderId: string; rank: number }
+	| { kind: "approve"; requestId: string }
+	| { kind: "reject"; requestId: string };
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -72,6 +85,23 @@ export function reasonWords(r: Reason, lang: Language): string {
 function tender(id: string): ScoredTender | null {
 	const s = getState();
 	return scoreAll(s.tenders, s.profile).find((t) => t.id === id) ?? null;
+}
+
+/** A bid record for a tender we start bidding on by a decision or a recorded submission. */
+function newBid(id: string): Bid {
+	return {
+		bid_id: `BBV-${id.slice(1).padStart(4, "0")}`,
+		bid_status: "draft",
+		decision: null,
+		decision_reason: null,
+		decided_at: null,
+		submitted_at: null,
+		result: "awaiting",
+		awarded_value: null,
+		our_rank: null,
+		emd_paid: false,
+		emd_returned: false,
+	};
 }
 
 /** The profile change in words: only the parts that change. */
@@ -218,6 +248,59 @@ export function readBack(change: Change, lang: Language): string {
 				`చివరి మార్పు వెనక్కి తీసుకోవాలా: "${change.action}"? ${ask}`,
 				`Undo the last change: "${change.action}"? ${ask}`,
 			);
+		case "decision": {
+			const t = tender(change.tenderId);
+			if (!t) return "";
+			const word = change.decision === "go" ? "Go" : "No-Go";
+			return say(
+				lang,
+				`${tenderName(t, "hi")} पर ${word}, वजह: "${change.reason}"। Save करूँ? ${ask}`,
+				`${tenderName(t, "te")} పై ${word}, కారణం: "${change.reason}". Save చేయాలా? ${ask}`,
+				`${word} on ${tenderName(t, "en")}, because "${change.reason}". Save it? ${ask}`,
+			);
+		}
+		case "submitted": {
+			const t = tender(change.tenderId);
+			if (!t) return "";
+			return say(
+				lang,
+				`लिख लूँ कि ${tenderName(t, "hi")} आपने portal पर submit कर दिया है? ${ask}`,
+				`${tenderName(t, "te")} ను మీరు portalలో submit చేశారని రాయాలా? ${ask}`,
+				`Record that you have submitted ${tenderName(t, "en")} on the portal? ${ask}`,
+			);
+		}
+		case "won": {
+			const t = tender(change.tenderId);
+			if (!t) return "";
+			return say(
+				lang,
+				`लिख लूँ कि ${tenderName(t, "hi")} मिल गया, ${amount(change.value, "hi")} पर? ${ask}`,
+				`${tenderName(t, "te")} ${amount(change.value, "te")}కి వచ్చిందని రాయాలా? ${ask}`,
+				`Record that you won ${tenderName(t, "en")} at ${amount(change.value, "en")}? ${ask}`,
+			);
+		}
+		case "lost": {
+			const t = tender(change.tenderId);
+			if (!t) return "";
+			return say(
+				lang,
+				`लिख लूँ कि ${tenderName(t, "hi")} नहीं मिला, हम ${change.rank} नंबर पर रहे? ${ask}`,
+				`${tenderName(t, "te")} రాలేదు, మనం ${change.rank}వ స్థానంలో ఉన్నామని రాయాలా? ${ask}`,
+				`Record that you lost ${tenderName(t, "en")}, placed ${change.rank}? ${ask}`,
+			);
+		}
+		case "approve":
+		case "reject": {
+			const r = getState().requests.find((x) => x.id === change.requestId);
+			if (!r) return "";
+			const yes = change.kind === "approve";
+			return say(
+				lang,
+				`${yes ? "मंज़ूर करूँ" : "मना करूँ"}: "${r.ask.hi}" ${ask}`,
+				`${yes ? "ఆమోదించాలా" : "తిరస్కరించాలా"}: "${r.ask.te}" ${ask}`,
+				`${yes ? "Approve" : "Reject"}: "${r.ask.en}" ${ask}`,
+			);
+		}
 		case "reset":
 			return say(
 				lang,
@@ -242,6 +325,19 @@ function action(change: Change): string {
 			return `Profile changed: ${profileWords(change.change, "en")}`;
 		case "undo":
 			return `Undid: ${change.action}`;
+		case "decision":
+			return `${change.decision === "go" ? "Go" : "No-Go"}: ${name}. Reason: "${change.reason}"`;
+		case "submitted":
+			return `Recorded as submitted: ${name}`;
+		case "won":
+			return `Recorded as won: ${name}, ${change.value.toLocaleString("en-IN")} rupees`;
+		case "lost":
+			return `Recorded as lost: ${name}, our rank ${change.rank}`;
+		case "approve":
+		case "reject": {
+			const r = getState().requests.find((x) => x.id === change.requestId);
+			return `${change.kind === "approve" ? "Approved" : "Rejected"}: ${r?.ask.en ?? change.requestId}`;
+		}
 		case "reset":
 			return "Demo reset";
 	}
@@ -315,6 +411,96 @@ export function apply(
 						"वापस करने को कुछ नहीं है।",
 						"వెనక్కి తీసుకోవడానికి ఏమీ లేదు.",
 						"There is nothing to undo.",
+					);
+		}
+		case "decision": {
+			const t = tender(change.tenderId);
+			const bid = { ...(t?.bid ?? newBid(change.tenderId)) };
+			bid.decision = change.decision;
+			bid.decision_reason = change.reason;
+			bid.decided_at = now;
+			bid.bid_status = change.decision;
+			changeTender(
+				change.tenderId,
+				{ status: "kept", kept_at: t?.kept_at ?? now, bid },
+				log,
+			);
+			return change.decision === "go"
+				? say(
+						lang,
+						"Go save हो गया। Tender अब Our tenders में Go दिखेगा।",
+						"Go సేవ్ అయింది. టెండర్ Our tendersలో Go గా కనిపిస్తుంది.",
+						"Go saved. The tender now shows as Go in Our tenders.",
+					)
+				: say(
+						lang,
+						"No-Go save हो गया, वजह के साथ।",
+						"No-Go కారణంతో సేవ్ అయింది.",
+						"No-Go saved, with the reason.",
+					);
+		}
+		case "submitted": {
+			const t = tender(change.tenderId);
+			const bid = { ...(t?.bid ?? newBid(change.tenderId)) };
+			bid.bid_status = "submitted";
+			bid.submitted_at = now;
+			bid.emd_paid = true;
+			changeTender(change.tenderId, { bid }, log);
+			return say(
+				lang,
+				"लिख लिया: submit हो गया। Result आने पर बताइए।",
+				"రాశాను: submit అయింది. ఫలితం వచ్చాక చెప్పండి.",
+				"Recorded as submitted. Tell me when the result comes.",
+			);
+		}
+		case "won": {
+			const t = tender(change.tenderId);
+			const bid = { ...(t?.bid ?? newBid(change.tenderId)) };
+			bid.bid_status = "awarded";
+			bid.result = "won";
+			bid.awarded_value = change.value;
+			changeTender(change.tenderId, { bid }, log);
+			return say(
+				lang,
+				`बधाई हो! ${amount(change.value, "hi")} पर जीत लिख ली।`,
+				`అభినందనలు! ${amount(change.value, "te")}కి గెలుపు రాశాను.`,
+				`Congratulations! Recorded as won at ${amount(change.value, "en")}.`,
+			);
+		}
+		case "lost": {
+			const t = tender(change.tenderId);
+			const bid = { ...(t?.bid ?? newBid(change.tenderId)) };
+			bid.bid_status = "lost";
+			bid.result = "lost";
+			bid.our_rank = change.rank;
+			changeTender(change.tenderId, { bid }, log);
+			return say(
+				lang,
+				`लिख लिया: ${change.rank} नंबर पर रहे।${bid.emd_paid ? " EMD वापस आना है।" : ""}`,
+				`రాశాను: ${change.rank}వ స్థానం.${bid.emd_paid ? " EMD తిరిగి రావాలి." : ""}`,
+				`Recorded: placed ${change.rank}.${bid.emd_paid ? " The EMD is due back." : ""}`,
+			);
+		}
+		case "approve":
+		case "reject": {
+			const yes = change.kind === "approve";
+			changeRequest(
+				change.requestId,
+				{ status: yes ? "approved" : "rejected", answered_at: now },
+				log,
+			);
+			return yes
+				? say(
+						lang,
+						"मंज़ूर कर दिया। Agent को बता दिया।",
+						"ఆమోదించాను. Agentకు తెలియజేశాను.",
+						"Approved. The agent has been told.",
+					)
+				: say(
+						lang,
+						"मना कर दिया। Agent को बता दिया।",
+						"తిరస్కరించాను. Agentకు తెలియజేశాను.",
+						"Rejected. The agent has been told.",
 					);
 		}
 		case "reset":

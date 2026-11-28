@@ -4,9 +4,11 @@ import { eligibility } from "@/domain/eligibility";
 import {
 	SAMPLE_CREDENTIALS,
 	SAMPLE_PROFILE,
+	sampleRequests,
 	sampleTenders,
 } from "@/domain/sample";
 import { bandOf, scoreAll } from "@/domain/scoring";
+import { todayFigures } from "@/domain/today";
 
 const tenders = sampleTenders();
 const byId = (id: string) => {
@@ -57,5 +59,28 @@ describe("eligibility (C4)", () => {
 	it("an Andhra Pradesh state-portal tender needs a service centre there", () => {
 		const e = eligibility(byId("t03"), SAMPLE_CREDENTIALS);
 		expect(e.gaps.map((g) => g.key)).toContain("office");
+	});
+});
+
+describe("today's figures (overview and sidebar counts)", () => {
+	const scored = scoreAll(sampleTenders(), SAMPLE_PROFILE);
+	const f = todayFigures(scored, sampleRequests());
+
+	it("counts new matches, waiting approvals and running bids", () => {
+		expect(f.newMatches).toBe(
+			scored.filter((t) => t.status === "new" && t.band === "matched").length,
+		);
+		expect(f.waiting).toBe(3);
+		expect(f.running).toBeGreaterThan(0);
+	});
+
+	it("lists what closes within 3 days, soonest first, never a closed one", () => {
+		expect(f.closingSoon.length).toBeGreaterThan(0);
+		for (const t of f.closingSoon) {
+			expect(t.days_to_close).toBeGreaterThanOrEqual(0);
+			expect(t.days_to_close).toBeLessThanOrEqual(3);
+		}
+		const days = f.closingSoon.map((t) => t.days_to_close);
+		expect(days).toEqual([...days].sort((a, b) => a - b));
 	});
 });

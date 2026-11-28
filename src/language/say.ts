@@ -1,6 +1,6 @@
 // How replies are worded and spoken in each language (F15): amounts in crore / lakh / hazaar, dates
 // with the weekday and the days left, urgency first. Hindi replies are in Devanagari (it sounds right with
-// Hindi voices), keeping the English words people use (tender, EMD, match). Telugu replies in Telugu.
+// Hindi voices), keeping the English words people use (tender, EMD, match). Telugu replies in Telugu, Kannada in Kannada.
 import type { Check, Language, Profile, ScoredTender } from "@/domain/types";
 
 type Words = { crore: string; lakh: string; thousand: string; rupees: string };
@@ -8,6 +8,7 @@ type Words = { crore: string; lakh: string; thousand: string; rupees: string };
 const UNITS: Record<Language, Words> = {
 	hi: { crore: "करोड़", lakh: "लाख", thousand: "हज़ार", rupees: "रुपये" },
 	te: { crore: "కోట్లు", lakh: "లక్షలు", thousand: "వేలు", rupees: "రూపాయలు" },
+	kn: { crore: "ಕೋಟಿ", lakh: "ಲಕ್ಷ", thousand: "ಸಾವಿರ", rupees: "ರೂಪಾಯಿ" },
 	en: { crore: "crore", lakh: "lakh", thousand: "thousand", rupees: "rupees" },
 };
 
@@ -47,6 +48,7 @@ export function amount(rupees: number, lang: Language): string {
 const LOCALE: Record<Language, string> = {
 	hi: "hi-IN",
 	te: "te-IN",
+	kn: "kn-IN",
 	en: "en-IN",
 };
 
@@ -82,6 +84,13 @@ export function daysLeft(days: number, lang: Language): string {
 			two: "ఎల్లుండి ముగుస్తుంది",
 			n: (n: number) => `${n} రోజులు మిగిలాయి`,
 		},
+		kn: {
+			closed: "ಮುಗಿದಿದೆ",
+			today: "ಇಂದು ಮುಗಿಯುತ್ತದೆ",
+			one: "ನಾಳೆ ಮುಗಿಯುತ್ತದೆ",
+			two: "ನಾಡಿದ್ದು ಮುಗಿಯುತ್ತದೆ",
+			n: (n: number) => `${n} ದಿನ ಉಳಿದಿದೆ`,
+		},
 		en: {
 			closed: "already closed",
 			today: "closes today",
@@ -101,6 +110,9 @@ const ORD: Record<Language, (n: number) => string> = {
 	hi: (n) =>
 		["", "पहला", "दूसरा", "तीसरा", "चौथा", "पाँचवाँ", "छठा"][n] ?? `${n} नंबर`,
 	te: (n) => ["", "మొదటిది", "రెండోది", "మూడోది", "నాలుగోది", "ఐదోది", "ఆరోది"][n] ?? `${n}వది`,
+	kn: (n) =>
+		["", "ಮೊದಲನೆಯದು", "ಎರಡನೆಯದು", "ಮೂರನೆಯದು", "ನಾಲ್ಕನೆಯದು", "ಐದನೆಯದು", "ಆರನೆಯದು"][n] ??
+		`${n}ನೆಯದು`,
 	en: (n) =>
 		["", "First", "Second", "Third", "Fourth", "Fifth", "Sixth"][n] ??
 		`Number ${n}`,
@@ -111,6 +123,7 @@ export function tenderName(t: ScoredTender, lang: Language): string {
 	const subject = t.category;
 	if (lang === "hi") return `${t.buyer_short} वाला ${subject} tender`;
 	if (lang === "te") return `${t.buyer_short} ${subject} టెండర్`;
+	if (lang === "kn") return `${t.buyer_short} ${subject} ಟೆಂಡರ್`;
 	return `the ${t.buyer_short} ${subject} tender`;
 }
 
@@ -121,6 +134,8 @@ export function listItem(t: ScoredTender, n: number, lang: Language): string {
 		return `${ORD.hi(n)}: ${t.buyer_short}, ${t.title}। ${amount(t.value, "hi")}, ${daysLeft(t.days_to_close, "hi")}${urgent ? ", जल्दी" : ""}। ${t.score}% match।`;
 	if (lang === "te")
 		return `${ORD.te(n)}: ${t.buyer_short}, ${t.title}. ${amount(t.value, "te")}, ${daysLeft(t.days_to_close, "te")}. ${t.score}% match.`;
+	if (lang === "kn")
+		return `${ORD.kn(n)}: ${t.buyer_short}, ${t.title}. ${amount(t.value, "kn")}, ${daysLeft(t.days_to_close, "kn")}${urgent ? ", ತುರ್ತು" : ""}. ${t.score}% match.`;
 	return `${ORD.en(n)}: ${t.buyer_short}, ${t.title}. ${amount(t.value, "en")}, ${daysLeft(t.days_to_close, "en")}${urgent ? ", urgent" : ""}. ${t.score}% match.`;
 }
 
@@ -188,6 +203,31 @@ export function checkWords(
 			},
 			unknown: "తెలియదు",
 		},
+		kn: {
+			category: {
+				pass: `${hits} ನಿಮ್ಮ ಕೆಲಸ`,
+				fail: `${t.category} ನಿಮ್ಮ ಕೆಲಸದಲ್ಲಿ ಇಲ್ಲ`,
+			},
+			excluded: { fail: `${hits} ನೀವು ಮಾಡುವುದಿಲ್ಲ` },
+			value: {
+				pass: `ಮೌಲ್ಯ ${v(t.value)}, ನಿಮ್ಮ ವ್ಯಾಪ್ತಿಯಲ್ಲಿದೆ`,
+				above: `ಮೌಲ್ಯ ${v(t.value)}, ನಿಮ್ಮ ವ್ಯಾಪ್ತಿಗಿಂತ ಹೆಚ್ಚು`,
+				below: `ಮೌಲ್ಯ ${v(t.value)}, ನಿಮ್ಮ ವ್ಯಾಪ್ತಿಗಿಂತ ಕಡಿಮೆ`,
+			},
+			emd: {
+				pass: `EMD ${v(t.emd)}, ನಿಮ್ಮ ಮಿತಿಯೊಳಗಿದೆ`,
+				fail: `EMD ${v(t.emd)}, ನಿಮ್ಮ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು`,
+			},
+			location: {
+				pass: `${t.location}, ${t.state}ನಲ್ಲಿದೆ`,
+				fail: `${t.state} ನಿಮ್ಮ ರಾಜ್ಯಗಳಲ್ಲಿ ಇಲ್ಲ`,
+			},
+			time: {
+				pass: daysLeft(t.days_to_close, "kn"),
+				fail: `ಸಮಯ ಕಡಿಮೆ: ${daysLeft(t.days_to_close, "kn")}`,
+			},
+			unknown: "ಗೊತ್ತಿಲ್ಲ",
+		},
 		en: {
 			category: {
 				pass: `${hits} is your line of work`,
@@ -239,6 +279,6 @@ export function checkWords(
 /** Join a list the way each language does: "A, B और C". */
 export function joinList(items: string[], lang: Language): string {
 	if (items.length <= 1) return items.join("");
-	const and = { hi: "और", te: "మరియు", en: "and" }[lang];
+	const and = { hi: "और", te: "మరియు", kn: "ಮತ್ತು", en: "and" }[lang];
 	return `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
 }

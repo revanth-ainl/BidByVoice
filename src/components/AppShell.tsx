@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Brand } from "./Brand";
+import { ConnectionChip } from "./ConnectionChip";
 import { IconClock, IconList, IconMic } from "./icons";
 import { ThemeToggle } from "./ThemeToggle";
 import { cx } from "./ui";
@@ -80,10 +81,7 @@ export function AppShell({
 						Find bids for your company, by voice
 					</span>
 					<div className="ml-auto flex items-center gap-2">
-						<span className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted sm:inline-flex">
-							<span aria-hidden className="size-1.5 rounded-full bg-warn" />
-							Sample data
-						</span>
+						<ConnectionChip />
 						{topBarExtra}
 						<ThemeToggle />
 					</div>

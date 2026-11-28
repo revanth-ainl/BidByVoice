@@ -17,7 +17,6 @@ import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons } from "@/domain/scoring";
 import {
 	BAND_LABEL,
-	BID_STATUS_LABEL,
 	type CheckResult,
 	NFU_REASONS,
 	PORTAL_NAME,
@@ -26,7 +25,13 @@ import {
 import { markSeen } from "@/state/store";
 import { IconCheck, IconMic, IconQuestion, IconX } from "../icons";
 import { ButtonLink, cx } from "../ui";
-import { FlagText, MatchScore, placeLine, sourceLine } from "./parts";
+import {
+	FlagText,
+	MatchScore,
+	placeLine,
+	StatusLabel,
+	sourceLine,
+} from "./parts";
 
 const CHECK_LABEL: Record<string, string> = {
 	category: "What you do",
@@ -192,7 +197,7 @@ export function TenderDrawer({
 									<span>{BAND_LABEL[tender.band]}</span>
 									{b && (
 										<span className="font-medium text-ink">
-											{BID_STATUS_LABEL[b.bid_status]}
+											<StatusLabel status={b.bid_status} />
 										</span>
 									)}
 									{tender.status === "not_for_us" && <span>Not for us</span>}
@@ -251,7 +256,9 @@ export function TenderDrawer({
 								<Group title="Our bid">
 									<dl className="divide-y divide-border">
 										<Row label="Bid">{b.bid_id}</Row>
-										<Row label="Status">{BID_STATUS_LABEL[b.bid_status]}</Row>
+										<Row label="Status">
+											<StatusLabel status={b.bid_status} />
+										</Row>
 										{b.decision && (
 											<Row label="Decision">
 												{b.decision === "go" ? "Go" : "No-Go"}

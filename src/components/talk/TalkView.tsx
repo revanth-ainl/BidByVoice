@@ -14,7 +14,6 @@ import { daysLeftText, inrShort, isUrgent } from "@/domain/format";
 import { todayFigures } from "@/domain/today";
 import {
 	type ActivitySource,
-	BID_STATUS_LABEL,
 	LANGUAGE_LABEL,
 	type Language,
 	type PendingRequest,
@@ -45,7 +44,7 @@ import {
 } from "../icons";
 import { LogoMark } from "../Logo";
 import { PageActions } from "../PageActions";
-import { sourceLine } from "../tenders/parts";
+import { StatusLabel, sourceLine } from "../tenders/parts";
 import { Button, cx } from "../ui";
 import { MicStatus, MicToggle } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
@@ -88,7 +87,11 @@ function TenderList({
 								</span>
 							</span>
 							<span className="shrink-0 text-right text-[13px] tabular-nums text-muted">
-								{t.bid ? BID_STATUS_LABEL[t.bid.bid_status] : `${t.score}%`}
+								{t.bid ? (
+									<StatusLabel status={t.bid.bid_status} />
+								) : (
+									`${t.score}%`
+								)}
 							</span>
 							<IconChevronRight className="size-4 shrink-0 text-muted/60" />
 						</Link>

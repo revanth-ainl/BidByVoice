@@ -67,7 +67,7 @@ export function LanguagePicker({ className }: { className?: string }) {
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				aria-label={`Languages you speak: ${names.join(" and ")}`}
-				className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fill pl-3 pr-2.5 text-[13px] font-medium text-ink hover:brightness-[0.97] dark:hover:brightness-125"
+				className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-fill pl-3 pr-2.5 text-[13px] font-medium text-ink hover:brightness-[0.97] dark:hover:brightness-125"
 			>
 				<IconGlobe className="size-4 text-muted" />
 				{names.join(" · ")}

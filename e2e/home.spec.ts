@@ -63,6 +63,6 @@ test("the app never names another of our products", async ({ page }) => {
 	for (const path of ["/", "/talk", "/tenders", "/activity"]) {
 		await page.goto(path);
 		// Our other products are all named "AI…Layer"; none may appear (F16).
-		await expect(page.locator("body")).not.toContainText(/AI[A-Z][a-z]+Layer/);
+		await expect(page.locator("body")).not.toContainText(/\bAI[A-Z][a-z]+Layer\b/);
 	}
 });

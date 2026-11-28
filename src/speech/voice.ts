@@ -8,6 +8,8 @@ import {
 	type SpeechErrorKind,
 } from "./engine";
 import { HybridSpeech } from "./hybrid";
+import { headphonesInUse, openMic, watchForSpeech } from "./recorder";
+import { getVoiceSettings } from "./settings";
 
 export type MicState = "ready" | "listening" | "understanding" | "speaking";
 
@@ -66,7 +68,14 @@ export function onHeard(handler: FinalHandler | null) {
 	onFinal = handler;
 }
 
+/** The language the user was last listened to in: barge-in listens in the same one. */
+let listenLanguage: Language | null = null;
+let stopWatching: (() => void) | null = null;
+
 export function listen(language: Language) {
+	listenLanguage = language;
+	stopWatching?.();
+	stopWatching = null;
 	const e = getEngine();
 	if (snapshot.state === "speaking") e.cancelSpeech();
 	if (stopListening) return;
@@ -142,11 +151,38 @@ export function toggle(language: Language) {
 export async function speak(text: string, language: Language) {
 	const e = getEngine();
 	set({ state: "speaking", interim: "" });
+	void startBargeIn(language);
 	await e.speak(text, language, snapshot.rate);
+	stopWatching?.();
+	stopWatching = null;
 	if (snapshot.state === "speaking") set({ state: "ready" });
 }
 
+/** Barge-in (BBV-69): while a reply plays, starting to speak stops it and listens. Off unless chosen. */
+async function startBargeIn(language: Language) {
+	const mode = getVoiceSettings().prefs.bargeIn;
+	if (mode === "off" || typeof navigator === "undefined") return;
+	if (mode === "headphones" && !(await headphonesInUse())) return;
+	let stream: MediaStream;
+	try {
+		stream = await openMic();
+	} catch {
+		return;
+	}
+	if (snapshot.state !== "speaking") {
+		for (const t of stream.getTracks()) t.stop();
+		return;
+	}
+	stopWatching = watchForSpeech(stream, () => {
+		stopWatching = null;
+		stopSpeaking();
+		listen(listenLanguage ?? language);
+	});
+}
+
 export function stopSpeaking() {
+	stopWatching?.();
+	stopWatching = null;
 	getEngine().cancelSpeech();
 	if (snapshot.state === "speaking") set({ state: "ready" });
 }

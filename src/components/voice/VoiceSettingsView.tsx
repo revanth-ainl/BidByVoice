@@ -13,7 +13,7 @@ import {
 	voicesFor,
 } from "@/speech/catalog";
 import { RESULT_WORDS } from "@/speech/errors";
-import { type Choice, candidates, hasKey } from "@/speech/resolve";
+import { type Choice, candidates, hasKey, liveReady } from "@/speech/resolve";
 import {
 	current,
 	type Health,
@@ -23,6 +23,8 @@ import {
 	saveKey,
 	setBargeIn,
 	setChoice,
+	setLive,
+	setLiveMaxMinutes,
 	setSoftLimit,
 	setVoiceChoice,
 	spend,
@@ -30,6 +32,7 @@ import {
 	useVoiceSettings,
 } from "@/speech/settings";
 import { getEngine } from "@/speech/voice";
+import { useDemoSelect } from "@/state/store";
 import { IconShield, IconSpeaker } from "../icons";
 import { Button, cx } from "../ui";
 
@@ -440,6 +443,81 @@ function LanguageRow({ language }: { language: Language }) {
 	);
 }
 
+function LiveSection() {
+	const s = useVoiceSettings();
+	const languages = useDemoSelect((d) => d.languages) ?? ["hi", "en"];
+	const can = liveReady({ ...s.prefs, live: true }, s.keys, languages);
+	const [test, setTest] = useState<string | null>(null);
+	const on = s.prefs.live && Boolean(can.provider);
+	return (
+		<Section
+			title="Live conversation"
+			note="One continuous conversation with a voice model: it listens and answers with almost no delay. Every answer still comes from BidByVoice, and a change is saved only after your spoken yes."
+		>
+			<div className="space-y-3 rounded-2xl bg-card px-5 py-4 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+				<label className="flex items-center gap-3">
+					<input
+						type="checkbox"
+						checked={on}
+						disabled={!can.provider}
+						onChange={(e) => setLive(e.target.checked)}
+						className="size-4 accent-voice-solid"
+					/>
+					<span className="text-[15px] font-medium">
+						Use Live when I tap the mic
+					</span>
+				</label>
+				<p className="text-[13px] text-muted">
+					{can.provider
+						? `With ${provider(can.provider).name}, for ${languages.map((l) => LANGUAGE_LABEL[l]).join(" and ")}. Off by default; paid by the minute.`
+						: can.reason}
+				</p>
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<label className="inline-flex items-center gap-2 text-[13px] text-muted">
+						End a session after
+						<input
+							type="number"
+							min={1}
+							max={60}
+							defaultValue={s.prefs.liveMaxMinutes}
+							onBlur={(e) => setLiveMaxMinutes(Number(e.target.value))}
+							aria-label="Minutes before a Live session ends"
+							className="h-8 w-16 rounded-lg bg-fill px-2 text-ink"
+						/>
+						minutes
+					</label>
+					{can.provider && (
+						<span className="inline-flex items-center gap-2">
+							<Button
+								size="sm"
+								onClick={async () => {
+									setTest("Testing…");
+									const res = await fetch("/api/realtime/session", {
+										method: "POST",
+										headers: { "Content-Type": "application/json" },
+										body: JSON.stringify({ provider: can.provider, languages }),
+									}).catch(() => null);
+									const d = (await res?.json().catch(() => null)) as {
+										error?: keyof typeof RESULT_WORDS;
+									} | null;
+									setTest(
+										res?.ok
+											? RESULT_WORDS.ok
+											: RESULT_WORDS[d?.error ?? "unreachable"],
+									);
+								}}
+							>
+								Test Live
+							</Button>
+							{test && <span className="text-[12px] text-muted">{test}</span>}
+						</span>
+					)}
+				</div>
+			</div>
+		</Section>
+	);
+}
+
 function UsageSection() {
 	const s = useVoiceSettings();
 	const used = CATALOG.filter((p) => s.usage[p.id] || s.prefs.softLimit[p.id]);
@@ -455,7 +533,7 @@ function UsageSection() {
 			) : (
 				<ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
 					{used.map((p) => {
-						const u = s.usage[p.id] ?? { seconds: 0, chars: 0 };
+						const u = s.usage[p.id] ?? { seconds: 0, chars: 0, liveSeconds: 0 };
 						const cur = p.price?.currency ?? "USD";
 						return (
 							<li
@@ -464,6 +542,9 @@ function UsageSection() {
 							>
 								<span className="w-28 font-medium">{p.name}</span>
 								<span className="text-muted">
+									{u.liveSeconds
+										? `${Math.round(u.liveSeconds / 60)} min Live · `
+										: ""}
 									{Math.round(u.seconds)} s listened ·{" "}
 									{u.chars.toLocaleString("en-IN")} characters spoken
 								</span>
@@ -592,6 +673,8 @@ export function VoiceSettingsView() {
 						))}
 					</fieldset>
 				</Section>
+
+				<LiveSection />
 
 				<UsageSection />
 

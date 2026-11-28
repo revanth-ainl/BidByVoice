@@ -1,0 +1,608 @@
+"use client";
+// Settings → Voice (BBV-58, 59, 60, 69, 70): who listens and who speaks. The browser is free and always
+// there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
+// "set" and the last characters. Everything shown here comes from the same resolver the app uses.
+import { useEffect, useState } from "react";
+import { LANGUAGE_LABEL, type Language } from "@/domain/types";
+import {
+	CATALOG,
+	type ProviderId,
+	type ProviderInfo,
+	provider,
+	type VoiceKind,
+	voicesFor,
+} from "@/speech/catalog";
+import { RESULT_WORDS } from "@/speech/errors";
+import { type Choice, candidates, hasKey } from "@/speech/resolve";
+import {
+	current,
+	type Health,
+	loadVoiceSettings,
+	removeKey,
+	resetUsage,
+	saveKey,
+	setBargeIn,
+	setChoice,
+	setSoftLimit,
+	setVoiceChoice,
+	spend,
+	testProvider,
+	useVoiceSettings,
+} from "@/speech/settings";
+import { getEngine } from "@/speech/voice";
+import { IconShield, IconSpeaker } from "../icons";
+import { Button, cx } from "../ui";
+
+const LANGS: Language[] = ["hi", "te", "kn", "en"];
+
+const SAMPLE: Record<Language, string> = {
+	hi: "आज 3 नए matched tender हैं।",
+	te: "ఈ రోజు 3 కొత్త matched టెండర్లు ఉన్నాయి.",
+	kn: "ಇವತ್ತು 3 ಹೊಸ matched ಟೆಂಡರ್‌ಗಳಿವೆ.",
+	en: "There are 3 new matched tenders today.",
+};
+
+function Section({
+	title,
+	note,
+	children,
+}: {
+	title: string;
+	note?: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<section className="mt-10 first:mt-0">
+			<h2 className="text-[17px] font-semibold">{title}</h2>
+			{note && <p className="mt-1 text-[13px] text-muted">{note}</p>}
+			<div className="mt-3">{children}</div>
+		</section>
+	);
+}
+
+function Dot({ tone }: { tone: "ok" | "idle" | "bad" | "off" }) {
+	return (
+		<span
+			aria-hidden
+			className={cx(
+				"inline-block size-2 shrink-0 rounded-full",
+				tone === "ok" && "bg-success",
+				tone === "idle" && "bg-voice-solid",
+				tone === "bad" && "bg-danger",
+				tone === "off" && "bg-muted/40",
+			)}
+		/>
+	);
+}
+
+function money(n: number, currency: "USD" | "INR") {
+	return new Intl.NumberFormat("en-IN", {
+		style: "currency",
+		currency,
+		maximumFractionDigits: n < 1 ? 3 : 2,
+	}).format(n);
+}
+
+function useInUse(): Set<ProviderId> {
+	// Reading the store re-renders the caller when choices or keys change.
+	useVoiceSettings();
+	const ids = new Set<ProviderId>();
+	for (const l of LANGS)
+		for (const k of ["listen", "speak"] as VoiceKind[])
+			ids.add(current(k, l).provider);
+	return ids;
+}
+
+function TestButton({ p, kind }: { p: ProviderInfo; kind: VoiceKind }) {
+	const s = useVoiceSettings();
+	const [busy, setBusy] = useState(false);
+	const h: Health | undefined = s.health[`${p.id}:${kind}`];
+	const lang = (p[kind]?.languages[0] ?? "en") as Language;
+	return (
+		<span className="inline-flex items-center gap-2">
+			<Button
+				size="sm"
+				disabled={busy}
+				onClick={async () => {
+					setBusy(true);
+					await testProvider(p.id, kind, lang);
+					setBusy(false);
+				}}
+			>
+				{busy
+					? "Testing…"
+					: kind === "listen"
+						? "Test listening"
+						: "Test speaking"}
+			</Button>
+			{h && !busy && (
+				<span
+					className={cx(
+						"text-[12px]",
+						h.result === "ok" ? "text-success" : "text-danger",
+					)}
+					aria-live="polite"
+				>
+					{RESULT_WORDS[h.result]}
+					{h.result === "ok" && h.ms !== undefined ? ` · ${h.ms} ms` : ""}
+				</span>
+			)}
+		</span>
+	);
+}
+
+function KeyField({ p }: { p: ProviderInfo }) {
+	const s = useVoiceSettings();
+	const family = p.keyFamily;
+	const k = family ? s.keys[family] : undefined;
+	const [editing, setEditing] = useState(false);
+	const [value, setValue] = useState("");
+	const [region, setRegion] = useState(k?.region ?? "");
+	const [show, setShow] = useState(false);
+	const [msg, setMsg] = useState<string | null>(null);
+	const [confirmRemove, setConfirmRemove] = useState(false);
+	if (!family) return null;
+	const shared = CATALOG.filter((x) => x.keyFamily === family && x.id !== p.id);
+
+	if (k?.set && !editing)
+		return (
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+				<span className="text-[13px]">
+					Key set <span className="font-mono text-muted">••••{k.tail}</span>
+					{p.needsRegion && k.region ? ` · ${k.region}` : ""}
+					<span className="text-muted">
+						{k.source === "server"
+							? " · from the server's settings"
+							: " · saved in this browser"}
+					</span>
+				</span>
+				{k.source === "typed" && (
+					<>
+						<Button size="sm" onClick={() => setEditing(true)}>
+							Replace
+						</Button>
+						{confirmRemove ? (
+							<span className="inline-flex items-center gap-2 text-[12px] text-muted">
+								Remove it? {p.name} stops being used
+								{shared.length
+									? ` (also for ${shared.map((x) => x.name).join(", ")})`
+									: ""}
+								.
+								<Button
+									size="sm"
+									variant="primary"
+									onClick={async () => {
+										await removeKey(family);
+										setConfirmRemove(false);
+									}}
+								>
+									Remove
+								</Button>
+								<Button size="sm" onClick={() => setConfirmRemove(false)}>
+									Cancel
+								</Button>
+							</span>
+						) : (
+							<Button size="sm" onClick={() => setConfirmRemove(true)}>
+								Remove
+							</Button>
+						)}
+					</>
+				)}
+			</div>
+		);
+
+	return (
+		<form
+			className="flex flex-wrap items-center gap-2"
+			onSubmit={async (e) => {
+				e.preventDefault();
+				setMsg(null);
+				const r = await saveKey(family, value, p.needsRegion ? region : null);
+				if (r === "saved") {
+					setValue("");
+					setEditing(false);
+					setShow(false);
+				} else
+					setMsg(
+						r === "key_format"
+							? "That doesn't look like a key (no spaces, at least 8 characters)."
+							: r === "region_format"
+								? "Region looks wrong, e.g. centralindia."
+								: "Couldn't save the key. Try again.",
+					);
+			}}
+		>
+			<label className="sr-only" htmlFor={`key-${p.id}`}>
+				{p.name} API key
+			</label>
+			<input
+				id={`key-${p.id}`}
+				type={show ? "text" : "password"}
+				value={value}
+				onChange={(e) => setValue(e.target.value)}
+				placeholder="Paste your API key"
+				autoComplete="off"
+				spellCheck={false}
+				className="h-9 min-w-0 flex-1 rounded-[10px] bg-fill px-3 font-mono text-[13px] placeholder:font-sans placeholder:text-muted sm:max-w-xs"
+			/>
+			{p.needsRegion && (
+				<>
+					<label className="sr-only" htmlFor={`region-${p.id}`}>
+						{p.name} region
+					</label>
+					<input
+						id={`region-${p.id}`}
+						value={region}
+						onChange={(e) => setRegion(e.target.value)}
+						placeholder="Region, e.g. centralindia"
+						className="h-9 w-48 rounded-[10px] bg-fill px-3 text-[13px] placeholder:text-muted"
+					/>
+				</>
+			)}
+			<Button size="sm" onClick={() => setShow((v) => !v)} aria-pressed={show}>
+				{show ? "Hide" : "Show"}
+			</Button>
+			<Button
+				size="sm"
+				variant="primary"
+				type="submit"
+				disabled={!value.trim()}
+			>
+				Save key
+			</Button>
+			{editing && (
+				<Button size="sm" onClick={() => setEditing(false)}>
+					Cancel
+				</Button>
+			)}
+			{msg && <p className="w-full text-[12px] text-danger">{msg}</p>}
+		</form>
+	);
+}
+
+function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
+	const s = useVoiceSettings();
+	const keyed = hasKey(p.id, s.keys);
+	const problems = (["listen", "speak"] as VoiceKind[])
+		.map((k) => s.health[`${p.id}:${k}`])
+		.filter((h): h is Health => Boolean(h && h.result !== "ok"));
+	const tone = !keyed ? "off" : problems.length ? "bad" : inUse ? "ok" : "idle";
+	const status = !keyed
+		? "Key not set"
+		: problems.length
+			? RESULT_WORDS[problems[0].result]
+			: inUse
+				? "In use"
+				: "Ready";
+	const langs = [
+		...new Set([...(p.listen?.languages ?? []), ...(p.speak?.languages ?? [])]),
+	];
+	return (
+		<li className="px-5 py-4">
+			<div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+				<div className="min-w-0 flex-1">
+					<p className="flex items-center gap-2 text-[15px] font-semibold">
+						{p.name}
+						{p.id === "browser" && (
+							<span className="rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-semibold text-muted">
+								Default · free
+							</span>
+						)}
+					</p>
+					<p className="mt-0.5 text-[13px] text-muted">{p.blurb}</p>
+					<p className="mt-1 text-[12px] text-muted">
+						{[p.listen && "Listens", p.speak && "Speaks"]
+							.filter(Boolean)
+							.join(" and ")}{" "}
+						· {langs.map((l) => LANGUAGE_LABEL[l]).join(", ")}
+						{p.price &&
+							` · about ${[
+								p.price.listenPerMin !== undefined &&
+									`${money(p.price.listenPerMin, p.price.currency)}/min listening`,
+								p.price.speakPer1k !== undefined &&
+									`${money(p.price.speakPer1k, p.price.currency)}/1,000 characters spoken`,
+							]
+								.filter(Boolean)
+								.join(", ")}`}
+					</p>
+				</div>
+				<span className="inline-flex items-center gap-1.5 text-[13px]">
+					<Dot tone={p.id === "browser" ? (inUse ? "ok" : "idle") : tone} />
+					{p.id === "browser" ? (inUse ? "In use" : "Ready") : status}
+				</span>
+			</div>
+			{p.keyFamily && (
+				<div className="mt-3 space-y-3">
+					<KeyField p={p} />
+					{keyed && (
+						<div className="flex flex-wrap gap-x-4 gap-y-2">
+							{p.listen && <TestButton p={p} kind="listen" />}
+							{p.speak && <TestButton p={p} kind="speak" />}
+						</div>
+					)}
+					{!keyed && p.signupUrl && (
+						<a
+							href={p.signupUrl}
+							target="_blank"
+							rel="noreferrer"
+							className="inline-block text-[13px] font-medium text-voice hover:underline"
+						>
+							Get a key ↗
+						</a>
+					)}
+				</div>
+			)}
+		</li>
+	);
+}
+
+function ChoiceSelect({
+	kind,
+	language,
+}: {
+	kind: VoiceKind;
+	language: Language;
+}) {
+	const s = useVoiceSettings();
+	const choice: Choice = s.prefs[kind][language] ?? "auto";
+	const used = current(kind, language).provider;
+	const options = candidates(kind, language, s.fake);
+	return (
+		<label className="block">
+			<span className="sr-only">
+				{kind === "listen" ? "Listening" : "Speaking"} in{" "}
+				{LANGUAGE_LABEL[language]}
+			</span>
+			<select
+				value={choice}
+				onChange={(e) => setChoice(kind, language, e.target.value as Choice)}
+				className="h-9 w-full rounded-[10px] bg-fill px-2.5 text-[13px]"
+			>
+				<option value="auto">Automatic ({provider(used).name})</option>
+				{options.map((id) => (
+					<option key={id} value={id} disabled={!hasKey(id, s.keys)}>
+						{provider(id).name}
+						{hasKey(id, s.keys) ? "" : " (key not set)"}
+					</option>
+				))}
+			</select>
+		</label>
+	);
+}
+
+function LanguageRow({ language }: { language: Language }) {
+	useVoiceSettings();
+	const speak = current("speak", language);
+	const listen = current("listen", language);
+	const voices = voicesFor(speak.provider, language);
+	return (
+		<tr className="align-top">
+			<th
+				scope="row"
+				className="py-3 pl-5 pr-3 text-left text-[15px] font-medium"
+				lang={language}
+			>
+				{LANGUAGE_LABEL[language]}
+			</th>
+			<td className="px-3 py-3">
+				<ChoiceSelect kind="listen" language={language} />
+				<p className="mt-1 text-[12px] text-muted">
+					In use: {provider(listen.provider).name}
+				</p>
+			</td>
+			<td className="px-3 py-3">
+				<ChoiceSelect kind="speak" language={language} />
+				<p className="mt-1 text-[12px] text-muted">
+					In use: {provider(speak.provider).name}
+				</p>
+			</td>
+			<td className="py-3 pl-3 pr-5">
+				<div className="flex items-center gap-2">
+					{voices.length > 0 ? (
+						<label className="min-w-0 flex-1">
+							<span className="sr-only">
+								Voice for {LANGUAGE_LABEL[language]}
+							</span>
+							<select
+								value={speak.voice ?? ""}
+								onChange={(e) =>
+									setVoiceChoice(speak.provider, language, e.target.value)
+								}
+								className="h-9 w-full rounded-[10px] bg-fill px-2.5 text-[13px]"
+							>
+								{voices.map((v) => (
+									<option key={v.id} value={v.id}>
+										{v.name}
+									</option>
+								))}
+							</select>
+						</label>
+					) : (
+						<span className="min-w-0 flex-1 text-[13px] text-muted">
+							This device's voice
+						</span>
+					)}
+					<Button
+						size="sm"
+						aria-label={`Play a sample in ${LANGUAGE_LABEL[language]}`}
+						onClick={() => {
+							getEngine().cancelSpeech();
+							void getEngine().speak(SAMPLE[language], language, 1);
+						}}
+					>
+						<IconSpeaker className="size-4" />
+						Play
+					</Button>
+				</div>
+			</td>
+		</tr>
+	);
+}
+
+function UsageSection() {
+	const s = useVoiceSettings();
+	const used = CATALOG.filter(
+		(p) => p.price && (s.usage[p.id] || s.prefs.softLimit[p.id]),
+	);
+	return (
+		<Section
+			title="Usage and cost"
+			note="Counted in this browser. Estimates from list prices; your provider's bill is what counts."
+		>
+			{used.length === 0 ? (
+				<p className="rounded-2xl bg-card px-5 py-4 text-[13px] text-muted ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+					No paid voice used yet.
+				</p>
+			) : (
+				<ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+					{used.map((p) => {
+						const u = s.usage[p.id] ?? { seconds: 0, chars: 0 };
+						const cur = p.price?.currency ?? "USD";
+						return (
+							<li
+								key={p.id}
+								className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-[13px]"
+							>
+								<span className="w-28 font-medium">{p.name}</span>
+								<span className="text-muted">
+									{Math.round(u.seconds)} s listened ·{" "}
+									{u.chars.toLocaleString("en-IN")} characters spoken
+								</span>
+								<span className="font-medium tabular-nums">
+									≈ {money(spend(p.id, s.usage), cur)}
+								</span>
+								<label className="ml-auto inline-flex items-center gap-2 text-muted">
+									Stop at
+									<input
+										type="number"
+										min={0}
+										step="any"
+										defaultValue={s.prefs.softLimit[p.id] ?? ""}
+										onBlur={(e) =>
+											setSoftLimit(p.id, Number(e.target.value) || null)
+										}
+										placeholder="no limit"
+										aria-label={`Spending limit for ${p.name} in ${cur}`}
+										className="h-8 w-24 rounded-lg bg-fill px-2 text-ink"
+									/>
+									{cur}
+								</label>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+			{used.length > 0 && (
+				<button
+					type="button"
+					onClick={resetUsage}
+					className="mt-2 text-[13px] font-medium text-voice hover:underline"
+				>
+					Reset the counts
+				</button>
+			)}
+		</Section>
+	);
+}
+
+export function VoiceSettingsView() {
+	const s = useVoiceSettings();
+	const inUse = useInUse();
+	useEffect(() => {
+		void loadVoiceSettings();
+	}, []);
+	const list = CATALOG.filter((p) => !p.testOnly || s.fake);
+
+	return (
+		<div className="mx-auto max-w-4xl">
+			<p className="text-[15px] text-muted">
+				BidByVoice works with no key: the browser listens and speaks. Add a key
+				to use a paid voice for the languages it does best; if it fails or runs
+				out of credit, the browser takes over.
+			</p>
+
+			<div className="mt-8">
+				<Section title="Providers">
+					<ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+						{list.map((p) => (
+							<ProviderCard key={p.id} p={p} inUse={inUse.has(p.id)} />
+						))}
+					</ul>
+				</Section>
+
+				<Section
+					title="By language"
+					note="Automatic picks the best provider with a key for each language, else the browser."
+				>
+					<div className="overflow-x-auto rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+						<table className="w-full min-w-[640px] text-left">
+							<thead>
+								<tr className="border-b border-border text-[12px] font-medium text-muted">
+									<th scope="col" className="py-2.5 pl-5 pr-3 font-medium">
+										Language
+									</th>
+									<th scope="col" className="px-3 py-2.5 font-medium">
+										Listening
+									</th>
+									<th scope="col" className="px-3 py-2.5 font-medium">
+										Speaking
+									</th>
+									<th scope="col" className="py-2.5 pl-3 pr-5 font-medium">
+										Voice
+									</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-border">
+								{LANGS.map((l) => (
+									<LanguageRow key={l} language={l} />
+								))}
+							</tbody>
+						</table>
+					</div>
+				</Section>
+
+				<Section
+					title="Interrupting a reply"
+					note="Start speaking while a reply plays to stop it and be heard. Best with headphones, so the reply isn't heard as you."
+				>
+					<fieldset className="flex gap-0.5 rounded-[10px] bg-fill p-0.5 sm:w-fit">
+						<legend className="sr-only">Interrupt by speaking</legend>
+						{(
+							[
+								["off", "Off"],
+								["headphones", "With headphones"],
+								["on", "Always"],
+							] as const
+						).map(([v, label]) => (
+							<button
+								key={v}
+								type="button"
+								aria-pressed={s.prefs.bargeIn === v}
+								onClick={() => setBargeIn(v)}
+								className={cx(
+									"rounded-lg px-3 py-1.5 text-[13px] font-medium",
+									s.prefs.bargeIn === v
+										? "bg-card text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+										: "text-muted hover:text-ink",
+								)}
+							>
+								{label}
+							</button>
+						))}
+					</fieldset>
+				</Section>
+
+				<UsageSection />
+
+				<p className="mt-10 flex gap-2 text-[13px] leading-relaxed text-muted">
+					<IconShield className="mt-0.5 size-4 shrink-0" />
+					With the browser voice, your browser's speech service turns speech
+					into text. With a paid provider, the recorded sentence or the reply
+					text goes to that provider. BidByVoice keeps only the text, never
+					audio; keys stay on the server and are never sent to this page.
+				</p>
+			</div>
+		</div>
+	);
+}

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Tenders" };
 
 export default function Page() {
 	return (
-		<div className="mx-auto max-w-5xl">
+		<div>
 			<TendersView />
 		</div>
 	);

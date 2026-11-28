@@ -89,7 +89,7 @@ export const BID_STATUS_LABEL: Record<BidStatus, string> = {
 	no_go: "No-Go",
 	submitted: "Submitted",
 	under_evaluation: "Under evaluation",
-	awarded: "Won",
+	awarded: "Awarded",
 	lost: "Lost",
 	cancelled: "Cancelled",
 };

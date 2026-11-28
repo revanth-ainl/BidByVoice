@@ -6,6 +6,8 @@ export type RecordOptions = {
 	/** 0..1, for the level meter. */
 	onLevel?: (level: number) => void;
 	onSpeechStart?: () => void;
+	/** Every audio frame as it arrives, for streaming providers (BBV-68). */
+	onFrame?: (frame: Float32Array, sampleRate: number) => void;
 	silenceMs?: number;
 	/** Give up when nothing is said for this long. */
 	noSpeechMs?: number;
@@ -97,6 +99,7 @@ export function record(stream: MediaStream, o: RecordOptions = {}): Recording {
 				if (finished) return;
 				const frame = e.data;
 				chunks.push(frame);
+				o.onFrame?.(frame, rate);
 				let sum = 0;
 				for (let i = 0; i < frame.length; i++) sum += frame[i] * frame[i];
 				const rms = Math.sqrt(sum / frame.length);
@@ -175,4 +178,86 @@ export function wav(
 	view.setUint32(40, pcm.byteLength, true);
 	new Int16Array(buf, 44).set(pcm);
 	return new Blob([buf], { type: "audio/wav" });
+}
+
+/** One frame as 16 kHz 16-bit PCM, for streaming. */
+export function pcm16(
+	frame: Float32Array,
+	fromRate: number,
+	toRate = 16000,
+): Int16Array {
+	const ratio = fromRate / toRate;
+	const length = Math.floor(frame.length / ratio);
+	const out = new Int16Array(length);
+	for (let i = 0; i < length; i++) {
+		const start = Math.floor(i * ratio);
+		const end = Math.min(frame.length, Math.floor((i + 1) * ratio));
+		let s = 0;
+		for (let j = start; j < end; j++) s += frame[j];
+		const v = Math.max(-1, Math.min(1, s / Math.max(1, end - start)));
+		out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+	}
+	return out;
+}
+
+/** Headphones are plugged in, judging by the output device names (shown once the mic is allowed). */
+export async function headphonesInUse(): Promise<boolean> {
+	try {
+		const devices = await navigator.mediaDevices.enumerateDevices();
+		return devices.some(
+			(d) =>
+				d.kind === "audiooutput" &&
+				/head(phone|set)|earbud|earphone|airpods|buds|bluetooth/i.test(d.label),
+		);
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Barge-in (BBV-69): watch the microphone while a reply plays and call back when the user starts speaking.
+ * The echo guard: the first `graceMs` learn how loud the reply itself sounds in the mic, and speech must then
+ * stay clearly above that for `holdMs` before it counts.
+ */
+export function watchForSpeech(
+	stream: MediaStream,
+	onSpeech: () => void,
+	{ graceMs = 600, holdMs = 300 }: { graceMs?: number; holdMs?: number } = {},
+): () => void {
+	const ctx = new AudioContext();
+	const src = ctx.createMediaStreamSource(stream);
+	const analyser = ctx.createAnalyser();
+	analyser.fftSize = 1024;
+	src.connect(analyser);
+	const buf = new Float32Array(analyser.fftSize);
+	const started = performance.now();
+	let floor = 0.01;
+	let above = 0;
+	let stopped = false;
+	const stop = () => {
+		if (stopped) return;
+		stopped = true;
+		window.clearInterval(timer);
+		for (const t of stream.getTracks()) t.stop();
+		void ctx.close().catch(() => {});
+	};
+	const timer = window.setInterval(() => {
+		analyser.getFloatTimeDomainData(buf);
+		let sum = 0;
+		for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+		const rms = Math.sqrt(sum / buf.length);
+		const now = performance.now();
+		if (now - started < graceMs) {
+			floor = Math.max(floor, rms);
+			return;
+		}
+		if (rms > Math.max(0.04, floor * 3)) {
+			above += 50;
+			if (above >= holdMs) {
+				stop();
+				onSpeech();
+			}
+		} else above = Math.max(0, above - 50);
+	}, 50);
+	return stop;
 }

@@ -334,10 +334,15 @@ export function TalkView() {
 			endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 	}, [messages.length]);
 
-	const lastSuggest = useMemo(() => {
-		const last = [...messages].reverse().find((m) => m.who === "app");
-		return last?.suggest.length ? last.suggest : null;
-	}, [messages]);
+	const lastApp = useMemo(
+		() => [...messages].reverse().find((m) => m.who === "app") ?? null,
+		[messages],
+	);
+	const lastSuggest = lastApp?.suggest.length ? lastApp.suggest : null;
+	// While a change waits for yes / no, the card carries the buttons; the dock only says what to answer.
+	const waitingYes = Boolean(
+		lastApp?.confirm && lastApp.id === messages[messages.length - 1]?.id,
+	);
 	const suggestions: SampleKey[] = lastSuggest ?? FLOW;
 
 	if (!demo || !scored) {
@@ -409,33 +414,49 @@ export function TalkView() {
 
 				<div className="sticky bottom-[4.75rem] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-black/10 backdrop-blur sm:p-4 md:bottom-4">
 					<MicButton language={language} />
-					<div className="mt-3 flex items-center gap-2">
-						<span className="shrink-0 text-xs font-medium text-muted">
-							{lastSuggest ? "Try next" : "Try"}
-						</span>
-						<div
-							className={cx(
-								"flex min-w-0 flex-1 gap-2",
-								showAll
-									? "flex-wrap"
-									: "overflow-x-auto [scrollbar-width:none]",
-							)}
-						>
-							{(showAll ? suggestions : suggestions.slice(0, 5)).map((key) => (
-								<button
-									key={key}
-									type="button"
-									onClick={() => tap(key)}
-									className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
-									lang={language}
-								>
-									{sampleText(key, language)}
-								</button>
-							))}
+					{waitingYes ? (
+						<p className="mt-3 text-sm text-muted" lang={language}>
+							Answer with{" "}
+							<span className="font-medium text-ink">
+								“{sampleText("yes", language)}”
+							</span>{" "}
+							or{" "}
+							<span className="font-medium text-ink">
+								“{sampleText("no", language)}”
+							</span>
+							. Nothing is saved until you say yes.
+						</p>
+					) : (
+						<div className="mt-3 flex items-center gap-2">
+							<span className="shrink-0 text-xs font-medium text-muted">
+								{lastSuggest ? "Try next" : "Try"}
+							</span>
+							<div
+								className={cx(
+									"flex min-w-0 flex-1 gap-2",
+									showAll
+										? "flex-wrap"
+										: "overflow-x-auto [scrollbar-width:none]",
+								)}
+							>
+								{(showAll ? suggestions : suggestions.slice(0, 5)).map(
+									(key) => (
+										<button
+											key={key}
+											type="button"
+											onClick={() => tap(key)}
+											className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
+											lang={language}
+										>
+											{sampleText(key, language)}
+										</button>
+									),
+								)}
+							</div>
 						</div>
-					</div>
+					)}
 					<div className="mt-2 flex items-center justify-between gap-3 text-xs">
-						{suggestions.length > 5 ? (
+						{suggestions.length > 5 && !waitingYes ? (
 							<button
 								type="button"
 								onClick={() => setShowAll((v) => !v)}

@@ -1,8 +1,10 @@
 "use client";
 // What is wrong with speech in this browser, in plain words, with the way forward (F13).
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LANGUAGE_LABEL, type Language } from "@/domain/types";
 import type { SpeechErrorKind, Support } from "@/speech/engine";
+import { clearNotice, useVoiceSettings } from "@/speech/settings";
 import { clearError, getEngine } from "@/speech/voice";
 import { IconQuestion, IconSpeaker, IconX } from "../icons";
 
@@ -49,6 +51,7 @@ export function SpeechNotice({
 	error: SpeechErrorKind | null;
 	language: Language;
 }) {
+	const paid = useVoiceSettings();
 	const [support, setSupport] = useState<Support | null>(null);
 	const [voiceMissing, setVoiceMissing] = useState(false);
 
@@ -72,7 +75,7 @@ export function SpeechNotice({
 		: null;
 	const kind = error && error !== "aborted" ? error : standing;
 
-	if (!kind && !voiceMissing) return null;
+	if (!kind && !voiceMissing && !paid.notice) return null;
 
 	return (
 		<div className="space-y-2">
@@ -97,6 +100,31 @@ export function SpeechNotice({
 						</button>
 					)}
 				</div>
+			)}
+			{paid.notice && (
+				<p
+					className="flex items-start gap-2 px-1 text-[13px] text-muted"
+					role="status"
+				>
+					<IconSpeaker className="mt-0.5 size-4 shrink-0 text-warn" />
+					<span className="flex-1">
+						{paid.notice}{" "}
+						<Link
+							href="/voice"
+							className="font-medium text-voice hover:underline"
+						>
+							Voice settings
+						</Link>
+					</span>
+					<button
+						type="button"
+						onClick={clearNotice}
+						className="grid size-6 place-items-center rounded-md text-muted hover:bg-fill"
+						aria-label="Dismiss voice notice"
+					>
+						<IconX className="size-3.5" />
+					</button>
+				</p>
 			)}
 			{voiceMissing && (
 				<p className="flex items-start gap-2 px-1 text-[13px] text-muted">

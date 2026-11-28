@@ -217,6 +217,8 @@ export class HybridSpeech implements SpeechEngine {
 				signal: aborter.signal,
 			}).catch(() => null);
 			if (!res?.ok) throw await errorOf(res);
+			// Counted when the provider has made the audio: that is what it bills for.
+			recordUsage(id, 0, parts[i].length);
 			return res.blob();
 		};
 
@@ -250,7 +252,6 @@ export class HybridSpeech implements SpeechEngine {
 			await this.play(blob, token);
 			if (token !== this.token) return;
 			played = true;
-			recordUsage(id, 0, parts[i].length);
 			i++;
 		}
 	}

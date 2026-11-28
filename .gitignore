@@ -17,3 +17,7 @@ coverage/
 
 # System files
 .DS_Store
+
+# Demo recordings are large; they are uploaded, not committed.
+docs/demo/*.webm
+docs/demo/.recording/

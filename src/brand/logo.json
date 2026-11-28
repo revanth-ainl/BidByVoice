@@ -1,0 +1,10 @@
+{
+	"size": 64,
+	"radius": 16,
+	"from": "#8B5CF6",
+	"to": "#6D28D9",
+	"bar": "#FFFFFF",
+	"barWidth": 5,
+	"gap": 4,
+	"heights": [14, 26, 38, 24, 12]
+}

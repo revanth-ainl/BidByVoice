@@ -8,16 +8,31 @@ import {
 	applyFilter,
 	counts,
 	DEFAULT_FILTER,
+	NATURAL_ORDER,
+	type Order,
+	type Sort,
 	type TenderFilter,
 } from "@/domain/filters";
 import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
 import { todayFigures } from "@/domain/today";
-import { BID_STATUS_LABEL, type ScoredTender } from "@/domain/types";
+import type { ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
-import { IconChevronRight, IconMic, IconSearch, IconX } from "../icons";
+import {
+	IconChevronDown,
+	IconChevronRight,
+	IconMic,
+	IconSearch,
+	IconX,
+} from "../icons";
 import { PageActions } from "../PageActions";
 import { ButtonLink, cx } from "../ui";
-import { FlagText, filterChips, MatchScore, sourceLine } from "./parts";
+import {
+	FlagText,
+	filterChips,
+	MatchScore,
+	StatusLabel,
+	sourceLine,
+} from "./parts";
 import { TenderDrawer } from "./TenderDrawer";
 
 type TabKey = "matched" | "related" | "low" | "kept" | "not_for_us";
@@ -43,24 +58,87 @@ function tabFilter(f: TenderFilter, key: TabKey): TenderFilter {
 	return { ...f, view: "active", bands: [key] };
 }
 
+/** The columns: Tender, Value, EMD, Closes, [Status,] Match, and the chevron. */
 const COLS = "md:grid-cols-[minmax(0,1fr)_6rem_5.5rem_7rem_5rem_1rem]";
+const COLS_KEPT =
+	"md:grid-cols-[minmax(0,1fr)_6rem_5.5rem_7rem_9.5rem_4.5rem_1rem]";
+
+const SORT_WORDS: Record<Sort, Record<Order, string>> = {
+	score: { desc: "best match first", asc: "lowest match first" },
+	closing: { asc: "closing soonest first", desc: "closing latest first" },
+	value: { desc: "highest value first", asc: "lowest value first" },
+	emd: { desc: "highest EMD first", asc: "lowest EMD first" },
+	status: { asc: "earliest stage first", desc: "latest stage first" },
+};
+
+/** A column header that sorts the list; a second click turns the order round. */
+function SortHeader({
+	sort,
+	label,
+	filter,
+	align = "right",
+}: {
+	sort: Sort;
+	label: string;
+	filter: TenderFilter;
+	align?: "left" | "right";
+}) {
+	const active = filter.sort === sort;
+	const order = active ? (filter.order ?? NATURAL_ORDER[sort]) : null;
+	const next: Order =
+		active && order ? (order === "asc" ? "desc" : "asc") : NATURAL_ORDER[sort];
+	return (
+		<button
+			type="button"
+			onClick={() => setFilter((f) => ({ ...f, sort, order: next }))}
+			aria-label={`Sort by ${label}, ${SORT_WORDS[sort][next]}`}
+			className={cx(
+				"group inline-flex items-center gap-1 hover:text-ink",
+				align === "right" ? "justify-self-end" : "justify-self-start",
+				active && "text-ink",
+			)}
+		>
+			{label}
+			<IconChevronDown
+				aria-hidden
+				className={cx(
+					"size-3 transition-transform",
+					active ? "opacity-100" : "opacity-0 group-hover:opacity-40",
+					order === "asc" && "rotate-180",
+				)}
+			/>
+			{active && order && (
+				<span className="sr-only">(sorted, {SORT_WORDS[sort][order]})</span>
+			)}
+		</button>
+	);
+}
 
 function Row({
 	t,
+	kept,
 	onOpen,
 }: {
 	t: ScoredTender;
+	/** Our tenders: show the bid's stage in its own column. */
+	kept: boolean;
 	onOpen: (t: ScoredTender) => void;
 }) {
 	const urgent = isUrgent(t.days_to_close);
+	const today = t.days_to_close === 0;
 	return (
-		<li>
+		<li
+			className={cx(
+				today &&
+					"bg-danger-soft/60 shadow-[inset_3px_0_0_var(--color-danger)] dark:bg-danger-soft/30",
+			)}
+		>
 			<button
 				type="button"
 				onClick={() => onOpen(t)}
 				className={cx(
 					"grid w-full items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left transition-colors hover:bg-fill/60 md:px-5",
-					COLS,
+					kept ? COLS_KEPT : COLS,
 				)}
 			>
 				<span className="min-w-0">
@@ -80,12 +158,13 @@ function Row({
 						<FlagText flags={t.flags} />
 					</span>
 					{/* Phones: the figures on one line under the title. */}
-					<span className="mt-1 block text-[13px] text-muted md:hidden">
+					<span className="mt-1 flex flex-wrap items-center gap-x-1 text-[13px] text-muted md:hidden">
 						{inrShort(t.value)} · EMD {inrShort(t.emd)} ·{" "}
 						<span className={urgent ? "font-medium text-danger" : undefined}>
 							{daysLeftText(t.days_to_close)}
 						</span>{" "}
-						· {t.bid ? BID_STATUS_LABEL[t.bid.bid_status] : `${t.score}%`}
+						·{" "}
+						{t.bid ? <StatusLabel status={t.bid.bid_status} /> : `${t.score}%`}
 					</span>
 				</span>
 				<span className="hidden text-right text-[15px] tabular-nums md:block">
@@ -107,14 +186,17 @@ function Row({
 						{daysLeftText(t.days_to_close)}
 					</span>
 				</span>
+				{kept && (
+					<span className="hidden text-[13px] md:block">
+						{t.bid ? (
+							<StatusLabel status={t.bid.bid_status} />
+						) : (
+							<span className="text-muted">No bid yet</span>
+						)}
+					</span>
+				)}
 				<span className="hidden text-right text-[13px] md:block">
-					{t.bid ? (
-						<span className="font-medium">
-							{BID_STATUS_LABEL[t.bid.bid_status]}
-						</span>
-					) : (
-						<MatchScore score={t.score} band={t.band} />
-					)}
+					<MatchScore score={t.score} band={t.band} />
 				</span>
 				<IconChevronRight className="hidden size-4 text-muted/60 md:block" />
 			</button>
@@ -156,6 +238,7 @@ export function TendersView() {
 	}
 
 	const activeTab = tabOf(shownFilter);
+	const kept = activeTab === "kept";
 	const matched = scored.filter(
 		(t) => t.band === "matched" && (t.status === "new" || t.status === "seen"),
 	);
@@ -307,15 +390,22 @@ export function TendersView() {
 				<div
 					className={cx(
 						"hidden gap-x-4 border-b border-border px-5 py-2.5 text-[12px] font-medium text-muted md:grid",
-						COLS,
+						kept ? COLS_KEPT : COLS,
 					)}
-					aria-hidden
 				>
 					<span>Tender</span>
-					<span className="text-right">Value</span>
-					<span className="text-right">EMD</span>
-					<span className="text-right">Closes</span>
-					<span className="text-right">Match</span>
+					<SortHeader sort="value" label="Value" filter={shownFilter} />
+					<SortHeader sort="emd" label="EMD" filter={shownFilter} />
+					<SortHeader sort="closing" label="Closes" filter={shownFilter} />
+					{kept && (
+						<SortHeader
+							sort="status"
+							label="Status"
+							filter={shownFilter}
+							align="left"
+						/>
+					)}
+					<SortHeader sort="score" label="Match" filter={shownFilter} />
 					<span />
 				</div>
 				{list.length === 0 ? (
@@ -334,7 +424,12 @@ export function TendersView() {
 				) : (
 					<ul className="divide-y divide-border">
 						{list.map((t) => (
-							<Row key={t.id} t={t} onOpen={(x) => setOpenId(x.id)} />
+							<Row
+								key={t.id}
+								t={t}
+								kept={kept}
+								onOpen={(x) => setOpenId(x.id)}
+							/>
 						))}
 					</ul>
 				)}

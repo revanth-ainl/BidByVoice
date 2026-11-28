@@ -3,9 +3,6 @@
 import { byScore } from "./scoring";
 import type { Band, Portal, ScoredTender, StateName } from "./types";
 
-/** Closed tenders stay in the active list this many days after closing, then move out. */
-export const ARCHIVE_AFTER_DAYS = 30;
-
 export type View = "active" | "kept" | "not_for_us" | "all";
 export type Sort = "score" | "closing" | "value";
 
@@ -45,8 +42,7 @@ function inView(t: ScoredTender, view: View): boolean {
 			return true;
 		default:
 			return (
-				(t.status === "new" || t.status === "seen") &&
-				t.days_to_close >= -ARCHIVE_AFTER_DAYS
+				(t.status === "new" || t.status === "seen") && t.days_to_close >= 0
 			);
 	}
 }
@@ -89,7 +85,6 @@ export function applyFilter(
 	if (f.sort === "closing")
 		sorted.sort(
 			(a, b) =>
-				// Closed ones last.
 				Number(a.days_to_close < 0) - Number(b.days_to_close < 0) ||
 				a.days_to_close - b.days_to_close ||
 				b.score - a.score,

@@ -1,9 +1,10 @@
 "use client";
-// "Sample data · Bid platform not connected": where the tenders come from (task 27).
+// Where the tenders come from (task 27): "Sample data" while the bid platform is not connected.
 import { useEffect, useState } from "react";
 import type { Connection } from "@/data/source";
+import { cx } from "./ui";
 
-export function ConnectionChip() {
+export function ConnectionChip({ className }: { className?: string }) {
 	const [c, setC] = useState<Connection | null>(null);
 	useEffect(() => {
 		let live = true;
@@ -15,12 +16,20 @@ export function ConnectionChip() {
 			live = false;
 		};
 	}, []);
+	const connected = Boolean(c?.connected);
 	return (
 		<span
-			className="hidden items-center rounded-md bg-fill px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted sm:inline-flex"
+			className={cx("inline-flex items-center gap-1.5", className)}
 			title={c?.message ?? "Bid platform not connected; using sample data."}
 		>
-			Sample data
+			<span
+				aria-hidden
+				className={cx(
+					"size-1.5 rounded-full",
+					connected ? "bg-success" : "bg-warn",
+				)}
+			/>
+			{connected ? "Bid platform" : "Sample data"}
 		</span>
 	);
 }

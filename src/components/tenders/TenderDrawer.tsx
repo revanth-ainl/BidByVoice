@@ -123,6 +123,11 @@ function BidSection({ t }: { t: ScoredTender }) {
 		rows.push(["Won at", inr(b.awarded_value)]);
 	if (b.result === "lost" && b.our_rank)
 		rows.push(["Our rank", `L${b.our_rank}`]);
+	if (b.agent_job)
+		rows.push([
+			"Bid Manager",
+			`Working since ${dateTime(b.agent_job.started_at)}${b.agent_job.mode === "sample" ? " (sample job)" : ""}`,
+		]);
 	rows.push([
 		"EMD",
 		b.emd_paid

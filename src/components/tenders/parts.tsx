@@ -34,9 +34,11 @@ export function filterChips(
 	if (f.states.length)
 		chips.push({ key: "states", label: `State: ${f.states.join(", ")}` });
 	if (f.keyword) chips.push({ key: "keyword", label: `“${f.keyword}”` });
-	if (f.sort === "closing")
+	// Spoken sorts show as chips; a sort from a column header shows on the column instead.
+	if (!f.order && f.sort === "closing")
 		chips.push({ key: "sort", label: "Closing soonest first" });
-	if (f.sort === "value") chips.push({ key: "sort", label: "Biggest first" });
+	if (!f.order && f.sort === "value")
+		chips.push({ key: "sort", label: "Biggest first" });
 	return chips;
 }
 

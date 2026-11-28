@@ -223,8 +223,14 @@ export function parseFilter(text: string): FilterChange {
 		change.bands = [];
 	}
 
-	if (hasAny(text, L.SORT_BIGGEST)) change.sort = "value";
-	else if (hasAny(text, L.SORT_SOONEST)) change.sort = "closing";
+	// A spoken sort uses its own direction ("biggest first", "soonest first").
+	if (hasAny(text, L.SORT_BIGGEST)) {
+		change.sort = "value";
+		change.order = undefined;
+	} else if (hasAny(text, L.SORT_SOONEST)) {
+		change.sort = "closing";
+		change.order = undefined;
+	}
 
 	return change;
 }

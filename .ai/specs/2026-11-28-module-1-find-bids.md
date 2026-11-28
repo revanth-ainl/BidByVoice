@@ -142,6 +142,21 @@ One commit (or a few) per requirement, in this order:
 Next batch: read-back and spoken yes, keep / not for us / restore, profile by voice, filters, search
 now, corrections and undo, ask which, unclear audio, missing detail, tests.
 
+## Batch 3: Module 2 and 3 essentials (28 Nov 2026, asked by Revanth)
+
+| # | Requirement | BBV tasks |
+|---|---|---|
+| 1 | Sample bids and company credentials: running, submitted, won, lost bids; pending requests | 25 |
+| 2 | Eligibility by voice with gaps and what closes them | C4 (6) |
+| 3 | Go / No-Go with a reason, asked for when missing | C5 (7), F7 (18) |
+| 4 | Never submit on a portal; record what was done | F8 (19) |
+| 5 | Approvals: hear pending requests, approve or reject | C6 (8) |
+| 6 | Submission and result: submitted, won with value, lost with rank | C7 (9) |
+| 7 | Status: running bids, deadlines this week, EMDs due back | C8 (10) |
+| 8 | Bid platform slot: sample data, "not connected" state | 27 |
+| 9 | Screens: bid status, decision, eligibility and requests shown | 26 |
+| 10 | Automated tests: understanding, amounts, scoring, both core flows | 29, 2, 35 |
+
 ## Implementation plan (each step is one or more small commits)
 
 ### Phase 1: Foundation

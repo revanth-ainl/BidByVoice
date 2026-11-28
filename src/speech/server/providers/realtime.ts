@@ -96,3 +96,86 @@ export async function openaiLiveSession(
 		expiresAt: data.expires_at ?? null,
 	};
 }
+
+/** The Live setup for Gemini: our instructions, the one tool, audio out, words heard in and out. */
+export function geminiSetup(languages: Language[]) {
+	const live = provider("gemini").live;
+	if (!live) throw new VoiceError("not_configured");
+	return {
+		model: `models/${live.model}`,
+		generationConfig: {
+			responseModalities: ["AUDIO"],
+			speechConfig: {
+				voiceConfig: { prebuiltVoiceConfig: { voiceName: live.voice } },
+			},
+		},
+		systemInstruction: { parts: [{ text: instructions(languages) }] },
+		tools: [
+			{
+				functionDeclarations: [
+					{
+						name: BIDBYVOICE_TOOL.name,
+						description: BIDBYVOICE_TOOL.description,
+						parameters: {
+							type: "OBJECT",
+							properties: {
+								utterance: {
+									type: "STRING",
+									description: "Exactly what the user said.",
+								},
+							},
+							required: ["utterance"],
+						},
+					},
+				],
+			},
+		],
+		inputAudioTranscription: {},
+		outputAudioTranscription: {},
+	};
+}
+
+/**
+ * Live with Gemini (BBV-74): a single-use token from the Gemini API, minted here with the real key. The token
+ * locks the setup (our instructions and our tool), so the page cannot use it for anything else.
+ */
+export async function geminiLiveSession(
+	languages: Language[],
+	creds: Creds,
+	signal: AbortSignal,
+	now: Date = new Date(),
+): Promise<{
+	secret: string;
+	wsUrl: string;
+	setup: ReturnType<typeof geminiSetup>;
+}> {
+	const live = provider("gemini").live;
+	if (!live) throw new VoiceError("not_configured");
+	if (!languages.every((l) => live.languages.includes(l)))
+		throw new VoiceError("unsupported_language");
+	const setup = geminiSetup(languages);
+	const res = await call(
+		"https://generativelanguage.googleapis.com/v1alpha/auth_tokens",
+		{
+			method: "POST",
+			headers: {
+				"x-goog-api-key": creds.key,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				uses: 1,
+				expireTime: new Date(now.getTime() + 10 * 60_000).toISOString(),
+				newSessionExpireTime: new Date(now.getTime() + 60_000).toISOString(),
+				bidiGenerateContentSetup: setup,
+			}),
+		},
+		signal,
+	);
+	const data = (await res.json()) as { name?: string };
+	if (!data.name) throw new VoiceError("other");
+	return {
+		secret: data.name,
+		wsUrl: `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(data.name)}`,
+		setup,
+	};
+}

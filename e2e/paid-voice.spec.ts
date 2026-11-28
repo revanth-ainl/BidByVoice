@@ -33,9 +33,12 @@ test("Voice settings: a key is saved without ever showing it, tested, and remove
 	expect(await page.content()).not.toContain("fake-key-987654");
 	await page.getByRole("button", { name: "Test speaking" }).click();
 	await expect(page.getByText(/Working · \d+ ms/)).toBeVisible();
+	// With a key set, the "no key" banner is gone; it comes back when the key is removed.
+	await expect(page.getByText("No voice key added yet")).toHaveCount(0);
 	await page.getByRole("button", { name: "Remove", exact: true }).click();
 	await page.getByRole("button", { name: "Remove", exact: true }).click();
 	await expect(page.getByLabel("Test provider API key")).toBeVisible();
+	await expect(page.getByText("No voice key added yet")).toBeVisible();
 });
 
 test("a paid provider listens and speaks a whole turn; the browser voice is not used", async ({
@@ -44,6 +47,7 @@ test("a paid provider listens and speaks a whole turn; the browser voice is not 
 }) => {
 	await useTestProvider(page);
 	await talk.open();
+	await expect(page.getByText("No voice key added yet")).toHaveCount(0);
 	await page.evaluate(() => {
 		(window as unknown as W).__bbvFakeHeard = ["Naye tender batao"];
 	});

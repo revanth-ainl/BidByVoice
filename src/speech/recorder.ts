@@ -261,3 +261,25 @@ export function watchForSpeech(
 	}, 50);
 	return stop;
 }
+
+/** Every microphone frame until stopped, for a continuous Live session (BBV-74). */
+export async function captureFrames(
+	stream: MediaStream,
+	onFrame: (frame: Float32Array, sampleRate: number) => void,
+): Promise<() => void> {
+	const ctx = new AudioContext();
+	const url = URL.createObjectURL(
+		new Blob([WORKLET], { type: "text/javascript" }),
+	);
+	await ctx.audioWorklet.addModule(url);
+	URL.revokeObjectURL(url);
+	const src = ctx.createMediaStreamSource(stream);
+	const tap = new AudioWorkletNode(ctx, "bbv-tap");
+	src.connect(tap);
+	tap.port.onmessage = (e: MessageEvent<Float32Array>) =>
+		onFrame(e.data, ctx.sampleRate);
+	return () => {
+		tap.port.onmessage = null;
+		void ctx.close().catch(() => {});
+	};
+}

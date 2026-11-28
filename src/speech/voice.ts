@@ -2,14 +2,16 @@
 // Ready → Listening → Understanding → Speaking → Ready. Tapping while speaking stops speech and listens.
 import { useSyncExternalStore } from "react";
 import type { Language } from "@/domain/types";
+import type { ProviderId } from "./catalog";
 import {
 	BrowserSpeech,
 	type SpeechEngine,
 	type SpeechErrorKind,
 } from "./engine";
 import { HybridSpeech } from "./hybrid";
+import { type LiveEnd, LiveSession } from "./realtime";
 import { headphonesInUse, openMic, watchForSpeech } from "./recorder";
-import { getVoiceSettings } from "./settings";
+import { getVoiceSettings, recordLive, setNotice } from "./settings";
 
 export type MicState = "ready" | "listening" | "understanding" | "speaking";
 
@@ -28,6 +30,8 @@ export type VoiceSnapshot = {
 	handsFree: boolean;
 	/** 0..1: how loud the microphone is while a paid provider records. */
 	level: number;
+	/** A Live voice-to-voice session is running (BBV-74). */
+	live: boolean;
 };
 
 type FinalHandler = (text: string, confidence: number) => void;
@@ -40,6 +44,7 @@ let snapshot: VoiceSnapshot = {
 	rate: 1,
 	handsFree: false,
 	level: 0,
+	live: false,
 };
 /** Listens in a row that heard nothing, in hands-free mode. */
 let silences = 0;
@@ -139,8 +144,76 @@ export function stop() {
 	if (snapshot.state === "listening") set({ state: "ready", interim: "" });
 }
 
-/** The mic button: start, stop, or interrupt speech and listen (barge-in). */
+// ── Live voice-to-voice (BBV-73–76) ─────────────────────────────────────────────────────────────────
+
+type LiveConfig = { provider: ProviderId; languages: Language[] };
+let liveConfig: LiveConfig | null = null;
+let liveTurn: ((text: string) => Promise<string>) | null = null;
+let session: LiveSession | null = null;
+
+/** Talk says whether Live can be used now (chosen, keyed, languages it handles). */
+export function setLiveConfig(c: LiveConfig | null) {
+	liveConfig = c;
+	if (!c && session) stopLive();
+}
+
+/** Where a Live turn goes: our engine, which returns the reply to speak. */
+export function onLiveTurn(
+	handler: ((text: string) => Promise<string>) | null,
+) {
+	liveTurn = handler;
+}
+
+const LIVE_END: Partial<Record<LiveEnd, string>> = {
+	limit: "Live reached its time limit and ended; tap the mic to talk as usual.",
+	bad_key:
+		"Live couldn't start: the OpenAI key wasn't accepted. Using the normal voice.",
+	no_credit:
+		"Live couldn't continue: no OpenAI credit left. Using the normal voice.",
+	rate_limited: "Live is busy right now. Using the normal voice.",
+	unreachable: "Live lost its connection. Using the normal voice.",
+	unsupported_language:
+		"Live doesn't speak this language. Using the normal voice.",
+	not_configured: "Live needs an OpenAI key. Using the normal voice.",
+	other: "Live stopped unexpectedly. Using the normal voice.",
+};
+
+export async function startLive() {
+	if (!liveConfig || session) return;
+	stopSpeaking();
+	const c = liveConfig;
+	const s = new LiveSession({
+		onTurn: async (text) => (liveTurn ? liveTurn(text) : ""),
+		onHeard: (text) => set({ interim: text }),
+		onState: (state) => set({ state }),
+		onEnd: (why, _turns, seconds) => {
+			session = null;
+			recordLive(c.provider, seconds);
+			set({ live: false, state: "ready", interim: "" });
+			const note = LIVE_END[why];
+			if (note) setNotice(note);
+		},
+	});
+	session = s;
+	set({ live: true, state: "listening", interim: "", error: null });
+	await s.start(
+		c.provider,
+		c.languages,
+		getVoiceSettings().prefs.liveMaxMinutes,
+	);
+}
+
+export function stopLive() {
+	session?.stop();
+}
+
+/** The mic button: start, stop, or interrupt speech and listen (barge-in). With Live on, it starts or ends Live. */
 export function toggle(language: Language) {
+	if (snapshot.live) return stopLive();
+	if (liveConfig) {
+		void startLive();
+		return;
+	}
 	if (snapshot.state === "listening") {
 		// A tap while hands-free is listening means "enough": stop and leave hands-free.
 		if (snapshot.handsFree) setHandsFree(false);
@@ -212,6 +285,7 @@ const SERVER: VoiceSnapshot = {
 	rate: 1,
 	handsFree: false,
 	level: 0,
+	live: false,
 };
 
 export function useVoice(): VoiceSnapshot {

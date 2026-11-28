@@ -73,6 +73,13 @@ export type Reply = {
 	choices: string[];
 	/** The demo was reset: the conversation starts again. */
 	reset: boolean;
+	/**
+	 * What the bubble shows when the cards carry the details (lists). The full `text` is still spoken.
+	 * Null: show `text`.
+	 */
+	display: string | null;
+	/** The number of the first card, so the cards match "pehla / doosra". */
+	numberFrom: number | null;
 };
 
 const PAGE = 3;
@@ -147,6 +154,8 @@ function reply(text: string, opts: Partial<Omit<Reply, "text">> = {}): Reply {
 		confirm: opts.confirm ?? false,
 		choices: opts.choices ?? [],
 		reset: opts.reset ?? false,
+		display: opts.display ?? null,
+		numberFrom: opts.numberFrom ?? null,
 	};
 }
 
@@ -208,6 +217,10 @@ function readPage(s: DemoState, lang: Language, intro: string): Reply {
 				)
 			: "";
 	return reply([intro, ...lines, tail].filter(Boolean).join(" "), {
+		display:
+			[intro, tail].filter(Boolean).join(" ") ||
+			say(lang, "ये रहे:", "ఇవిగో:", "Here they are:"),
+		numberFrom: start + 1,
 		tenders: page.map((t) => t.id),
 		suggest: left > 0 ? ["more", "why", "keep"] : ["why", "keep", "not_for_us"],
 	});
@@ -290,6 +303,8 @@ function askWhich(
 	return {
 		ok: false,
 		reply: reply([head, ...lines].join(" "), {
+			display: head,
+			numberFrom: 1,
 			tenders: options.slice(0, 6).map((t) => t.id),
 		}),
 	};
@@ -923,18 +938,18 @@ function runningBids(s: DemoState, lang: Language): Reply {
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${statusWords(t, "en")}.`,
 		),
 	);
-	return reply(
-		[
-			say(
-				lang,
-				`${list.length} bid चल रही हैं।`,
-				`${list.length} బిడ్లు నడుస్తున్నాయి.`,
-				`${list.length} bids are running.`,
-			),
-			...lines,
-		].join(" "),
-		{ tenders: list.map((t) => t.id), suggest: ["submitted", "won", "lost"] },
+	const head = say(
+		lang,
+		`${list.length} bid चल रही हैं।`,
+		`${list.length} బిడ్లు నడుస్తున్నాయి.`,
+		`${list.length} bids are running.`,
 	);
+	return reply([head, ...lines].join(" "), {
+		display: head,
+		numberFrom: 1,
+		tenders: list.map((t) => t.id),
+		suggest: ["submitted", "won", "lost"],
+	});
 }
 
 function deadlines(s: DemoState, lang: Language): Reply {
@@ -977,21 +992,18 @@ function deadlines(s: DemoState, lang: Language): Reply {
 			`${i + 1}) ${t.buyer_short}, ${t.title}: ${day(t.closing_at, "en")}, ${daysLeft(t.days_to_close, "en")}${ours ? " (our bid)" : ""}.`,
 		);
 	});
-	return reply(
-		[
-			say(
-				lang,
-				`इस हफ़्ते ${list.length} deadline हैं।`,
-				`ఈ వారం ${list.length} గడువులు.`,
-				`${list.length} deadlines this week.`,
-			),
-			...lines,
-		].join(" "),
-		{
-			tenders: list.slice(0, 6).map((t) => t.id),
-			suggest: ["about", "eligible"],
-		},
+	const head = say(
+		lang,
+		`इस हफ़्ते ${list.length} deadline हैं।`,
+		`ఈ వారం ${list.length} గడువులు.`,
+		`${list.length} deadlines this week.`,
 	);
+	return reply([head, ...lines].join(" "), {
+		display: head,
+		numberFrom: 1,
+		tenders: list.slice(0, 6).map((t) => t.id),
+		suggest: ["about", "eligible"],
+	});
 }
 
 function emdDue(s: DemoState, lang: Language): Reply {
@@ -1035,6 +1047,8 @@ function emdDue(s: DemoState, lang: Language): Reply {
 			)
 		: "";
 	return reply([head, ...lines, tail].filter(Boolean).join(" "), {
+		display: [head, tail].filter(Boolean).join(" "),
+		numberFrom: due.length ? 1 : null,
 		tenders: due.map((t) => t.id),
 		suggest: ["status", "briefing"],
 	});

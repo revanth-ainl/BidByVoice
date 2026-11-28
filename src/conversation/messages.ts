@@ -15,6 +15,10 @@ export type Message = {
 	confirm?: boolean;
 	/** Free answers offered as buttons (reasons). */
 	choices?: string[];
+	/** Shorter text for the bubble when cards carry the details. */
+	display?: string | null;
+	/** Number of the first card. */
+	numberFrom?: number | null;
 	at: string;
 };
 

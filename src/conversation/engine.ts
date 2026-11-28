@@ -102,6 +102,11 @@ const ctx: Context = {
 	unclear: 0,
 };
 
+/** The tender opened on screen becomes "this one" for the next sentence (F4). */
+export function setFocus(id: string) {
+	ctx.focus = id;
+}
+
 export function resetContext() {
 	ctx.list = [];
 	ctx.page = 0;

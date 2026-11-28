@@ -3,6 +3,7 @@
 // Changes are made by voice; the panel says what to say.
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { setFocus } from "@/conversation/engine";
 import { dateTime, inr } from "@/domain/format";
 import { reasons } from "@/domain/scoring";
 import {
@@ -67,6 +68,7 @@ export function TenderDrawer({
 	useEffect(() => {
 		if (!tender) return;
 		markSeen([tender.id]);
+		setFocus(tender.id);
 		closeRef.current?.focus();
 		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
 		window.addEventListener("keydown", onKey);

@@ -24,7 +24,7 @@ const REASONS = [
 	{
 		icon: IconMic,
 		title: "Your hands are busy",
-		body: "You are on a site, in a supplier's office or on the road. Tender deadlines don't wait for you to reach a laptop. Ask out loud and hear the answer.",
+		body: "You are on a site, in a supplier's office or on the road. Tender deadlines don't wait for you to reach a laptop. Turn on Hands-free and it listens after every answer, so you never touch or look at the screen.",
 	},
 	{
 		icon: IconGlobe,

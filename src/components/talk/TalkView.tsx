@@ -22,7 +22,7 @@ import {
 	stopSpeaking,
 	useVoice,
 } from "@/speech/voice";
-import { closeGuide, useDemo, useScored } from "@/state/store";
+import { closeGuide, useDemo, useDemoSelect, useScored } from "@/state/store";
 import {
 	IconArrowRight,
 	IconCheck,
@@ -190,6 +190,56 @@ function Guide({ language }: { language: Language }) {
 					<IconX className="size-4" />
 				</button>
 			</div>
+		</Card>
+	);
+}
+
+/** What the agents are waiting on (C6): answered by voice, listed here so it is never missed. */
+function WaitingCard({
+	language,
+	onAsk,
+}: {
+	language: Language;
+	onAsk: () => void;
+}) {
+	const requests = useDemoSelect((s) => s.requests);
+	const pending = (requests ?? []).filter((r) => r.status === "pending");
+	return (
+		<Card className="p-5">
+			<h2 className="flex items-center justify-between text-sm font-semibold">
+				Waiting for you
+				<span className="rounded-full bg-voice-soft px-2 py-0.5 text-xs text-voice">
+					{pending.length}
+				</span>
+			</h2>
+			{pending.length === 0 ? (
+				<p className="mt-2 text-sm text-muted">
+					Nothing is waiting. All answered.
+				</p>
+			) : (
+				<ol className="mt-3 space-y-2 text-sm">
+					{pending.map((r, i) => (
+						<li key={r.id} className="flex gap-2">
+							<span className="grid size-5 shrink-0 place-items-center rounded-full bg-surface text-xs font-semibold">
+								{i + 1}
+							</span>
+							<span className="leading-snug" lang={language}>
+								{r.ask[language]}
+							</span>
+						</li>
+					))}
+				</ol>
+			)}
+			{pending.length > 0 && (
+				<button
+					type="button"
+					onClick={onAsk}
+					className="mt-3 text-xs font-medium text-voice hover:underline"
+					lang={language}
+				>
+					Say “{sampleText("pending", language)}”
+				</button>
+			)}
 		</Card>
 	);
 }
@@ -391,6 +441,13 @@ export function TalkView() {
 			</div>
 
 			<aside className="space-y-4">
+				<WaitingCard
+					language={language}
+					onAsk={() => {
+						stopSpeaking();
+						void handle(sampleText("pending", language), "tapped");
+					}}
+				/>
 				<Card className="p-5">
 					<h2 className="text-sm font-semibold">Your company profile</h2>
 					<p className="mt-1 text-sm font-medium">

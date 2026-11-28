@@ -123,6 +123,11 @@ h2 {
 	border-radius: 6px;
 }
 
+/* A field inside a container that shows the focus itself (the Talk composer). */
+[data-focus-in-parent]:focus-visible {
+	outline: none;
+}
+
 /* Reduced motion: components use motion-safe: variants, and Motion follows the user setting. */
 @media (prefers-reduced-motion: reduce) {
 	html {

@@ -639,7 +639,6 @@ export function TalkView() {
 								</span>
 								<span className="block truncate text-[12px] text-muted">
 									{languages.map((l) => LANGUAGE_LABEL[l]).join(" or ")}
-									<span className="hidden md:inline"> · or press space</span>
 								</span>
 							</p>
 						) : (
@@ -653,6 +652,7 @@ export function TalkView() {
 									onChange={(e) => setTyped(e.target.value)}
 									placeholder={`Type in ${languages.map((l) => LANGUAGE_LABEL[l]).join(" or ")}…`}
 									className="h-10 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
+									data-focus-in-parent
 									lang={language}
 									autoComplete="off"
 									// biome-ignore lint/a11y/noAutofocus: opened on purpose with the keyboard button
@@ -718,6 +718,8 @@ export function TalkView() {
 					<p className="mt-2 px-2 text-center text-[12px] text-muted">
 						{voice.handsFree ? (
 							"Hands-free is on: it listens after every answer. Say “ruko” to stop."
+						) : keyboard ? (
+							"Enter to send · Esc to go back to talking."
 						) : (
 							<>
 								<span className="hidden md:inline">Press space to talk. </span>

@@ -4,57 +4,63 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * BidByVoice tokens. Ink text, one blue for actions, violet for voice and finding tenders.
+ * BidByVoice tokens: a classic, neutral palette. White and light grey surfaces, near-black text, grey
+ * secondary text, hairline separators, and one blue accent for actions and voice. Violet lives only in
+ * the logo; green, orange and red only ever mean status.
  * Components use these tokens (bg-card, text-ink, text-muted, border-border, bg-primary, text-voice)
  * and never a fixed white or black, so both themes come from these variables.
  */
 :root {
 	--background: #ffffff;
-	--foreground: #0b1220;
-	--surface: #f5f7fb;
+	--foreground: #1d1d1f;
+	--surface: #f5f5f7;
 	--card: #ffffff;
 	--raised: #ffffff;
-	--border: #e2e7ef;
-	--muted: #4b5567;
-	--primary: #1d4ed8;
+	--border: #e5e5ea;
+	--separator: #d2d2d7;
+	--fill: #f0f0f2;
+	--muted: #6e6e73;
+	--primary: #0071e3;
 	--primary-fg: #ffffff;
-	--voice: #6d28d9;
-	--voice-solid: #6d28d9;
-	--voice-soft: #f1ebfd;
-	--success: #047857;
-	--success-soft: #e7f6ef;
-	--warn: #a15c07;
-	--warn-soft: #fdf3e2;
-	--danger: #c81e2d;
-	--danger-soft: #fdecee;
-	--neutral-soft: #eef1f6;
-	--input-border: #858e9e;
-	--focus: #1d4ed8;
+	--voice: #0066cc;
+	--voice-solid: #0071e3;
+	--voice-soft: #e8f1fc;
+	--success: #248a3d;
+	--success-soft: #e9f6ec;
+	--warn: #b25000;
+	--warn-soft: #fdf1e2;
+	--danger: #d70015;
+	--danger-soft: #fdeceb;
+	--neutral-soft: #f0f0f2;
+	--input-border: #c7c7cc;
+	--focus: #0071e3;
 	color-scheme: light;
 }
 
 .dark {
-	--background: #090c12;
-	--foreground: #eef1f6;
-	--surface: #0c1017;
-	--card: #141a24;
-	--raised: #1b2230;
-	--border: #262f3e;
-	--muted: #a3acba;
-	--primary: #2563eb;
+	--background: #000000;
+	--foreground: #f5f5f7;
+	--surface: #000000;
+	--card: #1c1c1e;
+	--raised: #2c2c2e;
+	--border: #2c2c2e;
+	--separator: #38383a;
+	--fill: #2c2c2e;
+	--muted: #98989d;
+	--primary: #0a84ff;
 	--primary-fg: #ffffff;
-	--voice: #c4b5fd;
-	--voice-solid: #7c3aed;
-	--voice-soft: #241b3d;
-	--success: #34d399;
-	--success-soft: #0f2a22;
-	--warn: #fbbf24;
-	--warn-soft: #2d2410;
-	--danger: #ff7a85;
-	--danger-soft: #3a1418;
-	--neutral-soft: #1f2532;
-	--input-border: #626b7c;
-	--focus: #60a5fa;
+	--voice: #64a8ff;
+	--voice-solid: #0a84ff;
+	--voice-soft: #0d2a4a;
+	--success: #30d158;
+	--success-soft: #0f2a17;
+	--warn: #ff9f0a;
+	--warn-soft: #33240a;
+	--danger: #ff453a;
+	--danger-soft: #3a1513;
+	--neutral-soft: #2c2c2e;
+	--input-border: #48484a;
+	--focus: #0a84ff;
 	color-scheme: dark;
 }
 
@@ -66,6 +72,8 @@
 	--color-card: var(--card);
 	--color-raised: var(--raised);
 	--color-border: var(--border);
+	--color-separator: var(--separator);
+	--color-fill: var(--fill);
 	--color-muted: var(--muted);
 	--color-primary: var(--primary);
 	--color-primary-fg: var(--primary-fg);
@@ -81,10 +89,11 @@
 	--color-neutral-soft: var(--neutral-soft);
 	--color-input-border: var(--input-border);
 	--color-focus: var(--focus);
+	/* The system font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android. */
 	--font-sans:
-		var(--font-google-sans), ui-sans-serif, system-ui, -apple-system,
-		"Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu",
-		sans-serif;
+		-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+		"Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
+		"Noto Sans Devanagari", "Noto Sans Telugu", sans-serif;
 }
 
 html {
@@ -94,6 +103,17 @@ html {
 
 body {
 	font-family: var(--font-sans);
+	font-size: 15px;
+	letter-spacing: -0.006em;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+/* Large titles are set tighter, as on Apple's pages. */
+h1,
+h2 {
+	letter-spacing: -0.022em;
 }
 
 /* One visible focus ring everywhere (keyboard only). */

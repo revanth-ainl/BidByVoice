@@ -1,15 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Google_Sans } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
-
-const googleSans = Google_Sans({
-	subsets: ["latin"],
-	weight: "variable",
-	display: "swap",
-	variable: "--font-google-sans",
-	adjustFontFallback: false,
-});
 
 const DESCRIPTION =
 	"Find government tenders by speaking. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu or English. No login needed.";
@@ -43,7 +34,7 @@ export const viewport: Viewport = {
 	viewportFit: "cover",
 	themeColor: [
 		{ media: "(prefers-color-scheme: light)", color: "#ffffff" },
-		{ media: "(prefers-color-scheme: dark)", color: "#090c12" },
+		{ media: "(prefers-color-scheme: dark)", color: "#000000" },
 	],
 };
 
@@ -51,11 +42,7 @@ export default function RootLayout({
 	children,
 }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html
-			lang="en"
-			className={`${googleSans.variable} dark h-full antialiased`}
-			suppressHydrationWarning
-		>
+		<html lang="en" className="h-full antialiased" suppressHydrationWarning>
 			<head>
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input

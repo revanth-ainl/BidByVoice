@@ -60,6 +60,90 @@ export type Profile = {
 
 export type Corrigendum = { number: string; date: string; summary: string };
 
+/** Where a bid is (the bid platform's bid status names). */
+export type BidStatus =
+	| "draft"
+	| "details_complete"
+	| "pq_fix_loop"
+	| "pq_eligible"
+	| "tq_fix_loop"
+	| "tq_cleared"
+	| "financial_complete"
+	| "go"
+	| "no_go"
+	| "submitted"
+	| "under_evaluation"
+	| "awarded"
+	| "lost"
+	| "cancelled";
+
+export const BID_STATUS_LABEL: Record<BidStatus, string> = {
+	draft: "Draft",
+	details_complete: "Details complete",
+	pq_fix_loop: "Fixing eligibility",
+	pq_eligible: "Eligible",
+	tq_fix_loop: "Fixing technical",
+	tq_cleared: "Technical cleared",
+	financial_complete: "Price ready",
+	go: "Go",
+	no_go: "No-Go",
+	submitted: "Submitted",
+	under_evaluation: "Under evaluation",
+	awarded: "Won",
+	lost: "Lost",
+	cancelled: "Cancelled",
+};
+
+export type BidResult = "awaiting" | "won" | "lost" | "cancelled";
+
+/** A tender we are bidding on (after "keep"): decision, submission, result, EMD. */
+export type Bid = {
+	bid_id: string;
+	bid_status: BidStatus;
+	decision: "go" | "no_go" | null;
+	decision_reason: string | null;
+	decided_at: string | null;
+	submitted_at: string | null;
+	result: BidResult;
+	awarded_value: number | null;
+	our_rank: number | null;
+	emd_paid: boolean;
+	emd_returned: boolean;
+};
+
+/** What the company can show for pre-qualification (C4). */
+export type Credentials = {
+	/** Average annual turnover of the last three years, rupees. */
+	avg_turnover: number;
+	/** Completed works, by subject keyword. */
+	experience: Array<{
+		keyword: string;
+		value: number;
+		buyer: string;
+		year: number;
+	}>;
+	/** Subjects for which an OEM has authorised us. */
+	oem_tieups: string[];
+	iso_9001: boolean;
+	/** Registered as a micro or small enterprise (EMD exemption). */
+	mse: boolean;
+	/** States where we have an office or service centre. */
+	offices: StateName[];
+};
+
+export type RequestStatus = "pending" | "approved" | "rejected";
+
+/** Something an agent asks the user to approve (C6). */
+export type PendingRequest = {
+	id: string;
+	tender_id: string;
+	agent: string;
+	ask: Record<"hi" | "te" | "en", string>;
+	status: RequestStatus;
+	asked_at: string;
+	answered_at: string | null;
+};
+
 export type MatchedTender = {
 	id: string;
 	portal: Portal;
@@ -96,6 +180,8 @@ export type MatchedTender = {
 	last_changed_at: string;
 	/** Not found yet: released by "search now" (C13). */
 	held_back: boolean;
+	/** Set once we bid on it (kept tenders). */
+	bid: Bid | null;
 };
 
 export type CheckResult = "pass" | "fail" | "unknown";
@@ -161,7 +247,15 @@ export type Activity = {
 	language: Language;
 	action: string;
 	tender_id: string | null;
-	before: Partial<MatchedTender> | Partial<Profile> | null;
-	after: Partial<MatchedTender> | Partial<Profile> | null;
-	kind: "tender" | "profile" | "demo";
+	before:
+		| Partial<MatchedTender>
+		| Partial<Profile>
+		| Partial<PendingRequest>
+		| null;
+	after:
+		| Partial<MatchedTender>
+		| Partial<Profile>
+		| Partial<PendingRequest>
+		| null;
+	kind: "tender" | "profile" | "request" | "demo";
 };

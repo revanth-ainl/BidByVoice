@@ -28,6 +28,8 @@ export type Change =
 	| { kind: "undo"; action: string }
 	| { kind: "reset" };
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 const say = (lang: Language, hi: string, te: string, en: string) =>
 	lang === "hi" ? hi : lang === "te" ? te : en;
 
@@ -262,7 +264,7 @@ export function apply(
 				lang,
 				`रख लिया। ${t ? tenderName(t, "hi") : "Tender"} अब Our tenders में है।`,
 				`ఉంచాను. ${t ? tenderName(t, "te") : "టెండర్"} ఇప్పుడు Our tendersలో ఉంది.`,
-				`Kept. ${t ? tenderName(t, "en") : "The tender"} is now in Our tenders.`,
+				`Kept. ${t ? cap(tenderName(t, "en")) : "The tender"} is now in Our tenders.`,
 			);
 		}
 		case "not_for_us":

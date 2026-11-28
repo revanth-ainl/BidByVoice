@@ -1,15 +1,21 @@
 // The conversation: what was understood → what to say and show. Keeps the dialogue context (the list just
 // read, the page, the tender in focus, a pending "which one?") and reads the demo state.
-// Batch 1 answers questions (briefing, list, more, why, details, filters, profile, help). Changes (keep,
-// not for us, restore, profile, search now, undo) arrive with the read-back and spoken yes in the next batch.
+// Questions are answered at once. Changes (keep, not for us, restore, profile, undo, reset) are read back
+// and applied only after a spoken yes (F6); "nahi, …" corrects what is waiting (F9).
 import {
 	applyFilter,
 	DEFAULT_FILTER,
 	type TenderFilter,
 } from "@/domain/filters";
 import { reasons, scoreAll } from "@/domain/scoring";
-import type { Language, ScoredTender } from "@/domain/types";
+import type {
+	ActivitySource,
+	Language,
+	ScoredTender,
+	TenderStatus,
+} from "@/domain/types";
 import type { DetailField } from "@/language/lexicon";
+import { normalize } from "@/language/normalize";
 import { SAMPLES, type SampleKey } from "@/language/samples";
 import {
 	amount,
@@ -21,12 +27,31 @@ import {
 	tenderName,
 } from "@/language/say";
 import {
+	findReason,
 	type Intent,
+	type Reason,
 	type TenderRef,
 	understand,
 	vocabularyOf,
 } from "@/language/understand";
-import { type DemoState, getState, markSeen, setFilter } from "@/state/store";
+import {
+	type DemoState,
+	getState,
+	logActivity,
+	markSeen,
+	releaseHeldBack,
+	setFilter,
+} from "@/state/store";
+import {
+	apply,
+	type Change,
+	cancelled,
+	mergeProfile,
+	REASON_WORDS,
+	readBack,
+	reasonChoices,
+	undoChange,
+} from "./changes";
 
 export type Reply = {
 	text: string;
@@ -36,13 +61,28 @@ export type Reply = {
 	suggest: SampleKey[];
 	/** Speak this reply (false for silent acknowledgements like "stop"). */
 	speak: boolean;
+	/** A change is waiting for a spoken yes: show Yes / No and listen for the answer (F6, F17). */
+	confirm: boolean;
+	/** Free answers to offer as buttons (reasons for "not for us"). */
+	choices: string[];
+	/** The demo was reset: the conversation starts again. */
+	reset: boolean;
 };
 
 const PAGE = 3;
 /** Below this, what was heard is too unsure to act on (F11). */
 const MIN_CONFIDENCE = 0.4;
 
-type Pending = { kind: "which"; intent: Intent; options: string[] } | null;
+type Pending =
+	| { kind: "which"; intent: Intent; options: string[] }
+	| { kind: "confirm"; change: Change; heard: string; source: ActivitySource }
+	| {
+			kind: "ask_reason";
+			tenderId: string;
+			heard: string;
+			source: ActivitySource;
+	  }
+	| null;
 
 type Context = {
 	list: string[];
@@ -77,6 +117,9 @@ function reply(text: string, opts: Partial<Omit<Reply, "text">> = {}): Reply {
 		tenders: opts.tenders ?? [],
 		suggest: opts.suggest ?? [],
 		speak: opts.speak ?? true,
+		confirm: opts.confirm ?? false,
+		choices: opts.choices ?? [],
+		reset: opts.reset ?? false,
 	};
 }
 
@@ -139,7 +182,7 @@ function readPage(s: DemoState, lang: Language, intro: string): Reply {
 			: "";
 	return reply([intro, ...lines, tail].filter(Boolean).join(" "), {
 		tenders: page.map((t) => t.id),
-		suggest: left > 0 ? ["more", "why", "about"] : ["why", "about", "filter"],
+		suggest: left > 0 ? ["more", "why", "keep"] : ["why", "keep", "not_for_us"],
 	});
 }
 
@@ -171,11 +214,14 @@ type Resolved =
 	| { ok: true; tender: ScoredTender }
 	| { ok: false; reply: Reply };
 
+const LIVE: TenderStatus[] = ["new", "seen", "kept"];
+
 function resolve(
 	s: DemoState,
 	ref: TenderRef | null,
 	intent: Intent,
 	lang: Language,
+	statuses: TenderStatus[] = LIVE,
 ): Resolved {
 	const all = scored(s);
 	const inList = ctx.list.length ? ctx.list : currentList(s).map((t) => t.id);
@@ -203,9 +249,7 @@ function resolve(
 	}
 	if (ref?.kind === "buyer") {
 		const active = all.filter(
-			(t) =>
-				ref.ids.includes(t.id) &&
-				(t.status === "new" || t.status === "seen" || t.status === "kept"),
+			(t) => ref.ids.includes(t.id) && statuses.includes(t.status),
 		);
 		// Prefer the ones in the list just read; then the relevant ones.
 		const listed = active.filter((t) => inList.includes(t.id));
@@ -220,8 +264,6 @@ function resolve(
 				intent,
 				options: options.map((t) => t.id),
 			};
-			ctx.list = options.map((t) => t.id);
-			ctx.page = 0;
 			const lines = options.map((t, i) => listItem(t, i + 1, lang));
 			return {
 				ok: false,
@@ -242,8 +284,10 @@ function resolve(
 	}
 	if (ref?.kind === "this" || ref === null) {
 		const t = find(ctx.focus ?? undefined);
-		if (t) return { ok: true, tender: t };
+		if (t && statuses.includes(t.status)) return { ok: true, tender: t };
 	}
+	// Missing: one short question, never a guess (F12). "pehla / doosra" next picks from the list.
+	if (inList.length) ctx.pending = { kind: "which", intent, options: inList };
 	return {
 		ok: false,
 		reply: reply(
@@ -444,18 +488,6 @@ function help(lang: Language): Reply {
 	);
 }
 
-function comingNext(lang: Language, what: string): Reply {
-	return reply(
-		say(
-			lang,
-			`${what} आवाज़ से अगले step में आ रहा है: पढ़कर सुनाना और आपकी 'हाँ' के बाद ही save। अभी आप सुन और पूछ सकते हैं।`,
-			`${what} తదుపరి దశలో వస్తుంది: చదివి వినిపించి, మీ 'అవును' తర్వాతే save. ఇప్పుడు వినవచ్చు, అడగవచ్చు.`,
-			`${what} by voice comes in the next step: read back and saved only after your yes. For now you can listen and ask.`,
-		),
-		{ suggest: ["list", "why", "about"] },
-	);
-}
-
 function unclear(lang: Language): Reply {
 	ctx.unclear += 1;
 	if (ctx.unclear >= 2) {
@@ -481,12 +513,158 @@ function unclear(lang: Language): Reply {
 	);
 }
 
+// ── Changes (F6, F9, C2, C10, C13) ─────────────────────────────────────────────────────────────
+
+/** Read a change back and wait for the yes. */
+function propose(
+	change: Change,
+	heard: string,
+	source: ActivitySource,
+	lang: Language,
+	tenders: string[] = [],
+): Reply {
+	ctx.pending = { kind: "confirm", change, heard, source };
+	if ("tenderId" in change) ctx.focus = change.tenderId;
+	return reply(readBack(change, lang), {
+		tenders: tenders.length
+			? tenders
+			: "tenderId" in change
+				? [change.tenderId]
+				: [],
+		suggest: ["yes", "no"],
+		confirm: true,
+	});
+}
+
+/** A spoken reason for "not for us": one of the listed words, a known phrase, or the words themselves. */
+function reasonFrom(text: string): Reason {
+	const n = normalize(text);
+	for (const [code, words] of Object.entries(REASON_WORDS))
+		for (const w of Object.values(words))
+			if (normalize(w) === n)
+				return { code: code as Reason["code"], comment: null };
+	return findReason(n) ?? { code: "other", comment: text.trim() };
+}
+
+function askReason(
+	t: ScoredTender,
+	heard: string,
+	source: ActivitySource,
+	lang: Language,
+): Reply {
+	ctx.pending = { kind: "ask_reason", tenderId: t.id, heard, source };
+	ctx.focus = t.id;
+	return reply(
+		say(
+			lang,
+			`${tenderName(t, "hi")} किस वजह से हमारे लिए नहीं है?`,
+			`${tenderName(t, "te")} ఏ కారణంతో మనకు వద్దు?`,
+			`Why is ${tenderName(t, "en")} not for us?`,
+		),
+		{ tenders: [t.id], choices: reasonChoices(lang) },
+	);
+}
+
+function searchNow(
+	text: string,
+	source: ActivitySource,
+	lang: Language,
+): Reply {
+	const found = releaseHeldBack();
+	const s = getState();
+	const fresh = scoreAll(s.tenders, s.profile)
+		.filter((t) => found.includes(t.id))
+		.sort((a, b) => b.score - a.score);
+	const matched = fresh.filter((t) => t.band === "matched");
+	logActivity({
+		heard: text,
+		source,
+		action: found.length
+			? `Searched now: ${found.length} new tenders found, ${matched.length} matched`
+			: "Searched now: nothing new",
+	});
+	if (!fresh.length)
+		return reply(
+			say(
+				lang,
+				"Search पूरी हुई। कोई नया tender नहीं मिला।",
+				"Search పూర్తయింది. కొత్త టెండర్లు లేవు.",
+				"Search done. Nothing new found.",
+			),
+			{ suggest: ["list", "briefing"] },
+		);
+	ctx.list = fresh.map((t) => t.id);
+	ctx.page = 0;
+	ctx.focus = fresh[0].id;
+	return readPage(
+		getState(),
+		lang,
+		say(
+			lang,
+			`Search पूरी हुई। ${fresh.length} नए tender मिले, ${matched.length} matched।`,
+			`Search పూర్తయింది. ${fresh.length} కొత్త టెండర్లు, ${matched.length} matched.`,
+			`Search done. ${fresh.length} new tenders found, ${matched.length} matched.`,
+		),
+	);
+}
+
+/** "nahi, 45 lakh" / "nahi, doosra wala" / "nahi, value zyada hai": change what is waiting, read it again. */
+function correct(
+	pending: Extract<Pending, { kind: "confirm" }>,
+	intent: Extract<Intent, { type: "correct" }>,
+	text: string,
+	s: DemoState,
+	lang: Language,
+): Reply | null {
+	const c = pending.change;
+	if (c.kind === "profile" && intent.amount !== null) {
+		const n = normalize(text);
+		const change = { ...c.change };
+		if (n.includes("emd")) change.emd_max = intent.amount;
+		else if (/min|upar|above|kam se kam|से ऊपर/.test(n))
+			change.value_min = intent.amount;
+		else if (change.value_max !== undefined || change.value_min === undefined)
+			change.value_max = intent.amount;
+		else change.value_min = intent.amount;
+		return propose(
+			{ kind: "profile", change },
+			pending.heard,
+			pending.source,
+			lang,
+		);
+	}
+	if (
+		(c.kind === "keep" || c.kind === "not_for_us" || c.kind === "restore") &&
+		intent.ref
+	) {
+		const statuses: TenderStatus[] =
+			c.kind === "restore" ? ["not_for_us"] : LIVE;
+		const r = resolve(s, intent.ref, { type: "unknown" }, lang, statuses);
+		if (!r.ok) return r.reply;
+		return propose(
+			{ ...c, tenderId: r.tender.id },
+			pending.heard,
+			pending.source,
+			lang,
+		);
+	}
+	if (c.kind === "not_for_us" && intent.reason)
+		return propose(
+			{ ...c, reason: intent.reason },
+			pending.heard,
+			pending.source,
+			lang,
+		);
+	return null;
+}
+
 // ── Entry point ────────────────────────────────────────────────────────────────────────────────
 
 /** Understand one sentence and answer it. `confidence` comes from speech; taps and typing are 1. */
 export function respond(
 	text: string,
 	confidence = 1,
+	source: ActivitySource = "voice",
 ): { intent: Intent; reply: Reply } {
 	const s = getState();
 	const lang = s.language;
@@ -498,6 +676,65 @@ export function respond(
 		return { intent: { type: "unknown" }, reply: r };
 	}
 
+	// A change is waiting for yes / no (F6), or a correction of it (F9). Anything else drops it unsaved.
+	if (ctx.pending?.kind === "confirm") {
+		const pending = ctx.pending;
+		if (intent.type === "yes") {
+			ctx.pending = null;
+			const done = apply(pending.change, pending.heard, pending.source, lang);
+			if (pending.change.kind === "reset") resetContext();
+			const out = reply(done, {
+				suggest: ["list", "briefing", "undo"],
+				reset: pending.change.kind === "reset",
+				tenders: "tenderId" in pending.change ? [pending.change.tenderId] : [],
+			});
+			ctx.lastReply = out;
+			return { intent, reply: out };
+		}
+		if (intent.type === "no") {
+			ctx.pending = null;
+			return {
+				intent,
+				reply: reply(cancelled(lang), { suggest: ["list", "briefing"] }),
+			};
+		}
+		if (intent.type === "correct") {
+			const r = correct(pending, intent, text, s, lang);
+			if (r) return { intent, reply: r };
+		}
+		ctx.pending = null;
+	}
+
+	// Waiting for the reason of "not for us": whatever is said is the reason, unless it is "no".
+	if (ctx.pending?.kind === "ask_reason") {
+		const pending = ctx.pending;
+		ctx.pending = null;
+		if (intent.type === "no" || intent.type === "stop")
+			return { intent, reply: reply(cancelled(lang), { suggest: ["list"] }) };
+		const isQuestion = [
+			"briefing",
+			"list",
+			"more",
+			"help",
+			"filter_clear",
+		].includes(intent.type);
+		if (!isQuestion) {
+			const reason =
+				intent.type === "not_for_us" && intent.reason
+					? intent.reason
+					: reasonFrom(text);
+			return {
+				intent,
+				reply: propose(
+					{ kind: "not_for_us", tenderId: pending.tenderId, reason },
+					pending.heard,
+					pending.source,
+					lang,
+				),
+			};
+		}
+	}
+
 	// Answering "which one?": an ordinal or buyer picks among the options, then the question continues.
 	if (ctx.pending?.kind === "which") {
 		const pending = ctx.pending;
@@ -505,7 +742,8 @@ export function respond(
 			intent.type === "detail" ||
 			intent.type === "why" ||
 			intent.type === "keep" ||
-			intent.type === "not_for_us"
+			intent.type === "not_for_us" ||
+			intent.type === "restore"
 				? intent.ref
 				: null;
 		if (ref && ref.kind === "ordinal" && pending.options[ref.n - 1]) {
@@ -599,43 +837,97 @@ export function respond(
 				return { ...(ctx.lastReply ?? help(lang)), speak: true };
 			case "stop":
 				return reply("", { speak: false });
-			case "keep":
-				return comingNext(
+			case "keep": {
+				const r = resolve(s, intent.ref, intent, lang);
+				if (!r.ok) return r.reply;
+				if (r.tender.status === "kept")
+					return reply(
+						say(
+							lang,
+							`${tenderName(r.tender, "hi")} पहले से Our tenders में है।`,
+							`${tenderName(r.tender, "te")} ఇప్పటికే Our tendersలో ఉంది.`,
+							`${tenderName(r.tender, "en")} is already in Our tenders.`,
+						),
+						{ tenders: [r.tender.id], suggest: ["list"] },
+					);
+				return propose(
+					{ kind: "keep", tenderId: r.tender.id },
+					text,
+					source,
 					lang,
-					say(lang, "Tender रखना", "టెండర్ ఉంచడం", "Keeping a tender"),
 				);
-			case "not_for_us":
-				return comingNext(
+			}
+			case "not_for_us": {
+				const r = resolve(s, intent.ref, intent, lang);
+				if (!r.ok) return r.reply;
+				if (!intent.reason) return askReason(r.tender, text, source, lang);
+				return propose(
+					{ kind: "not_for_us", tenderId: r.tender.id, reason: intent.reason },
+					text,
+					source,
 					lang,
-					say(lang, "'हमारे लिए नहीं'", "'మనకు వద్దు'", "Setting a tender aside"),
 				);
-			case "restore":
-				return comingNext(
+			}
+			case "restore": {
+				const r = resolve(s, intent.ref, intent, lang, ["not_for_us"]);
+				if (!r.ok) {
+					const aside = scored(s).filter((t) => t.status === "not_for_us");
+					if (aside.length === 1 && !intent.ref)
+						return propose(
+							{ kind: "restore", tenderId: aside[0].id },
+							text,
+							source,
+							lang,
+						);
+					if (!aside.length)
+						return reply(
+							say(
+								lang,
+								"कोई tender हटाया हुआ नहीं है।",
+								"పక్కన పెట్టిన టెండర్లు లేవు.",
+								"No tender has been set aside.",
+							),
+						);
+					return r.reply;
+				}
+				return propose(
+					{ kind: "restore", tenderId: r.tender.id },
+					text,
+					source,
 					lang,
-					say(lang, "वापस लाना", "తిరిగి తీసుకురావడం", "Restoring a tender"),
 				);
-			case "profile_set":
-				return comingNext(
-					lang,
-					say(lang, "Profile बदलना", "profile మార్చడం", "Changing the profile"),
-				);
+			}
+			case "profile_set": {
+				const change = mergeProfile(s.profile, intent.change);
+				if (Object.keys(change).length === 0)
+					return reply(
+						say(
+							lang,
+							"Profile में यह पहले से है। 'हमारी profile बताओ' कहकर सुन सकते हैं।",
+							"Profileలో ఇది ఇప్పటికే ఉంది. 'మన profile చెప్పు' అని వినవచ్చు.",
+							"The profile already says that. Say 'read our profile' to hear it.",
+						),
+						{ suggest: ["profile"] },
+					);
+				return propose({ kind: "profile", change }, text, source, lang);
+			}
 			case "search_now":
-				return comingNext(
-					lang,
-					say(lang, "नई search", "కొత్త search", "A new search"),
-				);
-			case "undo":
-				return comingNext(lang, say(lang, "Undo", "Undo", "Undo"));
+				return searchNow(text, source, lang);
+			case "undo": {
+				const change = undoChange();
+				if (!change)
+					return reply(
+						say(
+							lang,
+							"वापस करने को कुछ नहीं है।",
+							"వెనక్కి తీసుకోవడానికి ఏమీ లేదు.",
+							"There is nothing to undo.",
+						),
+					);
+				return propose(change, text, source, lang);
+			}
 			case "reset_demo":
-				return comingNext(
-					lang,
-					say(
-						lang,
-						"Demo reset (ऊपर का बटन अभी काम करता है)",
-						"Demo reset (పైన ఉన్న బటన్ పనిచేస్తుంది)",
-						"Resetting the demo (the button at the top works now)",
-					),
-				);
+				return propose({ kind: "reset" }, text, source, lang);
 			case "yes":
 			case "no":
 			case "correct":

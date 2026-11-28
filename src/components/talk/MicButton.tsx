@@ -83,8 +83,8 @@ export function MicButton({
 	const busy = state === "understanding";
 
 	return (
-		<div className="flex items-center gap-4">
-			<div className="relative grid size-20 shrink-0 place-items-center">
+		<div className="flex items-center gap-3">
+			<div className="relative grid size-14 shrink-0 place-items-center">
 				{/* Pulse rings while listening */}
 				<AnimatePresence>
 					{listening &&
@@ -115,7 +115,7 @@ export function MicButton({
 					animate={{ scale: listening ? 1.05 : 1 }}
 					transition={{ type: "spring", stiffness: 400, damping: 22 }}
 					className={cx(
-						"relative grid size-16 place-items-center rounded-full text-white shadow-lg outline-offset-4 transition-colors disabled:opacity-60",
+						"relative grid size-12 place-items-center rounded-full text-white shadow-[0_4px_14px_rgba(0,113,227,0.35)] outline-offset-4 transition-colors disabled:opacity-60",
 						listening && "bg-voice-solid shadow-voice-solid/40",
 						speaking && "bg-voice-solid/90",
 						busy && "bg-voice-solid/80",
@@ -123,16 +123,16 @@ export function MicButton({
 					)}
 				>
 					{listening ? (
-						<IconStop className="size-6" />
+						<IconStop className="size-5" />
 					) : speaking ? (
-						<IconSpeaker className="size-7" />
+						<IconSpeaker className="size-6" />
 					) : busy ? (
 						<span
-							className="size-6 rounded-full border-[3px] border-white/40 border-t-white motion-safe:animate-spin"
+							className="size-5 rounded-full border-[2.5px] border-white/40 border-t-white motion-safe:animate-spin"
 							aria-hidden
 						/>
 					) : (
-						<IconMic className="size-7" />
+						<IconMic className="size-6" />
 					)}
 				</motion.button>
 			</div>
@@ -140,7 +140,7 @@ export function MicButton({
 			<div className="min-w-0 flex-1">
 				<p
 					className={cx(
-						"flex items-center gap-2 text-base font-semibold",
+						"flex items-center gap-2 text-[15px] font-semibold",
 						listening || speaking ? "text-voice" : "text-ink",
 					)}
 					aria-live="polite"

@@ -1,0 +1,376 @@
+"use client";
+// The Talk screen: the mic, the conversation, the tenders it talks about, sample sentences, the guide.
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { respond, sampleText } from "@/conversation/engine";
+import { addMessage, type Message, useMessages } from "@/conversation/messages";
+import { inrShort } from "@/domain/format";
+import type { ActivitySource, Language, ScoredTender } from "@/domain/types";
+import { FLOW, type SampleKey } from "@/language/samples";
+import {
+	done,
+	onHeard,
+	setRate,
+	speak,
+	stopSpeaking,
+	useVoice,
+} from "@/speech/voice";
+import { closeGuide, useDemo, useScored } from "@/state/store";
+import { IconArrowRight, IconQuestion, IconShield, IconX } from "../icons";
+import { BandChip, ClosesCell, MatchBar } from "../tenders/parts";
+import { Card, cx } from "../ui";
+import { MicButton } from "./MicButton";
+import { SpeechNotice } from "./SpeechNotice";
+
+function TenderCard({ t }: { t: ScoredTender }) {
+	return (
+		<Link
+			href="/tenders"
+			className="block rounded-xl border border-border bg-card p-3 text-sm transition-colors hover:border-voice/50"
+		>
+			<span className="flex items-center gap-2">
+				<MatchBar score={t.score} band={t.band} />
+				<BandChip band={t.band} />
+			</span>
+			<span className="mt-1.5 block font-medium leading-snug">{t.title}</span>
+			<span className="mt-0.5 block text-xs text-muted">
+				{t.buyer_short} · {t.portal}
+			</span>
+			<span className="mt-2 flex items-end justify-between gap-2">
+				<span className="text-xs">
+					<span className="text-muted">Value </span>
+					<span className="font-medium">{inrShort(t.value)}</span>
+					<span className="text-muted"> · EMD </span>
+					<span className="font-medium">{inrShort(t.emd)}</span>
+				</span>
+				<span className="text-right text-xs">
+					<ClosesCell t={t} />
+				</span>
+			</span>
+		</Link>
+	);
+}
+
+function Bubble({ m, tenders }: { m: Message; tenders: ScoredTender[] }) {
+	const you = m.who === "you";
+	const cards = m.tenders
+		.map((id) => tenders.find((t) => t.id === id))
+		.filter((t): t is ScoredTender => Boolean(t));
+	return (
+		<motion.li
+			layout
+			initial={{ opacity: 0, y: 10, scale: 0.98 }}
+			animate={{ opacity: 1, y: 0, scale: 1 }}
+			transition={{ type: "spring", stiffness: 380, damping: 32 }}
+			className={cx("flex flex-col gap-2", you ? "items-end" : "items-start")}
+		>
+			<div
+				className={cx(
+					"max-w-[88%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed",
+					you
+						? "rounded-br-md bg-voice-solid text-white"
+						: "rounded-bl-md bg-card text-ink ring-1 ring-border",
+				)}
+				lang={m.language}
+			>
+				{m.text}
+				{you && m.source && m.source !== "voice" && (
+					<span className="ml-2 text-xs text-white/70">({m.source})</span>
+				)}
+			</div>
+			{cards.length > 0 && (
+				<div className="grid w-full max-w-[88%] gap-2 sm:grid-cols-2 lg:grid-cols-3">
+					{cards.map((t) => (
+						<TenderCard key={t.id} t={t} />
+					))}
+				</div>
+			)}
+		</motion.li>
+	);
+}
+
+function Guide({ language }: { language: Language }) {
+	return (
+		<Card className="relative overflow-hidden p-5">
+			<div
+				aria-hidden
+				className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-voice-solid/10 blur-2xl"
+			/>
+			<div className="flex items-start gap-3">
+				<div className="flex-1">
+					<h2 className="font-semibold">Try it in one minute</h2>
+					<ol className="mt-2 space-y-1 text-sm text-muted">
+						<li>
+							1. Tap the mic (or press the space bar) and allow the microphone.
+						</li>
+						<li>
+							2. Say{" "}
+							<q className="text-ink" lang={language}>
+								{sampleText("briefing", language)}
+							</q>
+							.
+						</li>
+						<li>3. Follow the suggestions under each answer, or tap them.</li>
+					</ol>
+				</div>
+				<button
+					type="button"
+					onClick={() => closeGuide(true)}
+					className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+					aria-label="Close the guide"
+				>
+					<IconX className="size-4" />
+				</button>
+			</div>
+		</Card>
+	);
+}
+
+export function TalkView() {
+	const demo = useDemo();
+	const scored = useScored();
+	const messages = useMessages();
+	const voice = useVoice();
+	const [typed, setTyped] = useState("");
+	const [typing, setTyping] = useState(false);
+	const endRef = useRef<HTMLDivElement>(null);
+	const language: Language = demo?.language ?? "hi";
+
+	const handle = useCallback(
+		async (text: string, source: ActivitySource, confidence = 1) => {
+			const clean = text.trim();
+			if (!clean) return done();
+			addMessage({
+				who: "you",
+				text: clean,
+				language,
+				source,
+				tenders: [],
+				suggest: [],
+			});
+			const { intent, reply } = respond(clean, confidence);
+			if (intent.type === "stop") {
+				stopSpeaking();
+				return done();
+			}
+			if (intent.type === "slower") setRate(voice.rate - 0.15);
+			if (!reply.text) return done();
+			addMessage({
+				who: "app",
+				text: reply.text,
+				language,
+				tenders: reply.tenders,
+				suggest: reply.suggest,
+			});
+			if (reply.speak) await speak(reply.text, language);
+			else done();
+		},
+		[language, voice.rate],
+	);
+
+	// Final sentences from the mic come here.
+	useEffect(() => {
+		onHeard((text, confidence) => {
+			void handle(text, "voice", confidence);
+		});
+		return () => onHeard(null);
+	}, [handle]);
+
+	// Keep the newest message in view.
+	useEffect(() => {
+		if (messages.length)
+			endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+	}, [messages.length]);
+
+	const lastSuggest = useMemo(() => {
+		const last = [...messages].reverse().find((m) => m.who === "app");
+		return last?.suggest.length ? last.suggest : null;
+	}, [messages]);
+	const suggestions: SampleKey[] = lastSuggest ?? FLOW;
+
+	if (!demo || !scored) {
+		return (
+			<div
+				className="h-96 animate-pulse rounded-3xl border border-border bg-card"
+				aria-busy="true"
+			/>
+		);
+	}
+
+	const tap = (key: SampleKey) => {
+		stopSpeaking();
+		void handle(sampleText(key, language), "tapped");
+	};
+
+	return (
+		<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div className="flex min-w-0 flex-col gap-4">
+				<div className="flex items-end justify-between gap-4">
+					<div>
+						<h1 className="text-2xl font-semibold tracking-tight">Talk</h1>
+						<p className="mt-1 text-sm text-muted">
+							Ask about today's tenders by voice. No login needed.
+						</p>
+					</div>
+				</div>
+
+				{!demo.guide_closed && <Guide language={language} />}
+				<SpeechNotice error={voice.error} language={language} />
+
+				<Card className="flex min-h-[26rem] flex-col p-4 sm:p-6">
+					{messages.length === 0 ? (
+						<div className="m-auto max-w-sm py-8 text-center">
+							<p className="text-lg font-medium">
+								Namaste. Tap the mic and ask.
+							</p>
+							<p className="mt-2 text-sm text-muted">
+								For example:{" "}
+								<q lang={language}>{sampleText("briefing", language)}</q>
+							</p>
+						</div>
+					) : (
+						<ol
+							className="flex flex-col gap-4"
+							aria-label="Conversation"
+							aria-live="polite"
+						>
+							<AnimatePresence initial={false}>
+								{messages.map((m) => (
+									<Bubble key={m.id} m={m} tenders={scored} />
+								))}
+							</AnimatePresence>
+						</ol>
+					)}
+					<div ref={endRef} />
+				</Card>
+
+				<div className="sticky bottom-20 z-10 rounded-3xl border border-border bg-card/95 p-5 shadow-lg backdrop-blur md:bottom-4">
+					<MicButton language={language} />
+					<div className="mt-4">
+						<p className="mb-2 text-center text-xs text-muted">
+							{lastSuggest ? "Try next" : "Or tap a sentence"}
+						</p>
+						<div className="flex flex-wrap justify-center gap-2">
+							{suggestions.map((key) => (
+								<button
+									key={key}
+									type="button"
+									onClick={() => tap(key)}
+									className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
+									lang={language}
+								>
+									{sampleText(key, language)}
+								</button>
+							))}
+						</div>
+					</div>
+					<div className="mt-3 text-center">
+						{typing ? (
+							<form
+								className="mx-auto flex max-w-md gap-2"
+								onSubmit={(e) => {
+									e.preventDefault();
+									const t = typed;
+									setTyped("");
+									void handle(t, "typed");
+								}}
+							>
+								<label className="sr-only" htmlFor="type-instead">
+									Type instead
+								</label>
+								<input
+									id="type-instead"
+									value={typed}
+									onChange={(e) => setTyped(e.target.value)}
+									placeholder={sampleText("list", language)}
+									className="h-10 flex-1 rounded-xl border border-input-border bg-background px-3 text-sm"
+									lang={language}
+								/>
+								<button
+									type="submit"
+									className="grid size-10 place-items-center rounded-xl bg-primary text-primary-fg"
+									aria-label="Send"
+								>
+									<IconArrowRight className="size-4" />
+								</button>
+							</form>
+						) : (
+							<button
+								type="button"
+								onClick={() => setTyping(true)}
+								className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline"
+							>
+								No microphone? Type instead
+							</button>
+						)}
+					</div>
+				</div>
+			</div>
+
+			<aside className="space-y-4">
+				<Card className="p-5">
+					<h2 className="text-sm font-semibold">Your company profile</h2>
+					<p className="mt-1 text-sm font-medium">
+						{demo.profile.company_name}
+					</p>
+					<dl className="mt-3 space-y-2 text-sm">
+						<div>
+							<dt className="text-xs text-muted">What you do</dt>
+							<dd>{demo.profile.keywords_include.join(", ")}</dd>
+						</div>
+						<div>
+							<dt className="text-xs text-muted">Not for you</dt>
+							<dd>{demo.profile.keywords_exclude.join(", ") || "—"}</dd>
+						</div>
+						<div>
+							<dt className="text-xs text-muted">States</dt>
+							<dd>{demo.profile.states.join(", ")}</dd>
+						</div>
+						<div>
+							<dt className="text-xs text-muted">Value range · EMD limit</dt>
+							<dd>
+								{demo.profile.value_min !== null
+									? inrShort(demo.profile.value_min)
+									: "—"}{" "}
+								–{" "}
+								{demo.profile.value_max !== null
+									? inrShort(demo.profile.value_max)
+									: "—"}{" "}
+								· up to{" "}
+								{demo.profile.emd_max !== null
+									? inrShort(demo.profile.emd_max)
+									: "—"}
+							</dd>
+						</div>
+					</dl>
+					<p className="mt-3 text-xs text-muted">
+						Say <q lang={language}>{sampleText("profile", language)}</q> to hear
+						it.
+					</p>
+				</Card>
+
+				<Card className="p-5 text-sm">
+					<h2 className="flex items-center gap-2 font-semibold">
+						<IconShield className="size-4 text-success" /> You stay in charge
+					</h2>
+					<p className="mt-2 text-muted">
+						Nothing is kept or set aside until it reads it back and you say
+						“haan”. Your browser's speech service turns speech into text;
+						BidByVoice keeps only the text, in this browser.
+					</p>
+				</Card>
+
+				{demo.guide_closed && (
+					<button
+						type="button"
+						onClick={() => closeGuide(false)}
+						className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"
+					>
+						<IconQuestion className="size-4" /> Show the one-minute guide
+					</button>
+				)}
+			</aside>
+		</div>
+	);
+}

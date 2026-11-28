@@ -247,7 +247,7 @@ export const LANGUAGE_TAG: Record<Language, string> = {
 	en: "en-IN",
 };
 
-export type ActivitySource = "voice" | "tapped" | "typed" | "screen";
+export type ActivitySource = "voice" | "live" | "tapped" | "typed" | "screen";
 
 /** One line of the activity log (F10). `before` / `after` let a change be undone. */
 export type Activity = {

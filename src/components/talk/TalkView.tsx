@@ -12,7 +12,7 @@ import {
 } from "@/conversation/messages";
 import { inrShort } from "@/domain/format";
 import type { ActivitySource, Language, ScoredTender } from "@/domain/types";
-import { FLOW, type SampleKey } from "@/language/samples";
+import { FLOW, SAMPLES, type SampleKey } from "@/language/samples";
 import {
 	afterReply,
 	done,
@@ -354,6 +354,16 @@ export function TalkView() {
 		lastApp?.confirm && lastApp.id === messages[messages.length - 1]?.id,
 	);
 	const suggestions: SampleKey[] = lastSuggest ?? FLOW;
+	// "More sentences" reaches every sample sentence, so the whole product works by tapping (F13).
+	const everything: SampleKey[] = [
+		...new Set<SampleKey>([
+			...suggestions,
+			...FLOW,
+			...(Object.keys(SAMPLES) as SampleKey[]).filter(
+				(k) => k !== "yes" && k !== "no",
+			),
+		]),
+	];
 
 	if (!demo || !scored) {
 		return (
@@ -455,24 +465,22 @@ export function TalkView() {
 										: "overflow-x-auto [scrollbar-width:none]",
 								)}
 							>
-								{(showAll ? suggestions : suggestions.slice(0, 5)).map(
-									(key) => (
-										<button
-											key={key}
-											type="button"
-											onClick={() => tap(key)}
-											className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
-											lang={language}
-										>
-											{sampleText(key, language)}
-										</button>
-									),
-								)}
+								{(showAll ? everything : suggestions.slice(0, 5)).map((key) => (
+									<button
+										key={key}
+										type="button"
+										onClick={() => tap(key)}
+										className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition-colors hover:border-voice/50 hover:bg-voice-soft hover:text-voice"
+										lang={language}
+									>
+										{sampleText(key, language)}
+									</button>
+								))}
 							</div>
 						</div>
 					)}
 					<div className="mt-2 flex items-center justify-between gap-3 text-xs">
-						{suggestions.length > 5 && !waitingYes ? (
+						{!waitingYes ? (
 							<button
 								type="button"
 								onClick={() => setShowAll((v) => !v)}
@@ -481,7 +489,7 @@ export function TalkView() {
 							>
 								{showAll
 									? "Fewer sentences"
-									: `More sentences (${suggestions.length - 5})`}
+									: `More sentences (${everything.length - Math.min(5, suggestions.length)})`}
 							</button>
 						) : (
 							<span />

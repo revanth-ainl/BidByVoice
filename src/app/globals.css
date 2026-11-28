@@ -1,1 +1,111 @@
 @import "tailwindcss";
+
+/* Dark theme: the `dark` class on <html>, set before paint (src/lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * BidByVoice tokens. Ink text, one blue for actions, violet for voice and finding tenders.
+ * Components use these tokens (bg-card, text-ink, text-muted, border-border, bg-primary, text-voice)
+ * and never a fixed white or black, so both themes come from these variables.
+ */
+:root {
+	--background: #ffffff;
+	--foreground: #0b1220;
+	--surface: #f5f7fb;
+	--card: #ffffff;
+	--raised: #ffffff;
+	--border: #e2e7ef;
+	--muted: #4b5567;
+	--primary: #1d4ed8;
+	--primary-fg: #ffffff;
+	--voice: #6d28d9;
+	--voice-solid: #6d28d9;
+	--voice-soft: #f1ebfd;
+	--success: #047857;
+	--success-soft: #e7f6ef;
+	--warn: #a15c07;
+	--warn-soft: #fdf3e2;
+	--danger: #c81e2d;
+	--danger-soft: #fdecee;
+	--neutral-soft: #eef1f6;
+	--input-border: #858e9e;
+	--focus: #1d4ed8;
+	color-scheme: light;
+}
+
+.dark {
+	--background: #090c12;
+	--foreground: #eef1f6;
+	--surface: #0c1017;
+	--card: #141a24;
+	--raised: #1b2230;
+	--border: #262f3e;
+	--muted: #a3acba;
+	--primary: #2563eb;
+	--primary-fg: #ffffff;
+	--voice: #c4b5fd;
+	--voice-solid: #7c3aed;
+	--voice-soft: #241b3d;
+	--success: #34d399;
+	--success-soft: #0f2a22;
+	--warn: #fbbf24;
+	--warn-soft: #2d2410;
+	--danger: #ff7a85;
+	--danger-soft: #3a1418;
+	--neutral-soft: #1f2532;
+	--input-border: #626b7c;
+	--focus: #60a5fa;
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-ink: var(--foreground);
+	--color-surface: var(--surface);
+	--color-card: var(--card);
+	--color-raised: var(--raised);
+	--color-border: var(--border);
+	--color-muted: var(--muted);
+	--color-primary: var(--primary);
+	--color-primary-fg: var(--primary-fg);
+	--color-voice: var(--voice);
+	--color-voice-solid: var(--voice-solid);
+	--color-voice-soft: var(--voice-soft);
+	--color-success: var(--success);
+	--color-success-soft: var(--success-soft);
+	--color-warn: var(--warn);
+	--color-warn-soft: var(--warn-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-neutral-soft: var(--neutral-soft);
+	--color-input-border: var(--input-border);
+	--color-focus: var(--focus);
+	--font-sans:
+		var(--font-google-sans), ui-sans-serif, system-ui, -apple-system,
+		"Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu",
+		sans-serif;
+}
+
+html {
+	background: var(--background);
+	color: var(--foreground);
+}
+
+body {
+	font-family: var(--font-sans);
+}
+
+/* One visible focus ring everywhere (keyboard only). */
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+
+/* Reduced motion: components use motion-safe: variants, and Motion follows the user setting. */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}

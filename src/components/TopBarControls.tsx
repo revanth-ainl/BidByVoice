@@ -2,7 +2,10 @@
 // Top bar controls in the app: the language choice and Reset demo (with a confirmation).
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { resetContext } from "@/conversation/engine";
+import { clearMessages } from "@/conversation/messages";
 import { LANGUAGE_LABEL, type Language } from "@/domain/types";
+import { stopSpeaking } from "@/speech/voice";
 import { resetDemo, setLanguage, useDemoSelect } from "@/state/store";
 import { IconReset } from "./icons";
 import { Button, cx } from "./ui";
@@ -94,7 +97,10 @@ export function ResetDemo() {
 								variant="primary"
 								size="sm"
 								onClick={() => {
+									stopSpeaking();
 									resetDemo();
+									resetContext();
+									clearMessages();
 									setOpen(false);
 									setDone(true);
 								}}

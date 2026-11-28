@@ -1,8 +1,14 @@
-// Small pieces shared by the Tenders screen, its panel and Talk: the match score, flags, filter chips and
-// source and place lines. Colour always comes with words.
+// Small pieces shared by the Tenders screen, its panel and Talk: the match score, a bid's status, flags,
+// filter chips and source and place lines. Colour always comes with words.
 import type { TenderFilter } from "@/domain/filters";
 import { inrShort } from "@/domain/format";
-import { BAND_LABEL, type Band, type ScoredTender } from "@/domain/types";
+import {
+	BAND_LABEL,
+	type Band,
+	BID_STATUS_LABEL,
+	type BidStatus,
+	type ScoredTender,
+} from "@/domain/types";
 import { IconFlag } from "../icons";
 import { cx } from "../ui";
 
@@ -97,6 +103,125 @@ export function FlagText({ flags }: { flags: string[] }) {
 					{f}
 				</span>
 			))}
+		</span>
+	);
+}
+
+type Stage =
+	| "draft"
+	| "progress"
+	| "fixing"
+	| "sent"
+	| "awarded"
+	| "lost"
+	| "closed";
+
+function stageOf(s: BidStatus): Stage {
+	switch (s) {
+		case "draft":
+			return "draft";
+		case "pq_fix_loop":
+		case "tq_fix_loop":
+			return "fixing";
+		case "submitted":
+		case "under_evaluation":
+			return "sent";
+		case "awarded":
+			return "awarded";
+		case "lost":
+			return "lost";
+		case "cancelled":
+		case "no_go":
+			return "closed";
+		default:
+			return "progress";
+	}
+}
+
+const STAGE_COLOR: Record<Stage, string> = {
+	draft: "text-muted",
+	progress: "text-warn",
+	fixing: "text-danger",
+	sent: "text-voice",
+	awarded: "text-success",
+	lost: "text-danger",
+	closed: "text-muted",
+};
+
+/** A bid's stage as a small mark, as Linear shows an issue's status: empty, part-filled, done or stopped. */
+export function StatusIcon({ status }: { status: BidStatus }) {
+	const stage = stageOf(status);
+	return (
+		<svg
+			viewBox="0 0 14 14"
+			className={cx("size-3.5 shrink-0", STAGE_COLOR[stage])}
+			aria-hidden
+		>
+			{stage === "draft" && (
+				<circle
+					cx="7"
+					cy="7"
+					r="5.5"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.5"
+					strokeDasharray="2.2 1.6"
+				/>
+			)}
+			{(stage === "progress" || stage === "fixing" || stage === "sent") && (
+				<>
+					<circle
+						cx="7"
+						cy="7"
+						r="5.5"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.5"
+					/>
+					<path
+						d={
+							stage === "sent"
+								? "M7 3.5 A3.5 3.5 0 1 1 3.5 7 L7 7 Z"
+								: "M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z"
+						}
+						fill="currentColor"
+					/>
+				</>
+			)}
+			{stage === "awarded" && (
+				<>
+					<circle cx="7" cy="7" r="6.5" fill="currentColor" />
+					<path
+						d="M4.3 7.2 6.2 9 9.8 5.2"
+						fill="none"
+						stroke="white"
+						strokeWidth="1.6"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					/>
+				</>
+			)}
+			{(stage === "lost" || stage === "closed") && (
+				<>
+					<circle cx="7" cy="7" r="6.5" fill="currentColor" />
+					<path
+						d="M5 5 9 9M9 5 5 9"
+						stroke="white"
+						strokeWidth="1.5"
+						strokeLinecap="round"
+					/>
+				</>
+			)}
+		</svg>
+	);
+}
+
+/** "◔ Submitted": the mark and the stage's name. */
+export function StatusLabel({ status }: { status: BidStatus }) {
+	return (
+		<span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+			<StatusIcon status={status} />
+			{BID_STATUS_LABEL[status]}
 		</span>
 	);
 }

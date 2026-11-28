@@ -36,7 +36,7 @@ export function AppShell({
 	const pathname = usePathname();
 
 	return (
-		<div className="flex min-h-dvh bg-surface">
+		<div className="flex min-h-dvh bg-background">
 			{/* Sidebar (wide screens) */}
 			<aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-surface/80 px-3 pb-4 pt-5 backdrop-blur-xl md:flex">
 				<Brand className="px-2" />

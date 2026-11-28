@@ -82,8 +82,8 @@ const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 			"Naye tender batao.",
 			"Doosra wala match kyun hai?",
 			"GHMC wale ki EMD kitni hai?",
-			"Sirf 50 lakh se upar wale.",
-			"Isko rakh lo.",
+			"Kya hum eligible hain?",
+			"Is mein Go karo, margin achha hai.",
 		],
 	},
 	{
@@ -94,6 +94,7 @@ const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 			"కొత్త టెండర్లు చెప్పు.",
 			"రెండోది ఎందుకు సరిపోతుంది?",
 			"దీన్ని ఉంచు.",
+			"మనం అర్హులమా?",
 		],
 	},
 	{
@@ -104,6 +105,7 @@ const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 			"Read the new tenders.",
 			"Why is the second one a match?",
 			"Only ones closing this week.",
+			"Are we eligible?",
 		],
 	},
 ];
@@ -221,7 +223,7 @@ export default function Home() {
 					<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 						<Reveal>
 							<p className="text-sm font-semibold uppercase tracking-wider text-voice">
-								Voice with voice
+								Why voice
 							</p>
 							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
 								The bid work that waits on you, done by speaking.

@@ -16,6 +16,7 @@ test("Tenders: tabs, details panel with eligibility, filters spoken on Talk show
 
 	await talk.open();
 	await talk.tap("Naye tender batao");
+	await page.getByRole("button", { name: "Type instead" }).click();
 	await page.getByLabel("Type a sentence").fill("sirf 50 lakh se upar wale");
 	await page.getByRole("button", { name: "Send" }).click();
 	await page.goto("/tenders");
@@ -107,6 +108,7 @@ test("Activity log: filter by how a change was given, and search", async ({
 	await talk.tap("Naye tender batao");
 	await talk.tap("Isko rakh lo");
 	await talk.lastAnswer().getByRole("button", { name: "Haan" }).click();
+	await page.getByRole("button", { name: "Type instead" }).click();
 	await page
 		.getByLabel("Type a sentence")
 		.fill("Teesra wala hamare liye nahi, value bahut kam hai");

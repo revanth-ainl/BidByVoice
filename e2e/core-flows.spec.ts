@@ -71,6 +71,9 @@ test("approvals, results and status questions (C6, C7, C8)", async ({
 
 test("asking it to submit is refused politely (F8)", async ({ page, talk }) => {
 	await talk.open();
+	// Talking is the default: the typing field appears only after the keyboard button.
+	await expect(page.getByLabel("Type a sentence")).toHaveCount(0);
+	await page.getByRole("button", { name: "Type instead" }).click();
 	await page.getByLabel("Type a sentence").fill("submit kar do");
 	await page.getByRole("button", { name: "Send" }).click();
 	await expect(talk.lastAnswer()).toContainText(

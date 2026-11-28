@@ -233,7 +233,7 @@ export type ScoredTender = MatchedTender & {
 export type Language = "hi" | "te" | "kn" | "en";
 
 export const LANGUAGE_LABEL: Record<Language, string> = {
-	hi: "हिंदी + English",
+	hi: "हिंदी",
 	te: "తెలుగు",
 	kn: "ಕನ್ನಡ",
 	en: "English",

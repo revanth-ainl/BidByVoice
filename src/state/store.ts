@@ -1,5 +1,6 @@
 // The demo state: one sample company, kept in this browser (localStorage). No sign-in, no server.
 // A tiny external store so React screens and the conversation engine read and change the same state.
+
 import { useMemo, useSyncExternalStore } from "react";
 import { DEFAULT_FILTER, type TenderFilter } from "@/domain/filters";
 import { SAMPLE_PROFILE, sampleRequests, sampleTenders } from "@/domain/sample";
@@ -13,6 +14,7 @@ import type {
 	Profile,
 	ScoredTender,
 } from "@/domain/types";
+import { cleanChoice, listenLanguage } from "@/language/detect";
 
 // v2: sample bids and requests were added; older saved demos start fresh.
 const STORAGE_KEY = "bbv-demo-v2";
@@ -25,6 +27,9 @@ export type DemoState = {
 	/** What the agents are waiting on (C6). */
 	requests: PendingRequest[];
 	activity: Activity[];
+	/** The one or two languages the user speaks (picked with checkboxes). */
+	languages: Language[];
+	/** The language of the current turn: the one the user last spoke in, so the answer matches. */
 	language: Language;
 	last_search_at: string | null;
 	guide_closed: boolean;
@@ -40,6 +45,7 @@ function seed(now = new Date()): DemoState {
 		tenders: sampleTenders(now),
 		requests: sampleRequests(now),
 		activity: [],
+		languages: ["hi", "en"],
 		language: "hi",
 		last_search_at: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
 		guide_closed: false,
@@ -61,6 +67,9 @@ function load(): DemoState {
 					...parsed,
 					filter: parsed.filter ?? DEFAULT_FILTER,
 					requests: parsed.requests ?? sampleRequests(),
+					languages: cleanChoice(
+						parsed.languages ?? [parsed.language ?? "hi", "en"],
+					),
 				};
 		}
 	} catch {
@@ -325,8 +334,21 @@ export function markSeen(ids: string[]) {
 	}));
 }
 
+/** The language of this turn (from what was said). */
 export function setLanguage(language: Language) {
 	setState((s) => ({ ...s, language }));
+}
+
+/** Choose the languages spoken: one or two. The turn language moves to the first of them. */
+export function setLanguages(chosen: Language[]) {
+	const languages = cleanChoice(chosen);
+	setState((s) => ({
+		...s,
+		languages,
+		language: languages.includes(s.language)
+			? s.language
+			: listenLanguage(languages),
+	}));
 }
 
 export function closeGuide(closed = true) {
@@ -340,6 +362,7 @@ export function resetDemo() {
 	setState(() => ({
 		...fresh,
 		filter: DEFAULT_FILTER,
+		languages: keep.languages,
 		language: keep.language,
 		guide_closed: keep.guide_closed,
 	}));

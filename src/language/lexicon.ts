@@ -1045,3 +1045,25 @@ export const STATUS_EMD = [
 	"emd वापस",
 	"emd తిరిగి",
 ];
+
+/** Start the Bid Manager agent on a tender (C9). */
+export const START_AGENT = [
+	"kaam shuru karo",
+	"kaam shuru kar do",
+	"kaam chalu karo",
+	"agent shuru karo",
+	"agent chalu karo",
+	"bid manager shuru",
+	"taiyari shuru karo",
+	"start work",
+	"start the agent",
+	"start processing",
+	"start preparing",
+	"prepare the bid",
+	"काम शुरू करो",
+	"काम शुरू कर दो",
+	"तैयारी शुरू करो",
+	"పని మొదలుపెట్టు",
+	"పని ప్రారంభించు",
+	"తయారీ మొదలుపెట్టు",
+];

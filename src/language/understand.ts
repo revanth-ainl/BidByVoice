@@ -62,6 +62,7 @@ export type Intent =
 	| { type: "status_running" }
 	| { type: "status_deadlines" }
 	| { type: "status_emd" }
+	| { type: "start_agent"; ref: TenderRef | null }
 	| { type: "unknown" };
 
 /** Names a buyer can be called by, per tender, for references like "GHMC wala". */
@@ -463,7 +464,10 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 
 	if (hasAny(text, ["demo"]) && hasAny(text, ["reset", "restart", "shuru"]))
 		return out({ type: "reset_demo" });
-	// Module 2 and 3 first: their phrases overlap with simpler ones ("kar do", "wapas", "emd").
+	// The agent first: "isko rakh lo aur kaam shuru karo" keeps and starts in one change.
+	if (hasAny(text, L.START_AGENT))
+		return out({ type: "start_agent", ref: findRef(text, vocab) });
+	// Module 2 and 3 next: their phrases overlap with simpler ones ("kar do", "wapas", "emd").
 	if (hasAny(text, L.STATUS_EMD)) return out({ type: "status_emd" });
 	if (hasAny(text, L.STATUS_RUNNING)) return out({ type: "status_running" });
 	if (hasAny(text, L.STATUS_DEADLINES))

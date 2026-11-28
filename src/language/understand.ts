@@ -45,6 +45,23 @@ export type Intent =
 	| { type: "help" }
 	| { type: "profile_read" }
 	| { type: "profile_set"; change: Partial<Profile> }
+	| { type: "eligibility"; ref: TenderRef | null }
+	| {
+			type: "decision";
+			decision: "go" | "no_go";
+			ref: TenderRef | null;
+			reason: string | null;
+	  }
+	| { type: "submit_request" }
+	| { type: "submitted"; ref: TenderRef | null }
+	| { type: "won"; ref: TenderRef | null; amount: number | null }
+	| { type: "lost"; ref: TenderRef | null; rank: number | null }
+	| { type: "approvals" }
+	| { type: "approve"; ref: TenderRef | null }
+	| { type: "reject"; ref: TenderRef | null }
+	| { type: "status_running" }
+	| { type: "status_deadlines" }
+	| { type: "status_emd" }
 	| { type: "unknown" };
 
 /** Names a buyer can be called by, per tender, for references like "GHMC wala". */
@@ -328,6 +345,95 @@ export function parseProfile(text: string): Partial<Profile> | null {
 	return Object.keys(change).length ? change : null;
 }
 
+// ── Decisions and results (C5, C7) ─────────────────────────────────────────────────────────────
+
+/** Words around a decision that are not its reason. */
+const DECISION_FILLER = [
+	...L.GO,
+	...L.NO_GO,
+	...L.THIS_ONE,
+	...L.ORDINALS.flatMap((o) => o.words),
+	"mein",
+	"me",
+	"main",
+	"में",
+	"karo",
+	"kar",
+	"do",
+	"wala",
+	"wale",
+	"tender",
+	"par",
+	"pe",
+	"ke",
+	"ki",
+	"ka",
+	"liye",
+	"kyunki",
+	"because",
+	"since",
+	"हम",
+	"है",
+	"क्योंकि",
+	"ఎందుకంటే",
+	"for",
+	"the",
+	"on",
+	"this",
+	"it",
+	"one",
+	"and",
+	"aur",
+	"हाँ",
+];
+
+/** The reason given with a Go / No-Go, or null when there is none (F7). */
+export function decisionReason(text: string, vocab: Vocabulary): string | null {
+	let rest = ` ${text} `;
+	for (const b of vocab.buyers)
+		for (const n of b.names) if (n) rest = rest.replaceAll(` ${n} `, " ");
+	const words = rest
+		.trim()
+		.split(" ")
+		.filter((w) => w && !DECISION_FILLER.includes(w));
+	const reason = words.join(" ").trim();
+	return reason.length >= 4 ? reason : null;
+}
+
+/** Our place in the result: "doosre number par" → 2, "L2" → 2, "rank 3" → 3. Also returns the text without it. */
+export function findRank(text: string): { rank: number | null; rest: string } {
+	const ws = words(text);
+	const l = ws.findIndex((w) => /^l[1-9]$/.test(w));
+	if (l >= 0)
+		return {
+			rank: Number(ws[l].slice(1)),
+			rest: [...ws.slice(0, l), ...ws.slice(l + 1)].join(" "),
+		};
+	const num = (w?: string) => (w && /^\d+$/.test(w) ? Number(w) : null);
+	for (const phrase of L.RANK_WORDS) {
+		const padded = ` ${text} `;
+		const at = padded.indexOf(` ${phrase} `);
+		if (at < 0) continue;
+		const before = words(padded.slice(0, at).trim());
+		const after = words(padded.slice(at + phrase.length + 2).trim());
+		const prev = before[before.length - 1];
+		const next = after[0];
+		const ordOf = (w?: string) =>
+			w === undefined
+				? null
+				: (L.ORDINALS.find((o) => o.words.includes(w))?.n ?? null);
+		const fromPrev = ordOf(prev) ?? num(prev);
+		const rank = fromPrev ?? ordOf(next) ?? num(next);
+		if (rank === null) continue;
+		const rest =
+			fromPrev !== null
+				? [...before.slice(0, -1), ...after].join(" ")
+				: [...before, ...after.slice(1)].join(" ");
+		return { rank, rest };
+	}
+	return { rank: null, rest: text };
+}
+
 // ── Intent ─────────────────────────────────────────────────────────────────────────────────────
 
 function detailField(text: string): L.DetailField | null {
@@ -357,6 +463,46 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 
 	if (hasAny(text, ["demo"]) && hasAny(text, ["reset", "restart", "shuru"]))
 		return out({ type: "reset_demo" });
+	// Module 2 and 3 first: their phrases overlap with simpler ones ("kar do", "wapas", "emd").
+	if (hasAny(text, L.STATUS_EMD)) return out({ type: "status_emd" });
+	if (hasAny(text, L.STATUS_RUNNING)) return out({ type: "status_running" });
+	if (hasAny(text, L.STATUS_DEADLINES))
+		return out({ type: "status_deadlines" });
+	if (hasAny(text, L.SUBMITTED))
+		return out({ type: "submitted", ref: findRef(text, vocab) });
+	if (hasAny(text, L.SUBMIT_REQUEST)) return out({ type: "submit_request" });
+	if (hasAny(text, L.LOST)) {
+		const { rank, rest } = findRank(text);
+		return out({ type: "lost", ref: findRef(rest, vocab), rank });
+	}
+	if (hasAny(text, L.WON))
+		return out({
+			type: "won",
+			ref: findRef(text, vocab),
+			amount: findAmounts(text)[0]?.value ?? null,
+		});
+	if (hasAny(text, L.APPROVE))
+		return out({ type: "approve", ref: findRef(text, vocab) });
+	if (hasAny(text, L.REJECT))
+		return out({ type: "reject", ref: findRef(text, vocab) });
+	if (hasAny(text, L.APPROVALS)) return out({ type: "approvals" });
+	if (hasAny(text, L.ELIGIBLE))
+		return out({ type: "eligibility", ref: findRef(text, vocab) });
+	if (hasAny(text, L.NO_GO))
+		return out({
+			type: "decision",
+			decision: "no_go",
+			ref: findRef(text, vocab),
+			reason: decisionReason(text, vocab),
+		});
+	if (hasAny(text, L.GO))
+		return out({
+			type: "decision",
+			decision: "go",
+			ref: findRef(text, vocab),
+			reason: decisionReason(text, vocab),
+		});
+
 	if (hasAny(text, L.UNDO)) return out({ type: "undo" });
 	if (hasAny(text, L.RESTORE))
 		return out({ type: "restore", ref: findRef(text, vocab) });

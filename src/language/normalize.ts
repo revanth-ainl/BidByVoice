@@ -63,6 +63,13 @@ const LOAN_WORDS: Record<string, string> = {
 	फर्नीचर: "furniture",
 	नंबर: "number",
 	परसेंट: "percent",
+	सबमिट: "submit",
+	एलिजिबल: "eligible",
+	एलिजिबिलिटी: "eligibility",
+	अप्रूवल: "approval",
+	रिजेक्ट: "reject",
+	डेडलाइन्स: "deadlines",
+	मार्जिन: "margin",
 	// Telugu
 	టెండర్: "tender",
 	టెండర్లు: "tenders",
@@ -102,6 +109,12 @@ const LOAN_WORDS: Record<string, string> = {
 	సివిల్: "civil",
 	కేటరింగ్: "catering",
 	నంబర్: "number",
+	సబ్మిట్: "submit",
+	ఎలిజిబుల్: "eligible",
+	అప్రూవ్: "approve",
+	రిజెక్ట్: "reject",
+	మార్జిన్: "margin",
+	డెడ్‌లైన్: "deadline",
 };
 
 /** Latin spellings that speech engines and people vary: one form each. */

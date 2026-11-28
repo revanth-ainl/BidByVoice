@@ -177,7 +177,6 @@ export const NOT_FOR_US = [
 	"not interested",
 	"hata do",
 	"hatao isko",
-	"reject",
 	"skip",
 	"set aside",
 	"हमारे लिए नहीं",
@@ -526,6 +525,8 @@ export const THIS_ONE = [
 	"దీన్ని",
 	"ఇది",
 	"దీని",
+	"దీనికి",
+	"దీనిపై",
 	"దాన్ని",
 	"అది",
 ];
@@ -814,3 +815,225 @@ export const DONT_DO = [
 ];
 export const RANGE_TO = ["tak", "to", "se", "तक", "से", "వరకు", "నుండి"];
 export const EMD_LIMIT = ["emd"];
+
+// ── Module 2 and 3 ─────────────────────────────────────────────────────────────────────────────
+
+export const ELIGIBLE = [
+	"eligible",
+	"eligibility",
+	"qualify",
+	"qualified",
+	"pq",
+	"patrata",
+	"patr",
+	"योग्य",
+	"पात्र",
+	"पात्रता",
+	"అర్హత",
+	"అర్హులం",
+	"అర్హులమా",
+];
+
+export const NO_GO = [
+	"no go",
+	"no-go",
+	"nogo",
+	"नो गो",
+	"नो-गो",
+	"నో గో",
+	"bid nahi karenge",
+	"bid mat karo",
+	"bid nahi lagayenge",
+	"बिड नहीं करेंगे",
+	"bid వేయొద్దు",
+];
+
+export const GO = [
+	"go karo",
+	"go kar do",
+	"go kardo",
+	"go",
+	"bid karenge",
+	"bid karo",
+	"bid lagao",
+	"bid lagayenge",
+	"गो करो",
+	"गो कर दो",
+	"गो",
+	"bid करेंगे",
+	"గో",
+	"bid వేద్దాం",
+	"bid వేయి",
+];
+
+/** Asking it to submit: it never submits on a portal (F8). */
+export const SUBMIT_REQUEST = [
+	"submit kar do",
+	"submit kardo",
+	"submit karo",
+	"submit kar dena",
+	"submit the bid",
+	"submit it",
+	"please submit",
+	"bid submit karo",
+	"submit कर दो",
+	"submit करो",
+	"submit చెయ్యి",
+	"submit చేయి",
+	"submit చేయండి",
+];
+
+export const SUBMITTED = [
+	"submit ho gaya",
+	"submit ho gayi",
+	"submit kar diya",
+	"submit kiya",
+	"submit kar diye",
+	"submitted",
+	"we submitted",
+	"jama kar diya",
+	"jama ho gaya",
+	"submit हो गया",
+	"submit कर दिया",
+	"जमा कर दिया",
+	"submit అయింది",
+	"submit చేశాం",
+	"submit చేసాము",
+];
+
+export const LOST = [
+	"haar gaye",
+	"haar gaya",
+	"haare",
+	"we lost",
+	"lost",
+	"nahi mila",
+	"nahin mila",
+	"हार गए",
+	"हार गया",
+	"नहीं मिला",
+	"ఓడిపోయాం",
+	"ఓడిపోయాము",
+	"రాలేదు",
+];
+
+export const WON = [
+	"mil gaya",
+	"mil gayi",
+	"jeet gaye",
+	"jeet liya",
+	"we won",
+	"won",
+	"award ho gaya",
+	"awarded",
+	"मिल गया",
+	"मिल गई",
+	"जीत गए",
+	"వచ్చింది",
+	"గెలిచాం",
+	"గెలిచాము",
+];
+
+/** "doosre number par", "L2", "rank 2": our place after the result. */
+export const RANK_WORDS = [
+	"came",
+	"aaye",
+	"aaya",
+	"rahe",
+	"raha",
+	"आए",
+	"रहे",
+	"వచ్చాం",
+	"number par",
+	"number pe",
+	"number pr",
+	"position",
+	"place",
+	"rank",
+	"sthan",
+	"नंबर पर",
+	"स्थान",
+	"స్థానం",
+	"స్థానంలో",
+];
+
+export const APPROVALS = [
+	"pending",
+	"approval",
+	"approvals",
+	"kya pending",
+	"mere paas kya",
+	"mere liye kya",
+	"waiting for me",
+	"what needs me",
+	"मेरे पास क्या",
+	"पेंडिंग",
+	"పెండింగ్",
+	"నా దగ్గర ఏమి",
+	"నా కోసం ఏమి",
+];
+
+export const APPROVE = [
+	"approve",
+	"approve karo",
+	"approve kar do",
+	"manzoor",
+	"manjoor",
+	"bhej do",
+	"मंज़ूर",
+	"मंजूर",
+	"अप्रूव",
+	"ఆమోదించు",
+	"ఆమోదం",
+];
+
+export const REJECT = [
+	"reject",
+	"reject karo",
+	"reject kar do",
+	"mana karo",
+	"mana kar do",
+	"mat bhejo",
+	"नामंज़ूर",
+	"रिजेक्ट",
+	"मत भेजो",
+	"తిరస్కరించు",
+	"వద్దు పంపొద్దు",
+];
+
+export const STATUS_RUNNING = [
+	"bid chal",
+	"chal rahe",
+	"chal rahi",
+	"running bids",
+	"live bids",
+	"our bids",
+	"hamare bid",
+	"humare bid",
+	"चल रहे",
+	"నడుస్తున్న",
+	"మన బిడ్లు",
+];
+
+export const STATUS_DEADLINES = [
+	"kaun si deadline",
+	"kaunsi deadline",
+	"deadlines",
+	"which deadlines",
+	"deadline kaun",
+	"कौन सी deadline",
+	"deadline ఏవి",
+	"గడువులు",
+];
+
+export const STATUS_EMD = [
+	"emd wapas",
+	"emd vapas",
+	"emd return",
+	"emd returns",
+	"emd refund",
+	"emd back",
+	"emd due",
+	"emd वापस",
+	"emd తిరిగి",
+];

@@ -18,7 +18,7 @@ import {
 } from "./icons";
 import { Button, cx } from "./ui";
 
-const LANGS: Language[] = ["hi", "te", "en"];
+const LANGS: Language[] = ["hi", "te", "kn", "en"];
 
 export function LanguagePicker({ className }: { className?: string }) {
 	const language = useDemoSelect((s) => s.language);

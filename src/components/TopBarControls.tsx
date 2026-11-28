@@ -2,6 +2,7 @@
 // Top bar controls: the languages spoken (one or two), and one Settings menu (appearance, reset the demo).
 // Kept quiet on purpose: the main action on every screen is elsewhere.
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { resetContext } from "@/conversation/engine";
 import { clearMessages } from "@/conversation/messages";
@@ -16,6 +17,7 @@ import {
 	IconGlobe,
 	IconMoon,
 	IconReset,
+	IconSpeaker,
 	IconSun,
 } from "./icons";
 import { Button, cx } from "./ui";
@@ -257,6 +259,14 @@ export function SettingsMenu() {
 									))}
 								</div>
 								<div className="my-2 h-px bg-border" />
+								<Link
+									href="/voice"
+									onClick={() => setOpen(false)}
+									className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-fill"
+								>
+									<IconSpeaker className="size-4 text-muted" />
+									Voice providers
+								</Link>
 								<button
 									type="button"
 									onClick={() => setConfirming(true)}

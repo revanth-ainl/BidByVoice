@@ -53,6 +53,12 @@ const VOICE_TAB: NavItem = {
 	short: "Voice",
 };
 
+/** What each count beside the menu means, for the tooltip and screen readers. */
+const COUNT_TITLE: Record<string, (n: number) => string> = {
+	"/talk": (n) => `${n} waiting for your approval`,
+	"/tenders": (n) => `${n} new matches since you last looked`,
+};
+
 function isActive(pathname: string, href: string) {
 	return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -122,7 +128,10 @@ export function AppShell({
 										/>
 										<span className="flex-1">{item.label}</span>
 										{n > 0 && (
-											<span className="min-w-5 rounded-full bg-black/[0.06] px-1.5 text-center text-[11px] font-semibold tabular-nums text-muted dark:bg-white/10">
+											<span
+												title={COUNT_TITLE[item.href]?.(n)}
+												className="min-w-5 rounded-full bg-black/[0.06] px-1.5 text-center text-[11px] font-semibold tabular-nums text-muted dark:bg-white/10"
+											>
 												{n}
 											</span>
 										)}

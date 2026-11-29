@@ -113,7 +113,7 @@ describe("Live with Google Gemini (BBV-74)", () => {
 			RequestInit,
 		];
 		expect(url).toBe(
-			"https://generativelanguage.googleapis.com/v1alpha/auth_tokens",
+			"https://generativelanguage.googleapis.com/v1beta/auth_tokens",
 		);
 		expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(
 			"gemini-real-key-123456",

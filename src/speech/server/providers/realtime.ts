@@ -155,7 +155,7 @@ export async function geminiLiveSession(
 		throw new VoiceError("unsupported_language");
 	const setup = geminiSetup(languages);
 	const res = await call(
-		"https://generativelanguage.googleapis.com/v1alpha/auth_tokens",
+		"https://generativelanguage.googleapis.com/v1beta/auth_tokens",
 		{
 			method: "POST",
 			headers: {
@@ -175,7 +175,7 @@ export async function geminiLiveSession(
 	if (!data.name) throw new VoiceError("other");
 	return {
 		secret: data.name,
-		wsUrl: `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(data.name)}`,
+		wsUrl: `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(data.name)}`,
 		setup,
 	};
 }

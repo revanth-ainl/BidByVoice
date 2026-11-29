@@ -33,6 +33,7 @@ function prepare(
 		"elevenlabs",
 		"openai",
 		"deepgram",
+		"gemini",
 		"fake",
 	];
 	if (!known.includes(id))

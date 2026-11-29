@@ -1,9 +1,10 @@
 "use client";
-// Settings → Voice (BBV-58, 59, 60, 69, 70): who listens and who speaks. The browser is free and always
-// there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
-// "set" and the last characters. Everything shown here comes from the same resolver the app uses.
 import { useEffect, useState } from "react";
-import { LANGUAGE_LABEL, type Language } from "@/domain/types";
+import {
+	LANGUAGE_LABEL,
+	type Language,
+	OFFERED_LANGUAGES,
+} from "@/domain/types";
 import {
 	CATALOG,
 	type ProviderId,
@@ -12,7 +13,17 @@ import {
 	type VoiceKind,
 	voicesFor,
 } from "@/speech/catalog";
+// Settings → Voice (BBV-58, 59, 60, 69, 70): who listens and who speaks. The browser is free and always
+// there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
+// "set" and the last characters. Everything shown here comes from the same resolver the app uses.
+import { setSounds, useSounds } from "@/speech/chime";
 import { RESULT_WORDS } from "@/speech/errors";
+import {
+	type SpeakProblem,
+	type SpeakReport,
+	unlockAudio,
+	useSpeakReport,
+} from "@/speech/player";
 import { type Choice, candidates, hasKey, liveReady } from "@/speech/resolve";
 import {
 	current,
@@ -33,11 +44,18 @@ import {
 } from "@/speech/settings";
 import { getEngine } from "@/speech/voice";
 import { useDemoSelect } from "@/state/store";
-import { IconShield, IconSpeaker } from "../icons";
+import { IconChevronDown, IconShield, IconSpeaker } from "../icons";
 import { Button, cx } from "../ui";
-import { NoKeyBanner } from "./NoKeyBanner";
 
-const LANGS: Language[] = ["hi", "te", "kn", "en"];
+const LANGS: Language[] = OFFERED_LANGUAGES;
+
+/** Plain language names for lists (the picker's labels mix scripts). */
+const LANGUAGE_NAME: Record<Language, string> = {
+	hi: "Hindi",
+	te: "Telugu",
+	kn: "Kannada",
+	en: "English",
+};
 
 const SAMPLE: Record<Language, string> = {
 	hi: "आज 3 नए matched tender हैं।",
@@ -61,6 +79,38 @@ function Section({
 			{note && <p className="mt-1 text-[13px] text-muted">{note}</p>}
 			<div className="mt-3">{children}</div>
 		</section>
+	);
+}
+
+/** The start and stop sounds of the mic, and the tap of vibration on phones. */
+function SoundsSection() {
+	const on = useSounds();
+	return (
+		<Section
+			title="Mic sounds"
+			note="A short sound when it starts listening and when it has heard you, so you know without looking."
+		>
+			<label className="flex w-fit items-center gap-3 text-[15px]">
+				<button
+					type="button"
+					role="switch"
+					aria-checked={on}
+					onClick={() => setSounds(!on)}
+					className={cx(
+						"relative h-6 w-10 shrink-0 rounded-full transition-colors",
+						on ? "bg-voice-solid" : "bg-black/15 dark:bg-white/20",
+					)}
+				>
+					<span
+						className={cx(
+							"absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]",
+							on ? "left-[18px]" : "left-0.5",
+						)}
+					/>
+				</button>
+				Play mic sounds
+			</label>
+		</Section>
 	);
 }
 
@@ -101,13 +151,20 @@ function TestButton({ p, kind }: { p: ProviderInfo; kind: VoiceKind }) {
 	const s = useVoiceSettings();
 	const [busy, setBusy] = useState(false);
 	const h: Health | undefined = s.health[`${p.id}:${kind}`];
-	const lang = (p[kind]?.languages[0] ?? "en") as Language;
+	const chosen = useDemoSelect((d) => d.language) ?? "hi";
+	// Test in the language you speak when the provider has it, else its first one.
+	const lang = (
+		p[kind]?.languages.includes(chosen)
+			? chosen
+			: (p[kind]?.languages[0] ?? "en")
+	) as Language;
 	return (
 		<span className="inline-flex items-center gap-2">
 			<Button
 				size="sm"
 				disabled={busy}
 				onClick={async () => {
+					if (kind === "speak") unlockAudio();
 					setBusy(true);
 					await testProvider(p.id, kind, lang);
 					setBusy(false);
@@ -123,12 +180,18 @@ function TestButton({ p, kind }: { p: ProviderInfo; kind: VoiceKind }) {
 				<span
 					className={cx(
 						"text-[12px]",
-						h.result === "ok" ? "text-success" : "text-danger",
+						h.result === "ok" && (!h.played || h.played === "played")
+							? "text-success"
+							: "text-danger",
 					)}
 					aria-live="polite"
 				>
 					{RESULT_WORDS[h.result]}
 					{h.result === "ok" && h.ms !== undefined ? ` · ${h.ms} ms` : ""}
+					{h.played === "played" && " · you should have heard it"}
+					{h.played === "blocked" &&
+						", but the browser blocked the sound. Click Test again."}
+					{h.played === "failed" && ", but this browser could not play it"}
 				</span>
 			)}
 		</span>
@@ -265,6 +328,9 @@ function KeyField({ p }: { p: ProviderInfo }) {
 	);
 }
 
+/** Built for Indian languages and Hindi–English mixing: the one to add first. */
+const RECOMMENDED = "sarvam";
+
 function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 	const s = useVoiceSettings();
 	const keyed = hasKey(p.id, s.keys);
@@ -285,7 +351,7 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 			...(p.speak?.languages ?? []),
 			...(p.live?.languages ?? []),
 		]),
-	];
+	].filter((l) => OFFERED_LANGUAGES.includes(l));
 	return (
 		<li className="px-5 py-4">
 			<div className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -295,6 +361,11 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 						{p.id === "browser" && (
 							<span className="rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-semibold text-muted">
 								Default · free
+							</span>
+						)}
+						{p.id === RECOMMENDED && (
+							<span className="rounded-md bg-voice-soft px-1.5 py-0.5 text-[11px] font-semibold text-voice">
+								Recommended for Hindi and Telugu
 							</span>
 						)}
 					</p>
@@ -307,7 +378,7 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 						]
 							.filter(Boolean)
 							.join(" · ")}{" "}
-						· {langs.map((l) => LANGUAGE_LABEL[l]).join(", ")}
+						· {langs.map((l) => LANGUAGE_NAME[l]).join(", ")}
 						{p.price &&
 							` · about ${[
 								p.price.listenPerMin !== undefined &&
@@ -359,7 +430,12 @@ function ChoiceSelect({
 	language: Language;
 }) {
 	const s = useVoiceSettings();
-	const choice: Choice = s.prefs[kind][language] ?? "auto";
+	const saved: Choice = s.prefs[kind][language] ?? "auto";
+	// A provider chosen before its key was removed is not used: show Automatic, which is what runs.
+	const choice: Choice =
+		saved !== "auto" && !hasKey(saved, s.keys) && saved !== "browser"
+			? "auto"
+			: saved;
 	const used = current(kind, language).provider;
 	const options = candidates(kind, language, s.fake);
 	return (
@@ -390,6 +466,9 @@ function LanguageRow({ language }: { language: Language }) {
 	const speak = current("speak", language);
 	const listen = current("listen", language);
 	const voices = voicesFor(speak.provider, language);
+	const report = useSpeakReport();
+	const [asked, setAsked] = useState<number | null>(null);
+	const [playing, setPlaying] = useState(false);
 	return (
 		<tr className="align-top">
 			<th
@@ -440,17 +519,60 @@ function LanguageRow({ language }: { language: Language }) {
 					<Button
 						size="sm"
 						aria-label={`Play a sample in ${LANGUAGE_LABEL[language]}`}
-						onClick={() => {
+						disabled={playing}
+						onClick={async () => {
+							unlockAudio();
 							getEngine().cancelSpeech();
-							void getEngine().speak(SAMPLE[language], language, 1);
+							setAsked(Date.now());
+							setPlaying(true);
+							await getEngine().speak(SAMPLE[language], language, 1);
+							setPlaying(false);
 						}}
 					>
 						<IconSpeaker className="size-4" />
-						Play
+						{playing ? "Playing…" : "Play"}
 					</Button>
 				</div>
+				{asked &&
+					!playing &&
+					report &&
+					report.language === language &&
+					report.at >= asked && <PlayResult report={report} />}
 			</td>
 		</tr>
+	);
+}
+
+/** What the last Play did: heard from the voice in use, from another one, or not at all, and why. */
+function PlayResult({ report }: { report: SpeakReport }) {
+	const meant = provider(report.meant).name;
+	const lang = LANGUAGE_NAME[report.language];
+	const why = (p: SpeakProblem) =>
+		p === "blocked"
+			? "the browser blocked the sound"
+			: p === "no_browser_voice"
+				? `this browser has no ${lang} voice`
+				: RESULT_WORDS[p].toLowerCase();
+	let text: string;
+	let ok = false;
+	if (report.problem === "blocked")
+		text = "The browser blocked the sound. Click Play again.";
+	else if (report.spoke === report.meant && !report.problem) {
+		text = `Played with ${meant}.`;
+		ok = true;
+	} else if (report.spoke === null && report.meant === "browser")
+		text = `Nothing to play: this browser has no ${lang} voice. Add a key for a paid voice, or open BidByVoice in Chrome or Edge.`;
+	else if (report.spoke === null)
+		text = `${meant}: ${why(report.problem ?? "other")}. This browser has no ${lang} voice to fall back on, so nothing played.`;
+	else
+		text = `${meant}: ${why(report.problem ?? "other")}. Played with ${provider(report.spoke).name} instead.`;
+	return (
+		<p
+			role="status"
+			className={cx("mt-1.5 text-[12px]", ok ? "text-success" : "text-danger")}
+		>
+			{text}
+		</p>
 	);
 }
 
@@ -605,12 +727,18 @@ export function VoiceSettingsView() {
 		void loadVoiceSettings();
 	}, []);
 	const list = CATALOG.filter((p) => !p.testOnly || s.fake);
+	// The free browser voice and the recommended provider first, with any provider that has a key;
+	// the others are one tap away, so the screen is not a wall of choices.
+	const first = (p: ProviderInfo) =>
+		p.id === "browser" ||
+		p.id === RECOMMENDED ||
+		p.testOnly ||
+		hasKey(p.id, s.keys);
+	const top = list.filter(first);
+	const rest = list.filter((p) => !first(p));
 
 	return (
 		<div className="mx-auto max-w-4xl">
-			<div className="mb-6">
-				<NoKeyBanner showLink={false} />
-			</div>
 			<p className="text-[15px] text-muted">
 				BidByVoice works with no key: the browser listens and speaks. Add a key
 				to use a paid voice for the languages it does best; if it fails or runs
@@ -620,10 +748,28 @@ export function VoiceSettingsView() {
 			<div className="mt-8">
 				<Section title="Providers">
 					<ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-						{list.map((p) => (
+						{top.map((p) => (
 							<ProviderCard key={p.id} p={p} inUse={inUse.has(p.id)} />
 						))}
 					</ul>
+					{rest.length > 0 && (
+						<details className="group mt-3">
+							<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 text-[13px] font-medium text-voice hover:underline [&::-webkit-details-marker]:hidden">
+								<IconChevronDown className="size-4 transition-transform group-open:rotate-180" />
+								<span className="group-open:hidden">
+									More providers ({rest.length})
+								</span>
+								<span className="hidden group-open:inline">
+									Fewer providers
+								</span>
+							</summary>
+							<ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+								{rest.map((p) => (
+									<ProviderCard key={p.id} p={p} inUse={inUse.has(p.id)} />
+								))}
+							</ul>
+						</details>
+					)}
 				</Section>
 
 				<Section
@@ -687,6 +833,8 @@ export function VoiceSettingsView() {
 						))}
 					</fieldset>
 				</Section>
+
+				<SoundsSection />
 
 				<LiveSection />
 

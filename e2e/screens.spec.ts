@@ -140,3 +140,26 @@ test("with no voice key, a red banner says the free voice is in use and links to
 	await expect(page).toHaveURL(/\/voice$/);
 	await expect(page.getByText("No voice key added yet")).toBeVisible();
 });
+
+test("with no voice key, the red strip is on every screen and stays in view while scrolling", async ({
+	page,
+	talk,
+}) => {
+	const strip = page
+		.getByRole("status")
+		.filter({ hasText: "No voice key added yet" });
+	for (const path of ["/tenders", "/activity", "/voice"]) {
+		await page.goto(path);
+		await expect(strip).toBeVisible();
+		await page.mouse.wheel(0, 5000);
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		await expect(strip).toBeInViewport();
+	}
+	// A long conversation on Talk: the strip stays at the top.
+	await talk.open();
+	await talk.tap("Aaj ka bid haal batao");
+	await talk.tap("Naye tender batao");
+	await talk.tap("Doosra wala match kyun hai?");
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await expect(strip).toBeInViewport();
+});

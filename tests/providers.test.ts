@@ -6,6 +6,14 @@ import { VoiceError, type VoiceErrorKind } from "@/speech/errors";
 import { azureListen, azureSpeak } from "@/speech/server/providers/azure";
 import { deepgramListen } from "@/speech/server/providers/deepgram";
 import { elevenlabsSpeak } from "@/speech/server/providers/elevenlabs";
+import {
+	GEMINI_FALLBACK_MODEL,
+	GEMINI_TRANSCRIBE_MODEL,
+	GEMINI_TTS_MODEL,
+	geminiListen,
+	geminiSpeak,
+	pcmToWav,
+} from "@/speech/server/providers/gemini";
 import { googleListen, googleSpeak } from "@/speech/server/providers/google";
 import { openaiListen } from "@/speech/server/providers/openai";
 import { sarvamListen, sarvamSpeak } from "@/speech/server/providers/sarvam";
@@ -235,12 +243,51 @@ describe("ElevenLabs", () => {
 		});
 	});
 
-	it("is not used for Telugu", async () => {
-		const calls = mockFetch(() => json({}));
-		await expect(speak(elevenlabsSpeak, "te")).rejects.toMatchObject({
-			kind: "unsupported_language",
+	it("passes a slower speaking rate on to Multilingual v2", async () => {
+		const calls = mockFetch(() => new Response(new Uint8Array([9])));
+		await elevenlabsSpeak.synthesize({
+			text: "Namaste",
+			language: "hi",
+			voice: "v1",
+			rate: 0.8,
+			creds: { key: KEY },
+			signal,
 		});
-		expect(calls).toHaveLength(0);
+		const body = JSON.parse(calls[0].init.body as string);
+		expect(body.voice_settings.speed).toBe(0.8);
+		expect(body.language_code).toBeUndefined();
+	});
+
+	it("speaks Telugu and Kannada with Eleven v4, told the language", async () => {
+		for (const language of ["te", "kn"] as const) {
+			const calls = mockFetch(() => new Response(new Uint8Array([9])));
+			const out = await speak(elevenlabsSpeak, language);
+			expect(out?.contentType).toBe("audio/mpeg");
+			expect(JSON.parse(calls[0].init.body as string)).toMatchObject({
+				model_id: "eleven_v4",
+				language_code: language,
+			});
+		}
+	});
+
+	it("tries Eleven v3 once when the key cannot use v4", async () => {
+		const calls = mockFetch((c) =>
+			JSON.parse(c.init.body as string).model_id === "eleven_v4"
+				? json({ detail: { message: "model_not_found: eleven_v4" } }, 400)
+				: new Response(new Uint8Array([9])),
+		);
+		await speak(elevenlabsSpeak, "te");
+		expect(
+			calls.map((c) => JSON.parse(c.init.body as string).model_id),
+		).toEqual(["eleven_v4", "eleven_v3"]);
+	});
+
+	it("does not retry a wrong key", async () => {
+		const calls = mockFetch(() => json({ detail: "invalid api key" }, 401));
+		await expect(speak(elevenlabsSpeak, "te")).rejects.toMatchObject({
+			kind: "bad_key",
+		});
+		expect(calls).toHaveLength(1);
 	});
 });
 
@@ -289,6 +336,144 @@ describe("Deepgram", () => {
 	});
 });
 
+describe("Google Gemini", () => {
+	const b64 = (bytes: number[]) => Buffer.from(bytes).toString("base64");
+
+	it("listens with the transcription model, the key in its own header and the language", async () => {
+		const calls = mockFetch(() =>
+			json({
+				candidates: [
+					{
+						content: {
+							parts: [{ audioTranscription: { text: " Naye tender batao " } }],
+						},
+					},
+				],
+			}),
+		);
+		const t = await listen(geminiListen, "hi");
+		expect(t).toEqual({ text: "Naye tender batao", confidence: null });
+		expect(calls).toHaveLength(1);
+		expect(calls[0].url).toBe(
+			`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TRANSCRIBE_MODEL}:generateContent`,
+		);
+		expect(calls[0].url).not.toContain(KEY);
+		expect(header(calls[0].init, "x-goog-api-key")).toBe(KEY);
+		const body = JSON.parse(String(calls[0].init.body));
+		expect(
+			body.generationConfig.audioTranscriptionConfig.languageCodes,
+		).toEqual(["hi-IN"]);
+		expect(body.contents[0].parts[0].inlineData.mimeType).toBe("audio/wav");
+	});
+
+	it("asks a general Gemini model once when the transcription model hears nothing", async () => {
+		const calls = mockFetch((c) =>
+			c.url.includes(GEMINI_TRANSCRIBE_MODEL)
+				? json({ candidates: [{ content: { parts: [] } }] })
+				: json({
+						candidates: [{ content: { parts: [{ text: "మనం అర్హులమా?" }] } }],
+					}),
+		);
+		const t = await listen(geminiListen, "te");
+		expect(t?.text).toBe("మనం అర్హులమా?");
+		expect(calls).toHaveLength(2);
+		expect(calls[1].url).toContain(GEMINI_FALLBACK_MODEL);
+		expect(
+			JSON.parse(String(calls[1].init.body)).contents[0].parts[0].text,
+		).toContain("Telugu");
+	});
+
+	it("does not retry a wrong key", async () => {
+		const calls = mockFetch(() =>
+			json(
+				{
+					error: { message: "API key not valid. Please pass a valid API key." },
+				},
+				400,
+			),
+		);
+		const err = await Promise.resolve(listen(geminiListen)).catch((e) => e);
+		expect((err as VoiceError).kind).toBe("bad_key");
+		expect(calls).toHaveLength(1);
+	});
+
+	it("speaks with the TTS model and the chosen voice, wrapping bare PCM as WAV", async () => {
+		const calls = mockFetch(() =>
+			json({
+				candidates: [
+					{
+						content: {
+							parts: [
+								{
+									inlineData: {
+										mimeType: "audio/L16;codec=pcm;rate=24000",
+										data: b64([1, 0, 2, 0]),
+									},
+								},
+							],
+						},
+					},
+				],
+			}),
+		);
+		const a = await speak(geminiSpeak, "hi", { key: KEY }, "Kore");
+		expect(a?.contentType).toBe("audio/wav");
+		const bytes = new Uint8Array(a?.audio ?? new ArrayBuffer(0));
+		expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("RIFF");
+		expect(bytes.byteLength).toBe(48);
+		expect(new DataView(bytes.buffer).getUint32(24, true)).toBe(24000);
+		expect(calls[0].url).toContain(`${GEMINI_TTS_MODEL}:generateContent`);
+		expect(header(calls[0].init, "x-goog-api-key")).toBe(KEY);
+		const body = JSON.parse(String(calls[0].init.body));
+		expect(body.generationConfig.responseModalities).toEqual(["AUDIO"]);
+		expect(
+			body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig
+				.voiceName,
+		).toBe("Kore");
+		expect(body.contents[0].parts[0].text).toBe("Namaste");
+	});
+
+	it("keeps WAV audio as it is, and passes “speak slowly” on as an instruction", async () => {
+		const wav = pcmToWav(new Uint8Array([5, 0]).buffer, 24000);
+		const calls = mockFetch(() =>
+			json({
+				candidates: [
+					{
+						content: {
+							parts: [
+								{
+									inlineData: {
+										mimeType: "audio/wav",
+										data: Buffer.from(wav).toString("base64"),
+									},
+								},
+							],
+						},
+					},
+				],
+			}),
+		);
+		const a = await geminiSpeak.synthesize({
+			text: "Namaste",
+			language: "hi",
+			voice: "Kore",
+			rate: 0.8,
+			creds: { key: KEY },
+			signal,
+		});
+		expect(a.audio.byteLength).toBe(wav.byteLength);
+		expect(
+			JSON.parse(String(calls[0].init.body)).contents[0].parts[0].text,
+		).toBe("Say slowly and clearly: Namaste");
+	});
+
+	it("says so when no audio comes back", async () => {
+		mockFetch(() => json({ candidates: [{ content: { parts: [] } }] }));
+		const err = await Promise.resolve(speak(geminiSpeak)).catch((e) => e);
+		expect((err as VoiceError).kind).toBe("other");
+	});
+});
+
 describe("every adapter sorts failures into the same classes", () => {
 	const cases: Array<[string, () => Promise<unknown> | undefined]> = [
 		["sarvam listen", () => listen(sarvamListen)],
@@ -306,6 +491,8 @@ describe("every adapter sorts failures into the same classes", () => {
 		["elevenlabs speak", () => speak(elevenlabsSpeak, "en")],
 		["openai listen", () => listen(openaiListen)],
 		["deepgram listen", () => listen(deepgramListen, "en")],
+		["gemini listen", () => listen(geminiListen)],
+		["gemini speak", () => speak(geminiSpeak)],
 	];
 
 	const failures: Array<[string, () => Response | never, VoiceErrorKind]> = [
@@ -350,10 +537,18 @@ describe("every adapter sorts failures into the same classes", () => {
 describe("registry", () => {
 	it("registers every paid adapter for the kinds the catalog offers", () => {
 		expect(Object.keys(LISTEN).sort()).toEqual(
-			["azure", "deepgram", "fake", "google", "openai", "sarvam"].sort(),
+			[
+				"azure",
+				"deepgram",
+				"fake",
+				"gemini",
+				"google",
+				"openai",
+				"sarvam",
+			].sort(),
 		);
 		expect(Object.keys(SPEAK).sort()).toEqual(
-			["azure", "elevenlabs", "fake", "google", "sarvam"].sort(),
+			["azure", "elevenlabs", "fake", "gemini", "google", "sarvam"].sort(),
 		);
 	});
 });

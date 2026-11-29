@@ -1,7 +1,8 @@
 "use client";
 // The app frame, in the manner of Linear and Stripe: a quiet sidebar with live counts and the company it
 // works for, a slim top bar with the screen's title and its actions, and a tab bar on phones.
-// There is no sign-in anywhere: every screen opens directly.
+// There is no sign-in anywhere: every screen opens directly. The mic is on every screen: a floating mic
+// on wide screens, the raised centre of the tab bar on phones, and a voice sheet that listens in place.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -18,18 +19,46 @@ import { IconClock, IconList, IconMic, IconSpeaker } from "./icons";
 import { LogoMark } from "./Logo";
 import { PAGE_ACTIONS_ID } from "./PageActions";
 import { cx } from "./ui";
+import { NoKeyBanner } from "./voice/NoKeyBanner";
+import {
+	FloatingMic,
+	TabBarMic,
+	TopBarVoice,
+	VoiceSheet,
+	VoiceWiring,
+} from "./voice/VoiceLayer";
 
 type NavItem = {
 	href: string;
 	label: string;
 	icon: ComponentType<SVGProps<SVGSVGElement>>;
+	/** A shorter label for the phone tab bar. */
+	short?: string;
 };
 
 export const NAV: NavItem[] = [
 	{ href: "/talk", label: "Talk", icon: IconMic },
 	{ href: "/tenders", label: "Tenders", icon: IconList },
-	{ href: "/activity", label: "Activity log", icon: IconClock },
+	{
+		href: "/activity",
+		label: "Activity log",
+		icon: IconClock,
+		short: "Activity",
+	},
 ];
+
+const VOICE_TAB: NavItem = {
+	href: "/voice",
+	label: "Voice settings",
+	icon: IconSpeaker,
+	short: "Voice",
+};
+
+/** What each count beside the menu means, for the tooltip and screen readers. */
+const COUNT_TITLE: Record<string, (n: number) => string> = {
+	"/talk": (n) => `${n} waiting for your approval`,
+	"/tenders": (n) => `${n} new matches since you last looked`,
+};
 
 function isActive(pathname: string, href: string) {
 	return pathname === href || pathname.startsWith(`${href}/`);
@@ -100,7 +129,10 @@ export function AppShell({
 										/>
 										<span className="flex-1">{item.label}</span>
 										{n > 0 && (
-											<span className="min-w-5 rounded-full bg-black/[0.06] px-1.5 text-center text-[11px] font-semibold tabular-nums text-muted dark:bg-white/10">
+											<span
+												title={COUNT_TITLE[item.href]?.(n)}
+												className="min-w-5 rounded-full bg-black/[0.06] px-1.5 text-center text-[11px] font-semibold tabular-nums text-muted dark:bg-white/10"
+											>
 												{n}
 											</span>
 										)}
@@ -140,15 +172,28 @@ export function AppShell({
 			</aside>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Top bar: the screen's title and actions, then language and settings. */}
-				<header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl md:px-6">
-					<LogoMark size={24} className="shrink-0 md:hidden" />
-					<h1 className="text-[15px] font-semibold">{title}</h1>
-					<div id={PAGE_ACTIONS_ID} className="flex items-center gap-2" />
-					<div className="ml-auto flex items-center gap-2">{topBarExtra}</div>
-				</header>
+				{/* Top bar and, until a voice key is set, the red strip under it: both stay in view. */}
+				<div className="sticky top-0 z-20">
+					{/* Top bar: the screen's title and actions, then language and settings. */}
+					<header className="flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl md:px-6">
+						<LogoMark size={24} className="shrink-0 md:hidden" />
+						<h1 className="text-[15px] font-semibold">{title}</h1>
+						<div id={PAGE_ACTIONS_ID} className="flex items-center gap-2" />
+						<div className="ml-auto flex items-center gap-2">
+							<TopBarVoice />
+							{topBarExtra}
+						</div>
+					</header>
+					<NoKeyBanner />
+				</div>
 
-				<main id="main" className="flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10">
+				<main
+					id="main"
+					className={cx(
+						"flex-1 px-4 pb-32 pt-6 md:px-8",
+						isActive(pathname, "/talk") ? "md:pb-10" : "md:pb-28",
+					)}
+				>
 					{children}
 				</main>
 			</div>
@@ -158,27 +203,36 @@ export function AppShell({
 				aria-label="Main"
 				className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
 			>
-				<ul className="grid grid-cols-3">
-					{NAV.map((item) => {
-						const active = isActive(pathname, item.href);
-						return (
+				<ul className="grid grid-cols-5 items-end">
+					{[...NAV.slice(0, 2), null, NAV[2], VOICE_TAB].map((item) =>
+						item === null ? (
+							<li key="mic" className="flex justify-center">
+								<TabBarMic />
+							</li>
+						) : (
 							<li key={item.href}>
 								<Link
 									href={item.href}
-									aria-current={active ? "page" : undefined}
+									aria-current={
+										isActive(pathname, item.href) ? "page" : undefined
+									}
 									className={cx(
 										"flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[11px] font-medium",
-										active ? "text-voice" : "text-muted",
+										isActive(pathname, item.href) ? "text-voice" : "text-muted",
 									)}
 								>
 									<item.icon className="size-6" />
-									{item.label}
+									{item.short ?? item.label}
 								</Link>
 							</li>
-						);
-					})}
+						),
+					)}
 				</ul>
 			</nav>
+
+			<VoiceWiring />
+			<FloatingMic />
+			<VoiceSheet />
 		</div>
 	);
 }

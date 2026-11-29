@@ -4,6 +4,7 @@ import { azureListen, azureSpeak } from "./providers/azure";
 import { deepgramListen } from "./providers/deepgram";
 import { elevenlabsSpeak } from "./providers/elevenlabs";
 import { fakeListen, fakeSpeak } from "./providers/fake";
+import { geminiListen, geminiSpeak } from "./providers/gemini";
 import { googleListen, googleSpeak } from "./providers/google";
 import { openaiListen } from "./providers/openai";
 import { sarvamListen, sarvamSpeak } from "./providers/sarvam";
@@ -15,6 +16,7 @@ export const LISTEN: Partial<Record<ProviderId, ListenAdapter>> = {
 	azure: azureListen,
 	openai: openaiListen,
 	deepgram: deepgramListen,
+	gemini: geminiListen,
 	fake: fakeListen,
 };
 
@@ -23,6 +25,7 @@ export const SPEAK: Partial<Record<ProviderId, SpeakAdapter>> = {
 	google: googleSpeak,
 	azure: azureSpeak,
 	elevenlabs: elevenlabsSpeak,
+	gemini: geminiSpeak,
 	fake: fakeSpeak,
 };
 

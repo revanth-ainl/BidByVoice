@@ -27,7 +27,7 @@ export type DemoState = {
 	/** What the agents are waiting on (C6). */
 	requests: PendingRequest[];
 	activity: Activity[];
-	/** The one or two languages the user speaks (picked with checkboxes). */
+	/** The language the user speaks (one, picked from the list). */
 	languages: Language[];
 	/** The language of the current turn: the one the user last spoke in, so the answer matches. */
 	language: Language;
@@ -45,7 +45,7 @@ function seed(now = new Date()): DemoState {
 		tenders: sampleTenders(now),
 		requests: sampleRequests(now),
 		activity: [],
-		languages: ["hi", "en"],
+		languages: ["hi"],
 		language: "hi",
 		last_search_at: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
 		guide_closed: false,
@@ -67,9 +67,11 @@ function load(): DemoState {
 					...parsed,
 					filter: parsed.filter ?? DEFAULT_FILTER,
 					requests: parsed.requests ?? sampleRequests(),
-					languages: cleanChoice(
-						parsed.languages ?? [parsed.language ?? "hi", "en"],
-					),
+					// One language at a time: an older saved pair keeps its first offered language.
+					languages: cleanChoice(parsed.languages ?? [parsed.language ?? "hi"]),
+					language: cleanChoice(
+						parsed.languages ?? [parsed.language ?? "hi"],
+					)[0],
 				};
 		}
 	} catch {
@@ -339,7 +341,7 @@ export function setLanguage(language: Language) {
 	setState((s) => ({ ...s, language }));
 }
 
-/** Choose the languages spoken: one or two. The screen moves to the Indian language chosen (else English). */
+/** Choose the language spoken: one at a time, from those offered. */
 export function setLanguages(chosen: Language[]) {
 	const languages = cleanChoice(chosen);
 	setState((s) => ({

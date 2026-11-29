@@ -13,12 +13,19 @@ import {
 } from "./engine";
 import { shouldFallBack, type VoiceErrorKind } from "./errors";
 import { LiveStream } from "./live";
+import {
+	playClip,
+	type SpeakProblem,
+	setSpeakReport,
+	stopClip,
+} from "./player";
 import { MicError, openMic, record } from "./recorder";
 import {
 	current,
 	loadVoiceSettings,
 	markFailure,
 	recordUsage,
+	setNotice,
 } from "./settings";
 
 type TestWindow = Window & { __bbvFakeHeard?: string[] };
@@ -58,7 +65,6 @@ async function errorOf(res: Response | null): Promise<VoiceErrorKind> {
 export class HybridSpeech implements SpeechEngine {
 	private token = 0;
 	private aborter: AbortController | null = null;
-	private stopPlayback: (() => void) | null = null;
 
 	constructor(private browser: BrowserSpeech) {
 		if (typeof window !== "undefined") void loadVoiceSettings();
@@ -195,7 +201,7 @@ export class HybridSpeech implements SpeechEngine {
 	speak(text: string, language: Language, rate = 1): Promise<void> {
 		const first = current("speak", language);
 		if (first.provider === "browser")
-			return this.browser.speak(text, language, rate);
+			return this.speakWithBrowser(text, language, rate, "browser", null);
 		return this.speakPaid(
 			text,
 			language,
@@ -217,9 +223,11 @@ export class HybridSpeech implements SpeechEngine {
 		const aborter = new AbortController();
 		this.aborter = aborter;
 		const parts = sentences(text);
+		const meant = firstId;
 		let id = firstId;
 		let voice = firstVoice;
 		let played = false;
+		let problem: SpeakProblem | null = null;
 
 		const fetchPart = async (i: number): Promise<Blob> => {
 			const res = await fetch("/api/speech/synthesize", {
@@ -249,16 +257,28 @@ export class HybridSpeech implements SpeechEngine {
 				blob = await (next as Promise<Blob>);
 			} catch (why) {
 				if (token !== this.token) return;
-				const kind = (
+				let kind = (
 					typeof why === "string" ? why : "unreachable"
 				) as VoiceErrorKind;
+				// Making speech never fails because of the user's audio: move on to the next voice.
+				if (kind === "bad_audio") kind = "other";
+				problem ??= kind;
 				const before = id;
 				markFailure(before, "speak", language, kind);
-				if (played) return; // Never switch voice mid-reply: the rest stays as text.
-				const r = current("speak", language);
-				if (r.provider === "browser" || r.provider === before) {
-					return this.browser.speak(parts.slice(i).join(" "), language, rate);
+				if (played) {
+					// Never switch voice mid-reply: the rest stays as text.
+					setSpeakReport({ language, meant, spoke: id, problem });
+					return;
 				}
+				const r = current("speak", language);
+				if (r.provider === "browser" || r.provider === before)
+					return this.speakWithBrowser(
+						parts.slice(i).join(" "),
+						language,
+						rate,
+						meant,
+						problem,
+					);
 				id = r.provider;
 				voice = r.voice ?? "";
 				next = fetchPart(i);
@@ -267,38 +287,55 @@ export class HybridSpeech implements SpeechEngine {
 			// Fetch the next sentence while this one plays, so speech flows without gaps.
 			next = i + 1 < parts.length ? fetchPart(i + 1) : null;
 			next?.catch(() => {});
-			await this.play(blob, token);
+			const how = await playClip(blob);
 			if (token !== this.token) return;
+			if (how !== "played") {
+				// The audio was made but could not be played here: say so, never stay silent.
+				if (how === "blocked")
+					setNotice(
+						"The browser blocked the sound. Tap anywhere on the page once, then try again.",
+					);
+				if (played || how === "blocked") {
+					setSpeakReport({ language, meant, spoke: null, problem: "blocked" });
+					return;
+				}
+				return this.speakWithBrowser(
+					parts.slice(i).join(" "),
+					language,
+					rate,
+					meant,
+					"other",
+				);
+			}
 			played = true;
 			i++;
 		}
+		setSpeakReport({ language, meant, spoke: id, problem });
 	}
 
-	private play(blob: Blob, token: number): Promise<void> {
-		return new Promise((resolve) => {
-			if (token !== this.token) return resolve();
-			const url = URL.createObjectURL(blob);
-			const audio = new Audio(url);
-			const done = () => {
-				URL.revokeObjectURL(url);
-				this.stopPlayback = null;
-				resolve();
-			};
-			this.stopPlayback = () => {
-				audio.pause();
-				done();
-			};
-			audio.onended = done;
-			audio.onerror = done;
-			audio.play().catch(done);
+	/** The browser voice as the last resort, saying plainly when this browser has none for the language. */
+	private speakWithBrowser(
+		text: string,
+		language: Language,
+		rate: number,
+		meant: ProviderId,
+		problem: SpeakProblem | null,
+	): Promise<void> {
+		const has = this.browser.hasVoice(language);
+		setSpeakReport({
+			language,
+			meant,
+			spoke: has ? "browser" : null,
+			problem: problem ?? (has ? null : "no_browser_voice"),
 		});
+		return this.browser.speak(text, language, rate);
 	}
 
 	cancelSpeech() {
 		this.token++;
 		this.aborter?.abort();
 		this.aborter = null;
-		this.stopPlayback?.();
+		stopClip();
 		this.browser.cancelSpeech();
 	}
 }

@@ -2,7 +2,7 @@
 
 **Find government tenders by speaking.** For owners and bid heads of small firms who sell to
 government and spend the day on the road. Hear today's matched tenders, ask why they fit, narrow the
-list and hear the details, in Hindi and English mixed, Telugu, Kannada, or English. No login.
+list and hear the details, in Hindi and English mixed, Telugu, or English. No login.
 
 A voice-first prototype for the _India Runs on Voice_ hackathon, running on built-in sample data.
 
@@ -25,7 +25,8 @@ pnpm dev        # http://localhost:3000
 
 1. On the homepage, press **Start without login**.
 2. Allow the microphone (Chrome or Edge).
-3. Tap the mic, or press the space bar, and say **"Aaj ka bid haal batao"**.
+3. Tap the mic, or press the space bar, and say **"Aaj ka bid haal batao"**. The mic is on every
+   screen (bottom right on a computer, the middle of the tab bar on a phone) and listens where you are.
 4. Follow the suggestions: "Naye tender batao", "Aur batao", "Doosra wala match kyun hai?",
    "GHMC wale ki EMD kitni hai?", "Isko rakh lo" → "Haan".
 
@@ -33,20 +34,21 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 
 ## What works today (Module 1)
 
-|                             |                                                                                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Company profile by voice    | "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak"; re-scores every tender                                                 |
-| Daily briefing              | New matched tenders, the one closing soonest, corrigenda                                                                                     |
-| Matched tenders             | Read three at a time, best first; "aur batao" for more                                                                                       |
-| Why it matched              | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check                                                                      |
-| Details                     | Value, EMD, last date, buyer, portal, tender number                                                                                          |
-| Filters by voice            | Value, closing within, portal, state, subject, band; shown as chips on Tenders                                                               |
-| Keep / not for us / restore | "Isko rakh lo", "Teesra wala hamare liye nahi, value kam hai", "Wapas lao"; asks the reason if none                                          |
-| Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                                         |
-| Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change                      |
-| Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                                            |
-| Languages                   | Pick one or two of Hindi (Devanagari or Latin letters), Telugu, Kannada and English; it answers in the one spoken; amounts in lakh and crore |
-| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                                                  |
+|                             |                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Company profile by voice    | "Hum CCTV aur networking ka kaam karte hain, 10 lakh se 2 crore tak"; re-scores every tender                            |
+| Daily briefing              | New matched tenders, the one closing soonest, corrigenda                                                                |
+| Matched tenders             | Read three at a time, best first; "aur batao" for more                                                                  |
+| Why it matched              | Match %, band (Matched 70+, Related 40–69, Low under 40) and each check                                                 |
+| Details                     | Value, EMD, last date, buyer, portal, tender number                                                                     |
+| Filters by voice            | Value, closing within, portal, state, subject, band; shown as chips on Tenders                                          |
+| Keep / not for us / restore | "Isko rakh lo", "Teesra wala hamare liye nahi, value kam hai", "Wapas lao"; asks the reason if none                     |
+| Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                    |
+| Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change |
+| Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
+| Languages                   | One at a time: Hindi + English (Devanagari or Latin letters), Telugu, or English; amounts in lakh and crore             |
+| Voice everywhere            | The mic on every screen; a voice sheet listens in place, so a spoken filter narrows the list you are looking at         |
+| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
 
 ## Qualify, decide and track (Modules 2 and 3)
 
@@ -80,13 +82,13 @@ languages it does best. If it fails or runs out of credit, the browser takes ove
 | Provider      | Listens | Speaks | Good for                                                   |
 | ------------- | ------- | ------ | ---------------------------------------------------------- |
 | Browser       | ✓       | ✓      | Free, no key; Chrome and Edge; voices depend on the device |
-| Sarvam AI     | ✓       | ✓      | Hindi, Telugu, Kannada and Hindi–English mixing            |
-| Google Cloud  | ✓       | ✓      | All four languages                                         |
-| Azure Speech  | ✓       | ✓      | All four languages (needs the region too)                  |
-| ElevenLabs    |         | ✓      | Natural Hindi and English voices                           |
+| Sarvam AI     | ✓       | ✓      | Hindi, Telugu and Hindi–English mixing                     |
+| Google Cloud  | ✓       | ✓      | Hindi, Telugu and English                                  |
+| Azure Speech  | ✓       | ✓      | Hindi, Telugu and English (needs the region too)           |
+| ElevenLabs    |         | ✓      | Natural Hindi, Telugu and English voices                   |
 | OpenAI        | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
 | Deepgram      | ✓       |        | Hindi and English, with live words while you speak         |
-| Google Gemini |         |        | **Live** voice-to-voice in all four languages              |
+| Google Gemini | ✓       | ✓      | One key for Hindi, Telugu and English; also **Live**       |
 
 - **Add a key** in Settings → Voice (kept in an encrypted cookie that page scripts cannot read), or set it
   on the server in `.env` (see `.env.example`). The page only ever sees "key set" and the last characters.
@@ -100,7 +102,7 @@ languages it does best. If it fails or runs out of credit, the browser takes ove
 - **Interrupting a reply** by speaking (off, with headphones, always), with a guard against the reply's
   own echo.
 - **Live conversation** (off by default): one continuous conversation with a voice model, with OpenAI
-  (Hindi and English) or Google Gemini (all four languages). Every answer still comes from BidByVoice's own engine through a single tool, so a change
+  (Hindi and English) or Google Gemini (Hindi, Telugu and English). Every answer still comes from BidByVoice's own engine through a single tool, so a change
   is saved only after your spoken "haan". A session ends at its minute limit, and falls back to the normal
   voice if it fails.
 
@@ -114,19 +116,21 @@ BASE_URL=http://localhost:3000 pnpm e2e # end-to-end tests (Playwright, installe
 pnpm build
 ```
 
-Results (28 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
+Results (29 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **321 unit tests pass** in 10 files: Indian amounts in four languages and their scripts; spoken amounts
-  and dates; every sample sentence in Hindi, Telugu, Kannada and English; tender references; scoring, bands and
+- **341 unit tests pass** in 11 files: Indian amounts in each language and its script; spoken amounts
+  and dates; every sample sentence in Hindi, Telugu and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent; voice providers (every
   adapter against recorded responses, the resolver, keys that never leave the server, error classes, the
   voice routes, live words and Live sessions).
-- **29 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
+- **40 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
   the server is started with `VOICE_FAKE=1`). A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
   "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and
-  results, hands-free, Telugu, Kannada, two languages at once, a browser without speech, Tenders and Activity, saved state and Reset
-  demo, the homepage and brand assets, the 404 page, and a phone.
+  results, hands-free, Telugu, choosing one language at a time, a browser without speech, the mic on
+  every screen (the floating mic, the space bar, the tender panel, Undo in Activity, the phone tab bar),
+  Tenders and Activity, saved state and Reset demo, the homepage and brand assets, the 404 page, and a
+  phone.
 
 ## Submission material
 

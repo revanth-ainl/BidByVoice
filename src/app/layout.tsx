@@ -3,7 +3,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const DESCRIPTION =
-	"Find government tenders by speaking. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu, Kannada or English. No login needed.";
+	"Find government tenders by speaking. Hear today's matched tenders, check eligibility, decide Go or No-Go and track results, in Hindi, Telugu or English. No login needed.";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),

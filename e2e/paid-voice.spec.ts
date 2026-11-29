@@ -100,3 +100,18 @@ test("choosing the browser for one language keeps the free voice there", async (
 		.poll(async () => (await talk.spoken()).length)
 		.toBeGreaterThan(0);
 });
+
+test("a Gemini key alone listens and speaks for every language, not only in Live", async ({
+	page,
+}) => {
+	await page.goto("/voice");
+	await page.getByText(/More providers/).click();
+	await page.getByLabel("Google Gemini API key").fill("gemini-test-key-4321");
+	await page.getByRole("button", { name: "Save key" }).last().click();
+	await expect(page.getByText("••••4321")).toBeVisible();
+	for (const kind of ["Listening", "Speaking"])
+		await expect(
+			page.getByLabel(`${kind} in हिंदी`).locator("option:checked"),
+		).toHaveText("Automatic (Google Gemini)");
+	await expect(page.getByText("No voice key added yet")).toHaveCount(0);
+});

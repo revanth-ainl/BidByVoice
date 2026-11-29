@@ -1,7 +1,9 @@
 // Understanding (rules, no model): what was said → one intent with its details.
 // Pure functions: no browser objects, so they can be tested directly.
+
 import type { TenderFilter } from "@/domain/filters";
 import type { NfuReasonCode, Portal, Profile, StateName } from "@/domain/types";
+import { type DayRef, findDay } from "./dates";
 import * as L from "./lexicon";
 import { firstOf, hasAny, normalize } from "./normalize";
 import { findAmounts, plainNumbers } from "./numbers";
@@ -61,6 +63,7 @@ export type Intent =
 	| { type: "reject"; ref: TenderRef | null }
 	| { type: "status_running" }
 	| { type: "status_deadlines" }
+	| { type: "closing_on"; day: DayRef }
 	| { type: "status_emd" }
 	| { type: "start_agent"; ref: TenderRef | null }
 	| { type: "unknown" };
@@ -497,6 +500,13 @@ export function understand(raw: string, vocab: Vocabulary): Understood {
 	// Module 2 and 3 next: their phrases overlap with simpler ones ("kar do", "wapas", "emd").
 	if (hasAny(text, L.STATUS_EMD)) return out({ type: "status_emd" });
 	if (hasAny(text, L.STATUS_RUNNING)) return out({ type: "status_running" });
+	// "3 December ko kaun se tender band ho rahe hain?", "రేపు ఏ టెండర్లు ముగుస్తాయి?": one day's closings.
+	const day = hasAny(text, L.CLOSING_WORDS) ? findDay(text) : null;
+	if (
+		day &&
+		(day.kind !== "offset" || day.days > 0 || hasAny(text, L.WHICH_WORDS))
+	)
+		return out({ type: "closing_on", day });
 	if (hasAny(text, L.STATUS_DEADLINES))
 		return out({ type: "status_deadlines" });
 	if (hasAny(text, L.SUBMITTED))

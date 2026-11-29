@@ -1,15 +1,16 @@
 // One language at a time (picked from a plain list): the rules for the choice, and that a sentence is
 // answered in the chosen language.
 import { describe, expect, it } from "vitest";
-import { OFFERED_LANGUAGES } from "@/domain/types";
+import { LANGUAGE_LABEL, OFFERED_LANGUAGES } from "@/domain/types";
 import { cleanChoice, detectLanguage, listenLanguage } from "@/language/detect";
 import { SAMPLES, type SampleKey } from "@/language/samples";
 
 const keys = Object.keys(SAMPLES) as SampleKey[];
 
 describe("choosing a language", () => {
-	it("offers Hindi + English, Telugu and English; Kannada is not offered", () => {
-		expect(OFFERED_LANGUAGES).toEqual(["hi", "te", "en"]);
+	it("offers English, Telugu and Hindi, each on its own; Kannada is not offered", () => {
+		expect(OFFERED_LANGUAGES).toEqual(["en", "te", "hi"]);
+		expect(LANGUAGE_LABEL.hi).toBe("हिंदी");
 	});
 
 	it("keeps exactly one offered language, never none", () => {

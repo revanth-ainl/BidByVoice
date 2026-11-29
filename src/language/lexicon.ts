@@ -1368,6 +1368,44 @@ export const STATUS_RUNNING = [
 	"ನಮ್ಮ bid",
 ];
 
+/** Words for a tender closing, for "what closes on <day>?". */
+export const CLOSING_WORDS = [
+	"band",
+	"close",
+	"closes",
+	"closing",
+	"deadline",
+	"deadlines",
+	"last date",
+	"aakhri",
+	"akhri",
+	"बंद",
+	"आखिरी",
+	"अंतिम",
+	"ముగి",
+	"ముగు",
+	"గడువు",
+	"ಮುಗಿ",
+	"ಗಡುವು",
+];
+
+/** Asking words: "aaj" alone with "band" is a filter ("aaj band hone wale"); asked, it is a question. */
+export const WHICH_WORDS = [
+	"kaun",
+	"kaunse",
+	"konse",
+	"kya",
+	"which",
+	"what",
+	"any",
+	"कौन",
+	"क्या",
+	"ఏ",
+	"ఏవి",
+	"ఏమి",
+	"ಯಾವ",
+];
+
 export const STATUS_DEADLINES = [
 	"kaun si deadline",
 	"kaunsi deadline",

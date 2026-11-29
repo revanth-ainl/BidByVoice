@@ -60,7 +60,7 @@ test("the space bar listens on any screen", async ({ page, talk }) => {
 	await expect(sheet).toContainText("approval");
 });
 
-test("Talk has one mic, and a first-run card shows how to start until the first spoken sentence", async ({
+test("Talk opens with a big mic that listens, and the first-visit line goes after the first spoken sentence", async ({
 	page,
 	talk,
 }) => {
@@ -68,16 +68,42 @@ test("Talk has one mic, and a first-run card shows how to start until the first 
 	await expect(
 		page.getByRole("button", { name: /^Start speaking/ }),
 	).toHaveCount(1);
-	const card = page.getByRole("region", { name: "Start by speaking" });
-	await expect(card).toBeVisible();
+	const hero = page.getByRole("region", { name: "Ask by voice" });
+	await expect(hero).toContainText("Your browser asks for the microphone once");
 	await talk.willHear("Aaj ka bid haal batao");
-	await card.getByRole("button", { name: "Tap and say it" }).click();
+	await hero.getByRole("button", { name: "Tap and ask" }).click();
 	await expect(talk.lastAnswer()).toContainText("approval");
 	await page.reload();
 	await expect(
 		page.getByRole("heading", { name: "Talk", level: 1 }),
 	).toBeVisible();
-	await expect(card).toHaveCount(0);
+	await expect(hero).toBeVisible();
+	await expect(hero).not.toContainText("asks for the microphone once");
+});
+
+test("Talk's first screen shows today's figures and the pipeline, and a tap asks it", async ({
+	page,
+	talk,
+}) => {
+	await talk.open();
+	for (const label of [
+		"New matches",
+		"Closing in 3 days",
+		"Waiting for you",
+		"Running bids",
+		"EMD due back",
+		"Value in play",
+	])
+		await expect(
+			page.getByRole("button", { name: new RegExp(label) }),
+		).toBeVisible();
+	const pipeline = page.getByRole("region", {
+		name: "Your bids, from match to win",
+	});
+	for (const stage of ["Matched", "Kept", "Go", "Submitted", "Won"])
+		await expect(pipeline).toContainText(stage);
+	await page.getByRole("button", { name: /EMD due back/ }).click();
+	await expect(talk.lastAnswer()).toContainText("EMD");
 });
 
 test("Voice settings can turn the mic sounds off", async ({ page }) => {

@@ -125,9 +125,7 @@ test("Test speaking plays a real sample, and Play says which voice spoke", async
 	await expect(
 		page.getByText(/Working · \d+ ms · you should have heard it/),
 	).toBeVisible();
-	await page
-		.getByRole("button", { name: "Play a sample in हिंदी + English" })
-		.click();
+	await page.getByRole("button", { name: "Play a sample in हिंदी" }).click();
 	await expect(page.getByText("Played with Test provider.")).toBeVisible();
 });
 
@@ -136,9 +134,7 @@ test("when the paid voice fails, Play says why and which voice spoke instead", a
 }) => {
 	await useTestProvider(page, "fail:bad_key");
 	await page.goto("/voice");
-	await page
-		.getByRole("button", { name: "Play a sample in हिंदी + English" })
-		.click();
+	await page.getByRole("button", { name: "Play a sample in हिंदी" }).click();
 	await expect(
 		page.getByText(
 			"Test provider: key not accepted. Played with Browser instead.",

@@ -86,7 +86,7 @@ test("one language at a time, from a plain list without Kannada", async ({
 	const picker = page.getByLabel("Language you speak");
 	await expect(picker).toHaveValue("hi");
 	const options = await picker.locator("option").allInnerTexts();
-	expect(options).toEqual(["हिंदी + English", "తెలుగు", "English"]);
+	expect(options).toEqual(["English", "తెలుగు", "हिंदी"]);
 	await expect(page.getByRole("checkbox")).toHaveCount(0);
 	// Picking another language replaces the first; the mic listens in it.
 	await picker.selectOption("en");

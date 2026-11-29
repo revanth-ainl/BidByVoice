@@ -46,9 +46,11 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 | Search now                  | "Naye tender dhoondo" finds the tenders not seen yet                                                                    |
 | Your yes first              | Every change is read back and saved only after "haan"; "nahi, 3 crore" corrects it; "wapas karo" undoes the last change |
 | Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
-| Languages                   | One at a time: Hindi + English (Devanagari or Latin letters), Telugu, or English; amounts in lakh and crore             |
+| Languages                   | One at a time: English, Telugu or Hindi (English words mixed in are understood); amounts in lakh and crore              |
 | Voice everywhere            | The mic on every screen; a voice sheet listens in place, so a spoken filter narrows the list you are looking at         |
-| Screens                     | Homepage, Talk, Tenders (tabs, details panel), Activity log; light and dark                                             |
+| Deadlines by day            | A two-week strip with a dot per tender closing; tap a day or ask “3 December ko kaun se tender band ho rahe hain?”       |
+| Today at a glance           | Talk opens with a big mic, six figures to tap (EMD due back, value in play) and the pipeline from match to win          |
+| Screens                     | Homepage (with a showcase of real panels), Talk, Tenders (tabs, details panel), Activity log; light and dark            |
 
 ## Qualify, decide and track (Modules 2 and 3)
 
@@ -118,12 +120,12 @@ pnpm build
 
 Results (29 Nov 2026, run against a fresh clone started with `docker compose up` and no `.env`):
 
-- **341 unit tests pass** in 11 files: Indian amounts in each language and its script; spoken amounts
+- **368 unit tests pass** in 12 files: Indian amounts in each language and its script; spoken amounts
   and dates; every sample sentence in Hindi, Telugu and English; tender references; scoring, bands and
   eligibility; both core flows, approvals, results, status and starting the agent; voice providers (every
   adapter against recorded responses, the resolver, keys that never leave the server, error classes, the
   voice routes, live words and Live sessions).
-- **40 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
+- **44 end-to-end tests pass** in a real browser (the 4 paid-voice tests use a test provider and run when
   the server is started with `VOICE_FAKE=1`). A fake microphone and voices stand in for speech, so
   the tests go through the real voice path (mic → words heard → understood → spoken reply → listens for
   "haan"): Module 1 by voice, the Round 2 core flow by tapping only, not-for-us with undo, approvals and

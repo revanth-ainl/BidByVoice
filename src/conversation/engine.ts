@@ -11,6 +11,7 @@ import {
 } from "@/domain/filters";
 import { SAMPLE_CREDENTIALS } from "@/domain/sample";
 import { reasons, scoreAll } from "@/domain/scoring";
+import { isOpen } from "@/domain/today";
 import type {
 	ActivitySource,
 	BidStatus,
@@ -18,6 +19,7 @@ import type {
 	ScoredTender,
 	TenderStatus,
 } from "@/domain/types";
+import { type DayRef, dayFromToday, daysUntil } from "@/language/dates";
 import type { DetailField } from "@/language/lexicon";
 import { normalize } from "@/language/normalize";
 import { findAmounts, plainNumbers } from "@/language/numbers";
@@ -1041,6 +1043,94 @@ function runningBids(s: DemoState, lang: Language): Reply {
 	});
 }
 
+/** "3 December ko kaun se tender band ho rahe hain?": the open tenders closing that day, or the next ones. */
+function closingOn(s: DemoState, ref: DayRef, lang: Language): Reply {
+	const days = daysUntil(ref);
+	const iso = dayFromToday(days);
+	const date = (l: Language) =>
+		new Intl.DateTimeFormat(l === "en" ? "en-IN" : `${l}-IN`, {
+			day: "numeric",
+			month: "long",
+			timeZone: "Asia/Kolkata",
+		}).format(new Date(iso));
+	const when = (l: Language) => {
+		const w = {
+			hi: ["आज", "कल", "परसों", `${date("hi")} को`],
+			te: ["ఈ రోజు", "రేపు", "ఎల్లుండి", `${date("te")}న`],
+			kn: ["ಇಂದು", "ನಾಳೆ", "ನಾಡಿದ್ದು", `${date("kn")}ರಂದು`],
+			en: ["Today", "Tomorrow", "The day after tomorrow", `On ${date("en")}`],
+		}[l];
+		return days >= 0 && days <= 2 ? w[days] : w[3];
+	};
+	if (days < 0)
+		return reply(
+			say(
+				lang,
+				`${date("hi")} निकल चुका है। आगे की deadlines के लिए पूछिए “Is hafte kaun si deadline hai?”`,
+				`${date("te")} గడిచిపోయింది. రాబోయే గడువుల కోసం “ఈ వారం గడువులు ఏవి?” అని అడగండి.`,
+				`${date("kn")} ಕಳೆದುಹೋಗಿದೆ. ಮುಂದಿನ ಗಡುವುಗಳಿಗೆ “ಈ ವಾರದ ಗಡುವುಗಳು ಯಾವುವು?” ಎಂದು ಕೇಳಿ.`,
+				`${date("en")} has passed. Ask “Which deadlines are this week?” for what is coming.`,
+			),
+			{ suggest: ["deadlines"] },
+		);
+	const open = scored(s).filter(isOpen);
+	const list = open
+		.filter((t) => t.days_to_close === days)
+		.sort((a, b) => b.score - a.score);
+	ctx.list = list.map((t) => t.id);
+	ctx.page = 0;
+	if (!list.length) {
+		const next = open
+			.filter((t) => t.days_to_close > days)
+			.sort((a, b) => a.days_to_close - b.days_to_close)[0];
+		const after = next
+			? say(
+					lang,
+					` अगला: ${day(next.closing_at, "hi")}, ${next.buyer_short} का ${next.title}।`,
+					` తర్వాతిది: ${day(next.closing_at, "te")}, ${next.buyer_short} ${next.title}.`,
+					` ಮುಂದಿನದು: ${day(next.closing_at, "kn")}, ${next.buyer_short} ${next.title}.`,
+					` The next: ${next.buyer_short}, ${next.title}, on ${day(next.closing_at, "en")}.`,
+				)
+			: "";
+		if (next) ctx.focus = next.id;
+		return reply(
+			say(
+				lang,
+				`${when("hi")} कोई tender बंद नहीं हो रहा।`,
+				`${when("te")} ఏ టెండర్ ముగియడం లేదు.`,
+				`${when("kn")} ಯಾವ ಟೆಂಡರ್ ಕೂಡ ಮುಗಿಯುತ್ತಿಲ್ಲ.`,
+				`${when("en")}, no tender closes.`,
+			) + after,
+			{ tenders: next ? [next.id] : [], suggest: ["deadlines", "about"] },
+		);
+	}
+	ctx.focus = list[0].id;
+	const lines = list.map((t, i) => {
+		const ours = t.status === "kept";
+		return say(
+			lang,
+			`${i + 1}) ${t.buyer_short}, ${t.title}${ours ? " (हमारा bid)" : ""}।`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}${ours ? " (మన బిడ్)" : ""}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}${ours ? " (ನಮ್ಮ ಬಿಡ್)" : ""}.`,
+			`${i + 1}) ${t.buyer_short}, ${t.title}${ours ? " (our bid)" : ""}.`,
+		);
+	});
+	const n = list.length;
+	const head = say(
+		lang,
+		`${when("hi")} ${n} tender बंद ${n === 1 ? "हो रहा है" : "हो रहे हैं"}।`,
+		`${when("te")} ${n} టెండర్${n === 1 ? "" : "లు"} ముగుస్తు${n === 1 ? "ంది" : "న్నాయి"}.`,
+		`${when("kn")} ${n} ಟೆಂಡರ್ ಮುಗಿಯುತ್ತ${n === 1 ? "ದೆ" : "ವೆ"}.`,
+		`${when("en")}, ${n} tender${n === 1 ? " closes" : "s close"}.`,
+	);
+	return reply([head, ...lines].join(" "), {
+		display: head,
+		numberFrom: 1,
+		tenders: list.slice(0, 6).map((t) => t.id),
+		suggest: ["about", "eligible"],
+	});
+}
+
 function deadlines(s: DemoState, lang: Language): Reply {
 	const list = scored(s)
 		.filter(
@@ -1782,6 +1872,8 @@ export function respond(
 				return runningBids(s, lang);
 			case "status_deadlines":
 				return deadlines(s, lang);
+			case "closing_on":
+				return closingOn(s, intent.day, lang);
 			case "status_emd":
 				return emdDue(s, lang);
 			case "reset_demo":

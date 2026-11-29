@@ -64,13 +64,31 @@ export function stageOf(t: ScoredTender): PipelineStage | null {
 	return null;
 }
 
+/** Still to bid on: a kept tender not yet submitted, or a matched one not yet decided. */
+export function isOpen(t: ScoredTender): boolean {
+	return (
+		(t.status === "kept" && !DONE.includes(t.bid?.bid_status ?? "draft")) ||
+		((t.status === "new" || t.status === "seen") && t.band === "matched")
+	);
+}
+
+/** Open tenders closing on each of the next `days` days (0 = today), soonest first. */
+export function closingByDay(
+	tenders: ScoredTender[],
+	days = 14,
+): Array<{ days: number; tenders: ScoredTender[] }> {
+	return Array.from({ length: days }, (_, d) => ({
+		days: d,
+		tenders: tenders
+			.filter((t) => t.days_to_close === d && isOpen(t))
+			.sort((a, b) => b.score - a.score),
+	}));
+}
+
 export function todayFigures(
 	tenders: ScoredTender[],
 	requests: PendingRequest[],
 ): TodayFigures {
-	const open = (t: ScoredTender) =>
-		(t.status === "kept" && !DONE.includes(t.bid?.bid_status ?? "draft")) ||
-		((t.status === "new" || t.status === "seen") && t.band === "matched");
 	// The same rule as the spoken answer to "Kaun se EMD wapas aane hain?".
 	const due = tenders.filter(
 		(t) =>
@@ -95,7 +113,7 @@ export function todayFigures(
 			(t) => t.status === "new" && t.band === "matched",
 		).length,
 		closingSoon: tenders
-			.filter((t) => t.days_to_close >= 0 && t.days_to_close <= 3 && open(t))
+			.filter((t) => t.days_to_close >= 0 && t.days_to_close <= 3 && isOpen(t))
 			.sort((a, b) => a.days_to_close - b.days_to_close || b.score - a.score),
 		waiting: requests.filter((r) => r.status === "pending").length,
 		running: tenders.filter(

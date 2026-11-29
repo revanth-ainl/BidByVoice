@@ -27,7 +27,7 @@ export function NoKeyBanner({ showLink = true }: { showLink?: boolean }) {
 				<p className="font-semibold text-danger">No voice key added yet</p>
 				<p className="mt-0.5 text-ink/80">
 					You're on the free browser voice. For sharper listening and natural
-					Hindi, Telugu and Kannada voices, add an API key of your own.
+					Hindi and Telugu voices, add an API key of your own.
 				</p>
 			</div>
 			{showLink && (

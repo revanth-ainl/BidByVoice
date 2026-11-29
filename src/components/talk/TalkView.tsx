@@ -412,7 +412,7 @@ export function TalkView() {
 	const [showAll, setShowAll] = useState(false);
 	const [today, setToday] = useState(false);
 	const endRef = useRef<HTMLDivElement>(null);
-	// The turn's language (the one last spoken), the one or two chosen, and the one to listen in.
+	// The language chosen (one at a time), and the one to listen in.
 	const language: Language = demo?.language ?? "hi";
 	const languages: Language[] = demo?.languages ?? ["hi", "en"];
 	const listenIn = listenLanguage(languages);
@@ -430,7 +430,7 @@ export function TalkView() {
 				done();
 				return "";
 			}
-			// Answer in the language this sentence was spoken in (of the one or two chosen).
+			// Answer in the chosen language.
 			const lang = detectLanguage(clean, languages);
 			if (lang !== language) setLanguage(lang);
 			addMessage({

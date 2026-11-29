@@ -3,7 +3,11 @@
 // there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
 // "set" and the last characters. Everything shown here comes from the same resolver the app uses.
 import { useEffect, useState } from "react";
-import { LANGUAGE_LABEL, type Language } from "@/domain/types";
+import {
+	LANGUAGE_LABEL,
+	type Language,
+	OFFERED_LANGUAGES,
+} from "@/domain/types";
 import {
 	CATALOG,
 	type ProviderId,
@@ -37,7 +41,7 @@ import { IconShield, IconSpeaker } from "../icons";
 import { Button, cx } from "../ui";
 import { NoKeyBanner } from "./NoKeyBanner";
 
-const LANGS: Language[] = ["hi", "te", "kn", "en"];
+const LANGS: Language[] = OFFERED_LANGUAGES;
 
 const SAMPLE: Record<Language, string> = {
 	hi: "आज 3 नए matched tender हैं।",
@@ -285,7 +289,7 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 			...(p.speak?.languages ?? []),
 			...(p.live?.languages ?? []),
 		]),
-	];
+	].filter((l) => OFFERED_LANGUAGES.includes(l));
 	return (
 		<li className="px-5 py-4">
 			<div className="flex flex-wrap items-start gap-x-3 gap-y-1">

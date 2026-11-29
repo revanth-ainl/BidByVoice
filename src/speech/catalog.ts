@@ -67,7 +67,7 @@ export const CATALOG: ProviderInfo[] = [
 		id: "sarvam",
 		name: "Sarvam AI",
 		blurb:
-			"Built for Indian languages and Hindi–English mixing; Hindi, Telugu and Kannada voices.",
+			"Built for Indian languages and Hindi–English mixing; Hindi and Telugu voices.",
 		keyFamily: "sarvam",
 		listen: { languages: ALL, streaming: false, model: "saarika:v2.5" },
 		speak: {
@@ -131,7 +131,7 @@ export const CATALOG: ProviderInfo[] = [
 	{
 		id: "azure",
 		name: "Azure Speech",
-		blurb: "Neural voices for Hindi, Telugu, Kannada and Indian English.",
+		blurb: "Neural voices for Hindi, Telugu and Indian English.",
 		keyFamily: "azure",
 		needsRegion: true,
 		listen: { languages: ALL, streaming: false, model: "short audio" },
@@ -227,7 +227,7 @@ export const CATALOG: ProviderInfo[] = [
 		id: "gemini",
 		name: "Google Gemini",
 		blurb:
-			"Live voice-to-voice in Hindi, Telugu, Kannada and English, with natural turn-taking.",
+			"Live voice-to-voice in Hindi, Telugu and English, with natural turn-taking.",
 		keyFamily: "gemini",
 		live: {
 			languages: ALL,

@@ -38,7 +38,7 @@ import {
 } from "@/speech/settings";
 import { getEngine } from "@/speech/voice";
 import { useDemoSelect } from "@/state/store";
-import { IconShield, IconSpeaker } from "../icons";
+import { IconChevronDown, IconShield, IconSpeaker } from "../icons";
 import { Button, cx } from "../ui";
 import { NoKeyBanner } from "./NoKeyBanner";
 
@@ -302,6 +302,9 @@ function KeyField({ p }: { p: ProviderInfo }) {
 	);
 }
 
+/** Built for Indian languages and Hindi–English mixing: the one to add first. */
+const RECOMMENDED = "sarvam";
+
 function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 	const s = useVoiceSettings();
 	const keyed = hasKey(p.id, s.keys);
@@ -332,6 +335,11 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 						{p.id === "browser" && (
 							<span className="rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-semibold text-muted">
 								Default · free
+							</span>
+						)}
+						{p.id === RECOMMENDED && (
+							<span className="rounded-md bg-voice-soft px-1.5 py-0.5 text-[11px] font-semibold text-voice">
+								Recommended for Hindi and Telugu
 							</span>
 						)}
 					</p>
@@ -642,6 +650,15 @@ export function VoiceSettingsView() {
 		void loadVoiceSettings();
 	}, []);
 	const list = CATALOG.filter((p) => !p.testOnly || s.fake);
+	// The free browser voice and the recommended provider first, with any provider that has a key;
+	// the others are one tap away, so the screen is not a wall of choices.
+	const first = (p: ProviderInfo) =>
+		p.id === "browser" ||
+		p.id === RECOMMENDED ||
+		p.testOnly ||
+		hasKey(p.id, s.keys);
+	const top = list.filter(first);
+	const rest = list.filter((p) => !first(p));
 
 	return (
 		<div className="mx-auto max-w-4xl">
@@ -657,10 +674,28 @@ export function VoiceSettingsView() {
 			<div className="mt-8">
 				<Section title="Providers">
 					<ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-						{list.map((p) => (
+						{top.map((p) => (
 							<ProviderCard key={p.id} p={p} inUse={inUse.has(p.id)} />
 						))}
 					</ul>
+					{rest.length > 0 && (
+						<details className="group mt-3">
+							<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 text-[13px] font-medium text-voice hover:underline [&::-webkit-details-marker]:hidden">
+								<IconChevronDown className="size-4 transition-transform group-open:rotate-180" />
+								<span className="group-open:hidden">
+									More providers ({rest.length})
+								</span>
+								<span className="hidden group-open:inline">
+									Fewer providers
+								</span>
+							</summary>
+							<ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+								{rest.map((p) => (
+									<ProviderCard key={p.id} p={p} inUse={inUse.has(p.id)} />
+								))}
+							</ul>
+						</details>
+					)}
 				</Section>
 
 				<Section

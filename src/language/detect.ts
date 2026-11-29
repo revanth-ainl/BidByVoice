@@ -1,24 +1,25 @@
-// Which of the user's one or two languages a sentence is in, so the answer comes back in the same one.
+// The language a sentence is answered in. One language is chosen at a time, so this is that language; the
+// rules below still tell scripts apart if more are ever offered together.
 // The script decides first (Telugu, Kannada, Devanagari). Latin letters are Hindi when they carry Hindi
 // words ("batao", "kya", "wala"), Telugu or Kannada when they carry theirs ("cheppu", "heli"), and
 // English otherwise.
 import type { Language } from "@/domain/types";
 
-export const LANGUAGE_ORDER: Language[] = ["hi", "te", "kn", "en"];
-export const MAX_LANGUAGES = 2;
+export const LANGUAGE_ORDER: Language[] = ["hi", "te", "en"];
+export const MAX_LANGUAGES = 1;
 
 /** The language to listen in: the Indian language chosen (its recogniser also takes English words), else English. */
 export function listenLanguage(chosen: Language[]): Language {
 	return chosen.find((l) => l !== "en") ?? "en";
 }
 
-/** One or two languages, in a fixed order, never empty. */
+/** The chosen language (one, from those offered), never none. */
 export function cleanChoice(chosen: Language[]): Language[] {
 	const set = LANGUAGE_ORDER.filter((l) => chosen.includes(l)).slice(
 		0,
 		MAX_LANGUAGES,
 	);
-	return set.length ? set : ["en"];
+	return set.length ? set : ["hi"];
 }
 
 const SCRIPT: Array<[RegExp, Language]> = [

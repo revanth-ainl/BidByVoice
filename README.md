@@ -85,7 +85,7 @@ languages it does best. If it fails or runs out of credit, the browser takes ove
 | Sarvam AI     | ✓       | ✓      | Hindi, Telugu and Hindi–English mixing                     |
 | Google Cloud  | ✓       | ✓      | Hindi, Telugu and English                                  |
 | Azure Speech  | ✓       | ✓      | Hindi, Telugu and English (needs the region too)           |
-| ElevenLabs    |         | ✓      | Natural Hindi and English voices                           |
+| ElevenLabs    |         | ✓      | Natural Hindi, Telugu and English voices                   |
 | OpenAI        | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
 | Deepgram      | ✓       |        | Hindi and English, with live words while you speak         |
 | Google Gemini | ✓       | ✓      | One key for Hindi, Telugu and English; also **Live**       |

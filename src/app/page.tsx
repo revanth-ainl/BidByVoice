@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { Reveal } from "@/components/home/Reveal";
+import { Showcase } from "@/components/home/Showcase";
 import { VoiceDemo } from "@/components/home/VoiceDemo";
 import {
 	IconChevronRight,
@@ -13,6 +14,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { ButtonLink } from "@/components/ui";
 
 const LINKS = [
+	{ href: "#inside", label: "Inside" },
 	{ href: "#voice", label: "Why voice" },
 	{ href: "#how", label: "How it works" },
 	{ href: "#languages", label: "Languages" },
@@ -94,6 +96,22 @@ const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 			"Only ones closing this week.",
 			"Are we eligible?",
 		],
+	},
+];
+
+/** The roadmap, kept apart from what works today so nothing looks built that is not. */
+const NEXT = [
+	{
+		title: "Live tenders from the portals",
+		body: "GeM, CPPP and state portals checked every morning, in place of today's sample tenders.",
+	},
+	{
+		title: "Connected to the bid platform",
+		body: "Your bids, documents and team in one place, with BidByVoice as its voice.",
+	},
+	{
+		title: "Bid papers by voice",
+		body: "The document checklist, covering letter and price schedule, prepared as you speak.",
 	},
 ];
 
@@ -211,10 +229,18 @@ export default function Home() {
 				</section>
 
 				<Section
+					id="inside"
+					eyebrow="Inside BidByVoice"
+					title="Your tender desk, run by voice."
+					tint
+				>
+					<Showcase />
+				</Section>
+
+				<Section
 					id="voice"
 					eyebrow="Why voice"
 					title="Bid work that waits on you, done by speaking."
-					tint
 				>
 					<div className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
 						{REASONS.map((r, i) => (
@@ -237,6 +263,7 @@ export default function Home() {
 					id="how"
 					eyebrow="How a government tender works"
 					title="Five steps, from the portal to the result."
+					tint
 				>
 					<Reveal className="mx-auto mt-14 max-w-3xl">
 						<ol className="divide-y divide-border border-y border-border">
@@ -265,14 +292,13 @@ export default function Home() {
 					id="languages"
 					eyebrow="What you can say"
 					title="Speak the way you already talk about bids."
-					tint
 				>
 					<div className="mt-14 grid gap-4 md:grid-cols-3">
 						{SENTENCES.map((g, i) => (
 							<Reveal
 								key={g.lang}
 								delay={i * 0.05}
-								className="rounded-3xl bg-card p-7"
+								className="rounded-3xl bg-surface p-7"
 							>
 								<h3
 									className="text-[13px] font-medium text-muted"
@@ -288,6 +314,26 @@ export default function Home() {
 										<li key={line}>“{line}”</li>
 									))}
 								</ul>
+							</Reveal>
+						))}
+					</div>
+				</Section>
+
+				<Section eyebrow="Coming next" title="What we are building next." tint>
+					<div className="mt-12 grid gap-4 md:grid-cols-3">
+						{NEXT.map((n, i) => (
+							<Reveal
+								key={n.title}
+								delay={i * 0.05}
+								className="rounded-3xl border border-dashed border-border bg-background p-6"
+							>
+								<span className="inline-block rounded-full bg-fill px-2.5 py-0.5 text-[12px] font-medium text-muted">
+									Coming next
+								</span>
+								<h3 className="mt-3 text-[17px] font-semibold">{n.title}</h3>
+								<p className="mt-1.5 text-[15px] leading-relaxed text-muted">
+									{n.body}
+								</p>
 							</Reveal>
 						))}
 					</div>

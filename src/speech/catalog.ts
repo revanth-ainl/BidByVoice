@@ -168,20 +168,19 @@ export const CATALOG: ProviderInfo[] = [
 	{
 		id: "elevenlabs",
 		name: "ElevenLabs",
-		blurb: "Very natural voices for Hindi and English.",
+		blurb: "Very natural voices for Hindi, Telugu and English.",
 		keyFamily: "elevenlabs",
 		speak: {
-			languages: ["hi", "en"],
-			voices: {
-				hi: [
-					{ id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel (female)" },
-					{ id: "pNInz6obpgDQGcFmaJgB", name: "Adam (male)" },
-				],
-				en: [
-					{ id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel (female)" },
-					{ id: "pNInz6obpgDQGcFmaJgB", name: "Adam (male)" },
-				],
-			},
+			languages: ALL,
+			voices: Object.fromEntries(
+				ALL.map((l) => [
+					l,
+					[
+						{ id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel (female)" },
+						{ id: "pNInz6obpgDQGcFmaJgB", name: "Adam (male)" },
+					],
+				]),
+			),
 		},
 		price: {
 			currency: "USD",

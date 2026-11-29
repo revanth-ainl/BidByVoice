@@ -115,3 +115,33 @@ test("a Gemini key alone listens and speaks for every language, not only in Live
 		).toHaveText("Automatic (Google Gemini)");
 	await expect(page.getByText("No voice key added yet")).toHaveCount(0);
 });
+
+test("Test speaking plays a real sample, and Play says which voice spoke", async ({
+	page,
+}) => {
+	await useTestProvider(page);
+	await page.goto("/voice");
+	await page.getByRole("button", { name: "Test speaking" }).click();
+	await expect(
+		page.getByText(/Working · \d+ ms · you should have heard it/),
+	).toBeVisible();
+	await page
+		.getByRole("button", { name: "Play a sample in हिंदी + English" })
+		.click();
+	await expect(page.getByText("Played with Test provider.")).toBeVisible();
+});
+
+test("when the paid voice fails, Play says why and which voice spoke instead", async ({
+	page,
+}) => {
+	await useTestProvider(page, "fail:bad_key");
+	await page.goto("/voice");
+	await page
+		.getByRole("button", { name: "Play a sample in हिंदी + English" })
+		.click();
+	await expect(
+		page.getByText(
+			"Test provider: key not accepted. Played with Browser instead.",
+		),
+	).toBeVisible();
+});

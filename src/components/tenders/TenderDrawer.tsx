@@ -3,7 +3,7 @@
 // as a checklist (gaps first), why it matched, and our bid. Changes are made by voice.
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { setFocus } from "@/conversation/engine";
+import { sampleText, setFocus } from "@/conversation/engine";
 import { eligibility, type PqKey } from "@/domain/eligibility";
 import {
 	dateTime,
@@ -22,10 +22,10 @@ import {
 	PORTAL_NAME,
 	type ScoredTender,
 } from "@/domain/types";
-import { markSeen } from "@/state/store";
+import { markSeen, useDemoSelect } from "@/state/store";
 import { IconCheck, IconMic, IconQuestion, IconX } from "../icons";
 import { Button, cx } from "../ui";
-import { listenHere } from "../voice/VoiceLayer";
+import { askHere, listenHere } from "../voice/VoiceLayer";
 import {
 	FlagText,
 	MatchScore,
@@ -145,6 +145,7 @@ export function TenderDrawer({
 	onClose: () => void;
 }) {
 	const closeRef = useRef<HTMLButtonElement>(null);
+	const language = useDemoSelect((s) => s.language) ?? "hi";
 
 	useEffect(() => {
 		if (!tender) return;
@@ -380,10 +381,19 @@ export function TenderDrawer({
 								<IconMic className="size-4" />
 								Ask about it by voice
 							</Button>
-							<p className="mt-2 text-center text-[12px] text-muted">
-								Try “Isko rakh lo”, “Kya hum eligible hain?” or “Is mein Go
-								karo”.
-							</p>
+							<div className="mt-3 flex flex-wrap justify-center gap-1.5">
+								{(["keep", "eligible", "go"] as const).map((k) => (
+									<button
+										key={k}
+										type="button"
+										onClick={() => askHere(sampleText(k, language))}
+										className="h-8 rounded-full bg-card px-3 text-[13px] ring-1 ring-black/[0.08] hover:bg-fill dark:ring-white/10"
+										lang={language}
+									>
+										“{sampleText(k, language)}”
+									</button>
+								))}
+							</div>
 						</div>
 					</motion.aside>
 				</>

@@ -1,14 +1,14 @@
 "use client";
 // The Talk screen: one calm conversation and one mic. Everything else is one tap away.
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sampleText } from "@/conversation/engine";
 import { type Message, useMessages } from "@/conversation/messages";
-import { markSpoken, useHasSpoken } from "@/conversation/spoken";
+import { useHasSpoken } from "@/conversation/spoken";
 import { runTurn } from "@/conversation/turn";
 import { daysLeftText, inrShort, isUrgent } from "@/domain/format";
-import { todayFigures } from "@/domain/today";
+import { PIPELINE, type PipelineStage, todayFigures } from "@/domain/today";
 import {
 	LANGUAGE_LABEL,
 	type Language,
@@ -19,10 +19,10 @@ import { listenLanguage } from "@/language/detect";
 import { FLOW, SAMPLES, type SampleKey } from "@/language/samples";
 import {
 	afterReply,
-	listen,
 	setHandsFree,
 	speak,
 	stopSpeaking,
+	toggle,
 	useVoice,
 } from "@/speech/voice";
 import { getState, useDemo, useDemoSelect, useScored } from "@/state/store";
@@ -35,6 +35,7 @@ import {
 	IconShield,
 	IconSidebar,
 	IconSpeaker,
+	IconStop,
 	IconX,
 } from "../icons";
 import { LogoMark } from "../Logo";
@@ -314,54 +315,129 @@ function greeting(now: Date): string {
 			: "Good evening";
 }
 
-/** The first visit: show how to talk, before anything else. Gone after the first spoken sentence. */
-function FirstRun({ language }: { language: Language }) {
+/**
+ * The big mic at the top of Talk's first screen: what to say, and one tap to say it. On the first visit it
+ * also says the browser will ask for the microphone once; after the first spoken sentence, other things to try.
+ */
+function AskHero({ language }: { language: Language }) {
 	const spoken = useHasSpoken();
-	if (spoken) return null;
+	const voice = useVoice();
+	const reduce = useReducedMotion();
+	const listening = voice.state === "listening";
 	return (
 		<section
-			aria-label="Start by speaking"
-			className="relative mt-6 overflow-hidden rounded-3xl bg-voice-soft p-5 sm:p-6"
+			aria-label="Ask by voice"
+			className="mt-6 flex flex-col-reverse items-center gap-5 overflow-hidden rounded-3xl bg-voice-soft p-5 text-center sm:flex-row sm:p-6 sm:text-left"
 		>
-			<button
-				type="button"
-				onClick={markSpoken}
-				aria-label="Close"
-				className="absolute right-3 top-3 grid size-8 place-items-center rounded-full text-voice/70 hover:bg-black/5 hover:text-voice dark:hover:bg-white/10"
-			>
-				<IconX className="size-4" />
-			</button>
-			<p className="text-[13px] font-medium text-voice">Start by speaking</p>
-			<p
-				className="mt-1 pr-8 text-[20px] font-semibold leading-snug"
-				lang={language}
-			>
-				Tap and say “{sampleText("briefing", language)}”
-			</p>
-			<p className="mt-1 text-[14px] text-muted">
-				Your browser asks for the microphone once. Then talk the way you would
-				to a colleague; every change waits for your yes.
-			</p>
-			<Button
-				variant="primary"
-				size="lg"
-				className="mt-4"
-				onClick={() => {
-					stopSpeaking();
-					listen(listenLanguage(getState().languages));
-				}}
-			>
-				<IconMic className="size-4" />
-				Tap and say it
-			</Button>
-			<span className="ml-3 hidden text-[13px] text-muted md:inline">
-				or press space
-			</span>
+			<div className="min-w-0 flex-1">
+				<p className="text-[13px] font-medium text-voice">
+					Ask about your bids
+				</p>
+				<p
+					className="mt-1 text-[20px] font-semibold leading-snug sm:text-[22px]"
+					lang={language}
+				>
+					Say “{sampleText("briefing", language)}”
+				</p>
+				{spoken ? (
+					<p className="mt-1.5 text-[14px] text-muted" lang={language}>
+						Or “{sampleText("deadlines", language)}” · “
+						{sampleText("pending", language)}”
+					</p>
+				) : (
+					<p className="mt-1.5 text-[14px] text-muted">
+						Your browser asks for the microphone once. Then talk the way you
+						would to a colleague; every change waits for your yes.
+					</p>
+				)}
+			</div>
+			<div className="flex shrink-0 flex-col items-center gap-2">
+				<div className="relative grid size-24 place-items-center">
+					{listening && !reduce && (
+						<motion.span
+							aria-hidden
+							className="absolute inset-0 rounded-full bg-voice-solid/25"
+							initial={{ scale: 0.8, opacity: 0.7 }}
+							animate={{ scale: 1.35, opacity: 0 }}
+							transition={{
+								duration: 1.2,
+								repeat: Number.POSITIVE_INFINITY,
+							}}
+						/>
+					)}
+					<button
+						type="button"
+						aria-label="Tap and ask"
+						aria-pressed={listening}
+						onClick={() => toggle(listenLanguage(getState().languages))}
+						className="relative grid size-20 place-items-center rounded-full bg-voice-solid text-white shadow-[0_12px_30px_-8px_rgba(0,113,227,0.6)] transition-transform hover:scale-[1.03] active:scale-95"
+					>
+						{listening ? (
+							<IconStop className="size-7" />
+						) : (
+							<IconMic className="size-9" />
+						)}
+					</button>
+				</div>
+				<span className="text-[12px] font-medium text-voice">
+					{listening ? "Listening… tap to stop" : "Tap and speak"}
+					<span className="hidden md:inline">
+						{listening ? "" : " · or press space"}
+					</span>
+				</span>
+			</div>
 		</section>
 	);
 }
 
-/** The first screen: today at a glance. Each figure is a question; tapping it asks it. */
+/** Your bids from a match to a win: one count per stage, each a question to tap. */
+function Pipeline({
+	pipeline,
+	language,
+	onTap,
+}: {
+	pipeline: Record<PipelineStage, number>;
+	language: Language;
+	onTap: (k: SampleKey) => void;
+}) {
+	return (
+		<section className="mt-8" aria-label="Your bids, from match to win">
+			<h3 className="px-1 text-[13px] font-medium text-muted">
+				Your bids, from match to win
+			</h3>
+			<ol className="mt-1.5 flex overflow-x-auto rounded-2xl bg-card ring-1 ring-black/[0.06] [scrollbar-width:none] dark:ring-white/[0.08]">
+				{PIPELINE.map((p, i) => (
+					<li key={p.stage} className="flex min-w-[6.5rem] flex-1 items-center">
+						<button
+							type="button"
+							onClick={() => onTap(p.stage === "matched" ? "list" : "status")}
+							title={`“${sampleText(p.stage === "matched" ? "list" : "status", language)}”`}
+							className="flex-1 px-4 py-3 text-left transition-colors hover:bg-fill/60"
+						>
+							<span className="block text-[12px] text-muted">{p.label}</span>
+							<span
+								className={cx(
+									"block text-[22px] font-semibold tabular-nums",
+									p.stage === "won" && pipeline.won > 0 && "text-success",
+								)}
+							>
+								{pipeline[p.stage]}
+							</span>
+						</button>
+						{i < PIPELINE.length - 1 && (
+							<IconChevronRight
+								aria-hidden
+								className="size-4 shrink-0 text-muted/50"
+							/>
+						)}
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
+
+/** The first screen: the big mic, then today at a glance. Each figure is a question; tapping it asks it. */
 function Overview({
 	language,
 	company,
@@ -379,19 +455,34 @@ function Overview({
 	const now = new Date();
 	const tiles: Array<{
 		label: string;
-		value: number;
+		value: string;
+		note?: string;
 		key: SampleKey;
 		alert?: boolean;
 	}> = [
-		{ label: "New matches", value: f.newMatches, key: "list" },
+		{ label: "New matches", value: String(f.newMatches), key: "list" },
 		{
 			label: "Closing in 3 days",
-			value: f.closingSoon.length,
+			value: String(f.closingSoon.length),
 			key: "deadlines",
 			alert: f.closingSoon.length > 0,
 		},
-		{ label: "Waiting for you", value: f.waiting, key: "pending" },
-		{ label: "Running bids", value: f.running, key: "status" },
+		{ label: "Waiting for you", value: String(f.waiting), key: "pending" },
+		{ label: "Running bids", value: String(f.running), key: "status" },
+		{
+			label: "EMD due back",
+			value: f.emdDue.count ? inrShort(f.emdDue.amount) : "None",
+			note: f.emdDue.count
+				? `${f.emdDue.count} bid${f.emdDue.count === 1 ? "" : "s"}`
+				: undefined,
+			key: "emd",
+		},
+		{
+			label: "Value in play",
+			value: inrShort(f.valueInPlay),
+			note: "Matched and running",
+			key: "briefing",
+		},
 	];
 	return (
 		<div className="pb-6 pt-4">
@@ -408,9 +499,9 @@ function Overview({
 				Today for {company}. Ask anything by voice, or tap a figure to hear it.
 			</p>
 
-			<FirstRun language={language} />
+			<AskHero language={language} />
 
-			<div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+			<div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
 				{tiles.map((t) => (
 					<button
 						key={t.label}
@@ -427,6 +518,9 @@ function Overview({
 						>
 							{t.value}
 						</span>
+						{t.note && (
+							<span className="block text-[12px] text-muted">{t.note}</span>
+						)}
 						<span
 							className="mt-2 line-clamp-2 block text-[12px] leading-snug text-voice"
 							lang={language}
@@ -436,6 +530,8 @@ function Overview({
 					</button>
 				))}
 			</div>
+
+			<Pipeline pipeline={f.pipeline} language={language} onTap={onTap} />
 
 			{f.closingSoon.length > 0 && (
 				<section className="mt-8">

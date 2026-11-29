@@ -61,6 +61,10 @@ describe("the resolver (BBV-52)", () => {
 	const eleven: KeyStatus = {
 		elevenlabs: { set: true, tail: "abcd", source: "server" },
 	};
+	// Deepgram listens in Hindi and English only: the example of a provider without Telugu or Kannada.
+	const deepgram: KeyStatus = {
+		deepgram: { set: true, tail: "abcd", source: "server" },
+	};
 
 	it("no keys: the browser listens and speaks every language", () => {
 		for (const l of LANGS) {
@@ -75,20 +79,26 @@ describe("the resolver (BBV-52)", () => {
 		expect(resolve("speak", "te", DEFAULT_PREFS, sarvam).provider).toBe(
 			"sarvam",
 		);
-		expect(resolve("speak", "te", DEFAULT_PREFS, eleven).provider).toBe(
+		expect(resolve("listen", "te", DEFAULT_PREFS, deepgram).provider).toBe(
 			"browser",
 		);
-		expect(resolve("speak", "hi", DEFAULT_PREFS, eleven).provider).toBe(
+		expect(resolve("listen", "hi", DEFAULT_PREFS, deepgram).provider).toBe(
+			"deepgram",
+		);
+		// ElevenLabs speaks Telugu too (with Eleven v4).
+		expect(resolve("speak", "te", DEFAULT_PREFS, eleven).provider).toBe(
 			"elevenlabs",
 		);
 	});
 
 	it("a chosen provider without the language or without a key falls to the next keyed one or the browser", () => {
-		const prefs = { ...DEFAULT_PREFS, speak: { kn: "elevenlabs" as const } };
+		const prefs = { ...DEFAULT_PREFS, listen: { kn: "deepgram" as const } };
 		expect(
-			resolve("speak", "kn", prefs, { ...eleven, ...sarvam }).provider,
+			resolve("listen", "kn", prefs, { ...deepgram, ...sarvam }).provider,
 		).toBe("sarvam");
-		expect(resolve("speak", "kn", prefs, eleven).provider).toBe("browser");
+		expect(resolve("listen", "kn", prefs, deepgram).provider).toBe("browser");
+		const noKey = { ...DEFAULT_PREFS, speak: { te: "elevenlabs" as const } };
+		expect(resolve("speak", "te", noKey, sarvam).provider).toBe("sarvam");
 	});
 
 	it("choosing the browser keeps it even with a key", () => {
@@ -122,7 +132,7 @@ describe("the resolver (BBV-52)", () => {
 		const prefs = { ...DEFAULT_PREFS, voices: { sarvam: { hi: "karun" } } };
 		expect(resolve("speak", "hi", prefs, sarvam).voice).toBe("karun");
 		expect(resolve("speak", "te", prefs, sarvam).voice).toBe("anushka");
-		expect(candidates("speak", "kn")).not.toContain("elevenlabs");
+		expect(candidates("speak", "te")).toContain("elevenlabs");
 		expect(candidates("listen", "kn")).not.toContain("deepgram");
 		expect(candidates("speak", "hi")).not.toContain("fake");
 	});

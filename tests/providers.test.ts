@@ -243,12 +243,51 @@ describe("ElevenLabs", () => {
 		});
 	});
 
-	it("is not used for Telugu", async () => {
-		const calls = mockFetch(() => json({}));
-		await expect(speak(elevenlabsSpeak, "te")).rejects.toMatchObject({
-			kind: "unsupported_language",
+	it("passes a slower speaking rate on to Multilingual v2", async () => {
+		const calls = mockFetch(() => new Response(new Uint8Array([9])));
+		await elevenlabsSpeak.synthesize({
+			text: "Namaste",
+			language: "hi",
+			voice: "v1",
+			rate: 0.8,
+			creds: { key: KEY },
+			signal,
 		});
-		expect(calls).toHaveLength(0);
+		const body = JSON.parse(calls[0].init.body as string);
+		expect(body.voice_settings.speed).toBe(0.8);
+		expect(body.language_code).toBeUndefined();
+	});
+
+	it("speaks Telugu and Kannada with Eleven v4, told the language", async () => {
+		for (const language of ["te", "kn"] as const) {
+			const calls = mockFetch(() => new Response(new Uint8Array([9])));
+			const out = await speak(elevenlabsSpeak, language);
+			expect(out?.contentType).toBe("audio/mpeg");
+			expect(JSON.parse(calls[0].init.body as string)).toMatchObject({
+				model_id: "eleven_v4",
+				language_code: language,
+			});
+		}
+	});
+
+	it("tries Eleven v3 once when the key cannot use v4", async () => {
+		const calls = mockFetch((c) =>
+			JSON.parse(c.init.body as string).model_id === "eleven_v4"
+				? json({ detail: { message: "model_not_found: eleven_v4" } }, 400)
+				: new Response(new Uint8Array([9])),
+		);
+		await speak(elevenlabsSpeak, "te");
+		expect(
+			calls.map((c) => JSON.parse(c.init.body as string).model_id),
+		).toEqual(["eleven_v4", "eleven_v3"]);
+	});
+
+	it("does not retry a wrong key", async () => {
+		const calls = mockFetch(() => json({ detail: "invalid api key" }, 401));
+		await expect(speak(elevenlabsSpeak, "te")).rejects.toMatchObject({
+			kind: "bad_key",
+		});
+		expect(calls).toHaveLength(1);
 	});
 });
 

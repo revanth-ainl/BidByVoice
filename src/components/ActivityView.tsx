@@ -17,7 +17,8 @@ import {
 	IconReset,
 	IconSearch,
 } from "./icons";
-import { ButtonLink, cx } from "./ui";
+import { Button, cx } from "./ui";
+import { listenHere } from "./voice/VoiceLayer";
 
 const SOURCE: Record<
 	ActivitySource,
@@ -147,10 +148,15 @@ export function ActivityView() {
 					<p className="mt-1 max-w-xs text-[15px] text-muted">
 						Keep a tender or set one aside by voice, and it appears here.
 					</p>
-					<ButtonLink href="/talk" variant="primary" size="md" className="mt-6">
+					<Button
+						variant="primary"
+						size="md"
+						className="mt-6"
+						onClick={listenHere}
+					>
 						<IconMic className="size-4" />
 						Start talking
-					</ButtonLink>
+					</Button>
 				</div>
 			) : shown.length === 0 ? (
 				<div className="mt-10 py-10 text-center">

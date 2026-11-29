@@ -17,15 +17,8 @@ import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
 import { todayFigures } from "@/domain/today";
 import type { ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
-import {
-	IconChevronDown,
-	IconChevronRight,
-	IconMic,
-	IconSearch,
-	IconX,
-} from "../icons";
-import { PageActions } from "../PageActions";
-import { ButtonLink, cx } from "../ui";
+import { IconChevronDown, IconChevronRight, IconSearch, IconX } from "../icons";
+import { cx } from "../ui";
 import {
 	FlagText,
 	filterChips,
@@ -271,13 +264,6 @@ export function TendersView() {
 
 	return (
 		<div className="mx-auto max-w-5xl">
-			<PageActions>
-				<ButtonLink href="/talk" variant="ghost" size="sm" className="h-7">
-					<IconMic className="size-4" />
-					Ask by voice
-				</ButtonLink>
-			</PageActions>
-
 			{/* Summary, as in a Stripe dashboard: the matched list in four figures. */}
 			<dl className="grid grid-cols-2 overflow-hidden rounded-2xl bg-card ring-1 ring-black/[0.06] dark:ring-white/[0.08] lg:grid-cols-4">
 				{summary.map((f, i) => (

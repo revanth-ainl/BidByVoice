@@ -24,7 +24,8 @@ import {
 } from "@/domain/types";
 import { markSeen } from "@/state/store";
 import { IconCheck, IconMic, IconQuestion, IconX } from "../icons";
-import { ButtonLink, cx } from "../ui";
+import { Button, cx } from "../ui";
+import { listenHere } from "../voice/VoiceLayer";
 import {
 	FlagText,
 	MatchScore,
@@ -370,15 +371,15 @@ export function TenderDrawer({
 						</div>
 
 						<div className="border-t border-border bg-background/80 px-5 py-4 backdrop-blur-xl">
-							<ButtonLink
-								href="/talk"
+							<Button
 								variant="primary"
 								size="lg"
 								className="w-full"
+								onClick={listenHere}
 							>
 								<IconMic className="size-4" />
 								Ask about it by voice
-							</ButtonLink>
+							</Button>
 							<p className="mt-2 text-center text-[12px] text-muted">
 								Try “Isko rakh lo”, “Kya hum eligible hain?” or “Is mein Go
 								karo”.

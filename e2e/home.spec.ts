@@ -9,12 +9,26 @@ test("homepage explains voice and tenders, and starts without login", async ({
 	await expect(page.getByRole("heading", { level: 1 })).toContainText(
 		"Find government tenders",
 	);
-	for (const id of ["voice", "how", "languages"])
+	for (const id of ["inside", "voice", "how", "languages"])
 		await expect(page.locator(`section#${id} h2`)).toBeVisible();
 	await expect(page.locator("section#how")).toContainText(
 		"How a government tender works",
 	);
 	await expect(page.getByText(/sign in/i)).toHaveCount(0);
+	// The showcase turns through real panels; a tab chooses one.
+	const tabs = page.getByRole("tablist", { name: "Inside BidByVoice" });
+	await tabs.getByRole("tab", { name: "Eligibility" }).click();
+	await expect(
+		page.getByRole("tabpanel", { name: "Eligibility" }),
+	).toContainText("To close it");
+	await tabs.getByRole("tab", { name: "Your yes first" }).click();
+	await expect(
+		page.getByRole("tabpanel", { name: "Your yes first" }),
+	).toContainText("Waiting for your yes");
+	// Planned work is labelled as such, apart from what works today.
+	await expect(
+		page.getByText("Coming next", { exact: true }).first(),
+	).toBeVisible();
 	await page.getByRole("link", { name: "Start without login" }).first().click();
 	await expect(page).toHaveURL(/\/talk$/);
 	await expect(

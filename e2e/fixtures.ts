@@ -101,23 +101,9 @@ export class Talk {
 		).toBeVisible();
 	}
 
-	/** Choose the languages spoken (by English name), unticking the others first. */
-	async chooseLanguages(
-		...want: Array<"Hindi" | "Telugu" | "Kannada" | "English">
-	) {
-		await this.page
-			.getByRole("button", { name: /^Languages you speak/ })
-			.click();
-		const box = (name: string) =>
-			this.page
-				.getByRole("dialog", { name: "Languages you speak" })
-				.getByRole("checkbox", { name: new RegExp(name) });
-		for (const name of ["Hindi", "Telugu", "Kannada", "English"])
-			if (!want.includes(name as never) && (await box(name).isChecked()))
-				await box(name).uncheck();
-		for (const name of want)
-			if (!(await box(name).isChecked())) await box(name).check();
-		await this.page.keyboard.press("Escape");
+	/** Choose the language spoken, from the list in the top bar. */
+	async chooseLanguage(code: "hi" | "te" | "en") {
+		await this.page.getByLabel("Language you speak").selectOption(code);
 	}
 
 	/** Queue sentences the fake microphone will hear, one per listen. */

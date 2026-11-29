@@ -18,6 +18,12 @@ import {
 // "set" and the last characters. Everything shown here comes from the same resolver the app uses.
 import { setSounds, useSounds } from "@/speech/chime";
 import { RESULT_WORDS } from "@/speech/errors";
+import {
+	type SpeakProblem,
+	type SpeakReport,
+	unlockAudio,
+	useSpeakReport,
+} from "@/speech/player";
 import { type Choice, candidates, hasKey, liveReady } from "@/speech/resolve";
 import {
 	current,
@@ -43,6 +49,14 @@ import { Button, cx } from "../ui";
 import { NoKeyBanner } from "./NoKeyBanner";
 
 const LANGS: Language[] = OFFERED_LANGUAGES;
+
+/** Plain language names for lists (the picker's labels mix scripts). */
+const LANGUAGE_NAME: Record<Language, string> = {
+	hi: "Hindi",
+	te: "Telugu",
+	kn: "Kannada",
+	en: "English",
+};
 
 const SAMPLE: Record<Language, string> = {
 	hi: "आज 3 नए matched tender हैं।",
@@ -138,13 +152,20 @@ function TestButton({ p, kind }: { p: ProviderInfo; kind: VoiceKind }) {
 	const s = useVoiceSettings();
 	const [busy, setBusy] = useState(false);
 	const h: Health | undefined = s.health[`${p.id}:${kind}`];
-	const lang = (p[kind]?.languages[0] ?? "en") as Language;
+	const chosen = useDemoSelect((d) => d.language) ?? "hi";
+	// Test in the language you speak when the provider has it, else its first one.
+	const lang = (
+		p[kind]?.languages.includes(chosen)
+			? chosen
+			: (p[kind]?.languages[0] ?? "en")
+	) as Language;
 	return (
 		<span className="inline-flex items-center gap-2">
 			<Button
 				size="sm"
 				disabled={busy}
 				onClick={async () => {
+					if (kind === "speak") unlockAudio();
 					setBusy(true);
 					await testProvider(p.id, kind, lang);
 					setBusy(false);
@@ -160,12 +181,18 @@ function TestButton({ p, kind }: { p: ProviderInfo; kind: VoiceKind }) {
 				<span
 					className={cx(
 						"text-[12px]",
-						h.result === "ok" ? "text-success" : "text-danger",
+						h.result === "ok" && (!h.played || h.played === "played")
+							? "text-success"
+							: "text-danger",
 					)}
 					aria-live="polite"
 				>
 					{RESULT_WORDS[h.result]}
 					{h.result === "ok" && h.ms !== undefined ? ` · ${h.ms} ms` : ""}
+					{h.played === "played" && " · you should have heard it"}
+					{h.played === "blocked" &&
+						", but the browser blocked the sound. Click Test again."}
+					{h.played === "failed" && ", but this browser could not play it"}
 				</span>
 			)}
 		</span>
@@ -352,7 +379,7 @@ function ProviderCard({ p, inUse }: { p: ProviderInfo; inUse: boolean }) {
 						]
 							.filter(Boolean)
 							.join(" · ")}{" "}
-						· {langs.map((l) => LANGUAGE_LABEL[l]).join(", ")}
+						· {langs.map((l) => LANGUAGE_NAME[l]).join(", ")}
 						{p.price &&
 							` · about ${[
 								p.price.listenPerMin !== undefined &&
@@ -404,7 +431,12 @@ function ChoiceSelect({
 	language: Language;
 }) {
 	const s = useVoiceSettings();
-	const choice: Choice = s.prefs[kind][language] ?? "auto";
+	const saved: Choice = s.prefs[kind][language] ?? "auto";
+	// A provider chosen before its key was removed is not used: show Automatic, which is what runs.
+	const choice: Choice =
+		saved !== "auto" && !hasKey(saved, s.keys) && saved !== "browser"
+			? "auto"
+			: saved;
 	const used = current(kind, language).provider;
 	const options = candidates(kind, language, s.fake);
 	return (
@@ -435,6 +467,9 @@ function LanguageRow({ language }: { language: Language }) {
 	const speak = current("speak", language);
 	const listen = current("listen", language);
 	const voices = voicesFor(speak.provider, language);
+	const report = useSpeakReport();
+	const [asked, setAsked] = useState<number | null>(null);
+	const [playing, setPlaying] = useState(false);
 	return (
 		<tr className="align-top">
 			<th
@@ -485,17 +520,60 @@ function LanguageRow({ language }: { language: Language }) {
 					<Button
 						size="sm"
 						aria-label={`Play a sample in ${LANGUAGE_LABEL[language]}`}
-						onClick={() => {
+						disabled={playing}
+						onClick={async () => {
+							unlockAudio();
 							getEngine().cancelSpeech();
-							void getEngine().speak(SAMPLE[language], language, 1);
+							setAsked(Date.now());
+							setPlaying(true);
+							await getEngine().speak(SAMPLE[language], language, 1);
+							setPlaying(false);
 						}}
 					>
 						<IconSpeaker className="size-4" />
-						Play
+						{playing ? "Playing…" : "Play"}
 					</Button>
 				</div>
+				{asked &&
+					!playing &&
+					report &&
+					report.language === language &&
+					report.at >= asked && <PlayResult report={report} />}
 			</td>
 		</tr>
+	);
+}
+
+/** What the last Play did: heard from the voice in use, from another one, or not at all, and why. */
+function PlayResult({ report }: { report: SpeakReport }) {
+	const meant = provider(report.meant).name;
+	const lang = LANGUAGE_NAME[report.language];
+	const why = (p: SpeakProblem) =>
+		p === "blocked"
+			? "the browser blocked the sound"
+			: p === "no_browser_voice"
+				? `this browser has no ${lang} voice`
+				: RESULT_WORDS[p].toLowerCase();
+	let text: string;
+	let ok = false;
+	if (report.problem === "blocked")
+		text = "The browser blocked the sound. Click Play again.";
+	else if (report.spoke === report.meant && !report.problem) {
+		text = `Played with ${meant}.`;
+		ok = true;
+	} else if (report.spoke === null && report.meant === "browser")
+		text = `Nothing to play: this browser has no ${lang} voice. Add a key for a paid voice, or open BidByVoice in Chrome or Edge.`;
+	else if (report.spoke === null)
+		text = `${meant}: ${why(report.problem ?? "other")}. This browser has no ${lang} voice to fall back on, so nothing played.`;
+	else
+		text = `${meant}: ${why(report.problem ?? "other")}. Played with ${provider(report.spoke).name} instead.`;
+	return (
+		<p
+			role="status"
+			className={cx("mt-1.5 text-[12px]", ok ? "text-success" : "text-danger")}
+		>
+			{text}
+		</p>
 	);
 }
 

@@ -202,19 +202,32 @@ export class BrowserSpeech implements SpeechEngine {
 		if (!this.support().synthesis || !text.trim()) return Promise.resolve();
 		const synth = window.speechSynthesis;
 		synth.cancel();
+		if (!this.voices.length) this.voices = synth.getVoices();
 		const voice = this.voiceFor(language);
 		const token = ++this.speaking;
+		// No voice for this language here: the reply stays as text (the notice on Talk says so). Speaking
+		// anyway would read it in a wrong accent, or never finish, and leave the mic waiting.
+		if (!voice && this.voices.length) return Promise.resolve();
 		const parts = sentences(text);
 		return new Promise((resolve) => {
 			let i = 0;
+			let guard: ReturnType<typeof setTimeout> | null = null;
+			const finish = () => {
+				if (guard) clearTimeout(guard);
+				resolve();
+			};
 			const next = () => {
-				if (token !== this.speaking || i >= parts.length) return resolve();
-				const u = new SpeechSynthesisUtterance(parts[i++]);
+				if (guard) clearTimeout(guard);
+				if (token !== this.speaking || i >= parts.length) return finish();
+				const part = parts[i++];
+				const u = new SpeechSynthesisUtterance(part);
 				u.lang = voice?.lang ?? LANGUAGE_TAG[language];
 				if (voice) u.voice = voice;
 				u.rate = rate;
 				u.onend = next;
-				u.onerror = () => resolve();
+				u.onerror = finish;
+				// Some browsers never say a sentence has ended: move on after a generous time.
+				guard = setTimeout(next, 4000 + (part.length * 150) / (rate || 1));
 				synth.speak(u);
 			};
 			next();

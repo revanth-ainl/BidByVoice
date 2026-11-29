@@ -4,6 +4,7 @@
 // It follows the shared filter, so what is read out on Talk is what is listed here.
 import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
+import { sampleText } from "@/conversation/engine";
 import {
 	applyFilter,
 	counts,
@@ -17,7 +18,13 @@ import { daysLeftText, inrShort, isUrgent, shortDate } from "@/domain/format";
 import { todayFigures } from "@/domain/today";
 import type { ScoredTender } from "@/domain/types";
 import { setFilter, useDemoSelect, useScored } from "@/state/store";
-import { IconChevronDown, IconChevronRight, IconSearch, IconX } from "../icons";
+import {
+	IconChevronDown,
+	IconChevronRight,
+	IconMic,
+	IconSearch,
+	IconX,
+} from "../icons";
 import { cx } from "../ui";
 import {
 	FlagText,
@@ -200,6 +207,7 @@ function Row({
 export function TendersView() {
 	const scored = useScored();
 	const filter = useDemoSelect((s) => s.filter);
+	const language = useDemoSelect((s) => s.language) ?? "hi";
 	const [openId, setOpenId] = useState<string | null>(null);
 
 	// The active view with no band chosen means Matched, as on Talk.
@@ -344,6 +352,22 @@ export function TendersView() {
 					/>
 				</label>
 			</div>
+
+			{/* Voice first: what to say on this screen, in the language chosen. */}
+			<p className="mt-3 flex items-start gap-2 text-[13px] text-muted">
+				<IconMic className="mt-0.5 size-3.5 shrink-0 text-voice" />
+				<span>
+					Say{" "}
+					<span className="text-ink" lang={language}>
+						“{sampleText("filter", language)}”
+					</span>{" "}
+					to filter, or open a tender and say{" "}
+					<span className="text-ink" lang={language}>
+						“{sampleText("keep", language)}”
+					</span>
+					.
+				</span>
+			</p>
 
 			{chips.length > 0 && (
 				<div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">

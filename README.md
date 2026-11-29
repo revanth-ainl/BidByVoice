@@ -88,7 +88,7 @@ languages it does best. If it fails or runs out of credit, the browser takes ove
 | ElevenLabs    |         | ✓      | Natural Hindi and English voices                           |
 | OpenAI        | ✓       |        | Accurate transcription; also **Live** voice-to-voice       |
 | Deepgram      | ✓       |        | Hindi and English, with live words while you speak         |
-| Google Gemini |         |        | **Live** voice-to-voice in Hindi, Telugu and English       |
+| Google Gemini | ✓       | ✓      | One key for Hindi, Telugu and English; also **Live**       |
 
 - **Add a key** in Settings → Voice (kept in an encrypted cookie that page scripts cannot read), or set it
   on the server in `.env` (see `.env.example`). The page only ever sees "key set" and the last characters.

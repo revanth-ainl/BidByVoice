@@ -4,12 +4,11 @@
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { sampleText, setFocus } from "@/conversation/engine";
-import { eligibility, type PqKey } from "@/domain/eligibility";
+import { eligibility } from "@/domain/eligibility";
 import {
 	dateTime,
 	daysLeftText,
 	inr,
-	inrShort,
 	isUrgent,
 	shortDate,
 } from "@/domain/format";
@@ -33,6 +32,7 @@ import {
 	StatusLabel,
 	sourceLine,
 } from "./parts";
+import { PQ_FIX, PQ_LABEL, pqDetail } from "./pq";
 
 const CHECK_LABEL: Record<string, string> = {
 	category: "What you do",
@@ -42,45 +42,6 @@ const CHECK_LABEL: Record<string, string> = {
 	location: "Location",
 	time: "Time left",
 };
-
-const PQ_LABEL: Record<PqKey, string> = {
-	turnover: "Average turnover",
-	experience: "Similar work",
-	oem: "OEM authorisation letter",
-	iso: "ISO 9001",
-	office: "Service centre in the state",
-	emd: "EMD",
-};
-
-const PQ_FIX: Partial<Record<PqKey, string>> = {
-	turnover: "Add a consortium partner's turnover.",
-	experience:
-		"Ask in a pre-bid query to accept two works of 50%, or bid as a JV with a partner who has the certificate.",
-	oem: "Ask the OEM for an authorisation letter for this tender.",
-	iso: "Renew the certificate.",
-	office:
-		"Give an undertaking to open a service centre within 30 days of award.",
-};
-
-function pqDetail(key: PqKey, d: Record<string, unknown>): string {
-	const r = (n: unknown) => inrShort(Number(n ?? 0));
-	switch (key) {
-		case "turnover":
-			return `Need ${r(d.need)}, you have ${r(d.have)}`;
-		case "experience":
-			return `One work of ${r(d.need_one)} or two of ${r(d.need_two)}; your largest is ${d.best ? r(d.best) : "none"}`;
-		case "oem":
-			return `For ${d.subject}`;
-		case "office":
-			return `Needed in ${d.state}`;
-		case "emd":
-			return d.mse
-				? "Exempt as a micro or small enterprise"
-				: `${r(d.emd)} to be paid`;
-		default:
-			return "";
-	}
-}
 
 /** A titled group of rows, like a section in Settings. */
 function Group({

@@ -91,3 +91,53 @@ test("Voice settings can turn the mic sounds off", async ({ page }) => {
 		page.getByRole("switch", { name: "Play mic sounds" }),
 	).not.toBeChecked();
 });
+
+test("an answer can be played again", async ({ page, talk }) => {
+	await talk.open();
+	await talk.tap("Aaj ka bid haal batao");
+	await expect(talk.lastAnswer()).toContainText("approval");
+	await expect
+		.poll(async () => (await talk.spoken()).length)
+		.toBeGreaterThan(0);
+	const before = (await talk.spoken()).length;
+	await talk
+		.lastAnswer()
+		.getByRole("button", { name: "Play this answer again" })
+		.click();
+	await expect
+		.poll(async () => (await talk.spoken()).length)
+		.toBeGreaterThan(before);
+});
+
+test("the tender panel's sentences run in place, and Activity offers Undo on the latest change", async ({
+	page,
+}) => {
+	await page.goto("/tenders");
+	await page.getByText("CCTV upgrade for zonal offices").first().click();
+	await page.getByRole("button", { name: "“Isko rakh lo”" }).click();
+	const sheet = page.getByRole("region", { name: "Voice" });
+	await expect(sheet).toContainText("Waiting for your yes");
+	await sheet.getByRole("button", { name: "Haan" }).click();
+	await expect(sheet).not.toContainText("Waiting for your yes");
+
+	await page.goto("/activity");
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect(sheet).toContainText("Waiting for your yes");
+	await sheet.getByRole("button", { name: "Haan" }).click();
+	await expect(page.getByText(/^Undid:/).first()).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Undo", exact: true }),
+	).toHaveCount(0);
+});
+
+test("Voice settings shows the free and recommended providers first, the rest folded", async ({
+	page,
+}) => {
+	await page.goto("/voice");
+	await expect(
+		page.getByText("Recommended for Hindi and Telugu"),
+	).toBeVisible();
+	await expect(page.getByText("Deepgram", { exact: true })).toBeHidden();
+	await page.getByText(/More providers/).click();
+	await expect(page.getByText("Deepgram", { exact: true })).toBeVisible();
+});

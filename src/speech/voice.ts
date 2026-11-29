@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Language } from "@/domain/types";
 import type { ProviderId } from "./catalog";
+import { chime } from "./chime";
 import {
 	BrowserSpeech,
 	type SpeechEngine,
@@ -59,6 +60,11 @@ function set(patch: Partial<VoiceSnapshot>) {
 	for (const l of listeners) l();
 }
 
+/** The voice state now, outside React (the turn runner reads the speaking rate). */
+export function getVoice(): VoiceSnapshot {
+	return snapshot;
+}
+
 export function getEngine(): SpeechEngine {
 	if (!engine) engine = new HybridSpeech(new BrowserSpeech());
 	return engine;
@@ -86,12 +92,14 @@ export function listen(language: Language) {
 	if (snapshot.state === "speaking") e.cancelSpeech();
 	if (stopListening) return;
 	set({ state: "listening", interim: "", error: null });
+	chime("start");
 	let heard = false;
 	stopListening = e.listen(language, {
 		onInterim: (text) => set({ interim: text }),
 		onLevel: (level) => set({ level }),
 		onFinal: (text, confidence) => {
 			heard = true;
+			chime("stop");
 			set({ state: "understanding", interim: text });
 			onFinal?.(text, confidence);
 		},
@@ -198,6 +206,7 @@ export async function startLive() {
 	});
 	session = s;
 	set({ live: true, state: "listening", interim: "", error: null });
+	chime("start");
 	await s.start(
 		c.provider,
 		c.languages,

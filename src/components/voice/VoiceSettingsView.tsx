@@ -1,7 +1,4 @@
 "use client";
-// Settings → Voice (BBV-58, 59, 60, 69, 70): who listens and who speaks. The browser is free and always
-// there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
-// "set" and the last characters. Everything shown here comes from the same resolver the app uses.
 import { useEffect, useState } from "react";
 import {
 	LANGUAGE_LABEL,
@@ -16,6 +13,10 @@ import {
 	type VoiceKind,
 	voicesFor,
 } from "@/speech/catalog";
+// Settings → Voice (BBV-58, 59, 60, 69, 70): who listens and who speaks. The browser is free and always
+// there; a paid provider is used once its key is set. Keys stay on the server: this screen only ever sees
+// "set" and the last characters. Everything shown here comes from the same resolver the app uses.
+import { setSounds, useSounds } from "@/speech/chime";
 import { RESULT_WORDS } from "@/speech/errors";
 import { type Choice, candidates, hasKey, liveReady } from "@/speech/resolve";
 import {
@@ -65,6 +66,38 @@ function Section({
 			{note && <p className="mt-1 text-[13px] text-muted">{note}</p>}
 			<div className="mt-3">{children}</div>
 		</section>
+	);
+}
+
+/** The start and stop sounds of the mic, and the tap of vibration on phones. */
+function SoundsSection() {
+	const on = useSounds();
+	return (
+		<Section
+			title="Mic sounds"
+			note="A short sound when it starts listening and when it has heard you, so you know without looking."
+		>
+			<label className="flex w-fit items-center gap-3 text-[15px]">
+				<button
+					type="button"
+					role="switch"
+					aria-checked={on}
+					onClick={() => setSounds(!on)}
+					className={cx(
+						"relative h-6 w-10 shrink-0 rounded-full transition-colors",
+						on ? "bg-voice-solid" : "bg-black/15 dark:bg-white/20",
+					)}
+				>
+					<span
+						className={cx(
+							"absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]",
+							on ? "left-[18px]" : "left-0.5",
+						)}
+					/>
+				</button>
+				Play mic sounds
+			</label>
+		</Section>
 	);
 }
 
@@ -691,6 +724,8 @@ export function VoiceSettingsView() {
 						))}
 					</fieldset>
 				</Section>
+
+				<SoundsSection />
 
 				<LiveSection />
 

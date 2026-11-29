@@ -11,6 +11,7 @@ import { useMessages } from "@/conversation/messages";
 import { listenIn, runTurn, wireVoice } from "@/conversation/turn";
 import { LANGUAGE_LABEL, type Language } from "@/domain/types";
 import type { SampleKey } from "@/language/samples";
+import { unlockOnFirstGesture } from "@/speech/player";
 import { liveReady } from "@/speech/resolve";
 import { useVoiceSettings } from "@/speech/settings";
 import { setSheetOpen, sheetFrom, useSheetOpen } from "@/speech/sheet";
@@ -46,6 +47,7 @@ export function VoiceWiring() {
 	const key = `${live.provider}:${languages.join(",")}`;
 	useEffect(() => {
 		wireVoice();
+		unlockOnFirstGesture();
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the provider and languages only
 	useEffect(() => {

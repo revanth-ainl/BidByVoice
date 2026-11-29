@@ -48,7 +48,7 @@ No microphone? Tap the sample sentences, or use "Type instead". They run exactly
 | Never a guess               | Two tenders from one buyer, or no tender named: it asks which one                                                       |
 | Languages                   | One at a time: English, Telugu or Hindi (English words mixed in are understood); amounts in lakh and crore              |
 | Voice everywhere            | The mic on every screen; a voice sheet listens in place, so a spoken filter narrows the list you are looking at         |
-| Deadlines by day            | A two-week strip with a dot per tender closing; tap a day or ask “3 December ko kaun se tender band ho rahe hain?”       |
+| Deadlines by day            | A two-week strip with a dot per tender closing; tap a day or ask “3 December ko kaun se tender band ho rahe hain?”      |
 | Today at a glance           | Talk opens with a big mic, six figures to tap (EMD due back, value in play) and the pipeline from match to win          |
 | Screens                     | Homepage (with a showcase of real panels), Talk, Tenders (tabs, details panel), Activity log; light and dark            |
 

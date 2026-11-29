@@ -21,6 +21,7 @@ import {
 	afterReply,
 	listen,
 	setHandsFree,
+	speak,
 	stopSpeaking,
 	useVoice,
 } from "@/speech/voice";
@@ -33,6 +34,7 @@ import {
 	IconMic,
 	IconShield,
 	IconSidebar,
+	IconSpeaker,
 	IconX,
 } from "../icons";
 import { LogoMark } from "../Logo";
@@ -137,6 +139,20 @@ function Bubble({
 				>
 					{m.display ?? m.text}
 				</div>
+				{!you && (
+					<button
+						type="button"
+						onClick={() => {
+							stopSpeaking();
+							void speak(m.text, m.language);
+						}}
+						aria-label="Play this answer again"
+						className="-mt-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] text-muted hover:bg-fill hover:text-ink"
+					>
+						<IconSpeaker className="size-3.5" />
+						Play again
+					</button>
+				)}
 				{cards.length > 0 && (
 					<TenderList tenders={cards} numberFrom={m.numberFrom ?? null} />
 				)}
@@ -413,7 +429,7 @@ function Overview({
 							{t.value}
 						</span>
 						<span
-							className="mt-2 block truncate text-[12px] text-voice"
+							className="mt-2 line-clamp-2 block text-[12px] leading-snug text-voice"
 							lang={language}
 						>
 							“{sampleText(t.key, language)}”
@@ -687,7 +703,6 @@ export function TalkView() {
 							type="button"
 							role="switch"
 							aria-checked={voice.handsFree}
-							aria-label="Hands-free"
 							title="Hands-free: listen after every answer"
 							onClick={() => {
 								const on = !voice.handsFree;
@@ -695,17 +710,18 @@ export function TalkView() {
 								if (on) afterReply(listenIn);
 							}}
 							className={cx(
-								"grid size-9 shrink-0 place-items-center rounded-full",
+								"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium",
 								voice.handsFree
 									? "bg-voice-soft text-voice"
 									: "text-muted hover:bg-fill hover:text-ink",
 							)}
 						>
 							<IconHeadphones className="size-[18px]" />
+							<span className="max-sm:sr-only">Hands-free</span>
 						</button>
 						{/* On phones the raised mic in the tab bar, just below, is the mic. */}
 						<span className="hidden md:contents">
-							<MicToggle language={listenIn} />
+							<MicToggle language={listenIn} size="lg" />
 						</span>
 					</form>
 					<p className="mt-2 px-2 text-center text-[12px] text-muted">

@@ -57,7 +57,7 @@ export function VoiceDemo() {
 		<div className="overflow-hidden rounded-[32px] bg-card text-left shadow-[0_30px_80px_-20px_rgba(0,0,0,0.25)] ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
 			<div className="flex items-center justify-between px-5 pb-3 pt-4">
 				<span className="text-[17px] font-semibold">Talk</span>
-				<span className="text-[13px] text-muted">हिंदी + English</span>
+				<span className="text-[13px] text-muted">हिंदी</span>
 			</div>
 
 			<ol

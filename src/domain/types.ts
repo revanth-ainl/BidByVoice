@@ -232,11 +232,14 @@ export type ScoredTender = MatchedTender & {
 
 export type Language = "hi" | "te" | "kn" | "en";
 
-/** The languages offered in the picker, one at a time. Kannada support is kept in the engine but not offered. */
-export const OFFERED_LANGUAGES: Language[] = ["hi", "te", "en"];
+/**
+ * The languages offered in the picker, one at a time: English, Telugu, Hindi. Hindi still understands English
+ * words mixed in, as people speak. Kannada support is kept in the engine but not offered.
+ */
+export const OFFERED_LANGUAGES: Language[] = ["en", "te", "hi"];
 
 export const LANGUAGE_LABEL: Record<Language, string> = {
-	hi: "हिंदी + English",
+	hi: "हिंदी",
 	te: "తెలుగు",
 	kn: "ಕನ್ನಡ",
 	en: "English",

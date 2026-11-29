@@ -69,7 +69,7 @@ const STEPS = [
 const SENTENCES: Array<{ lang: string; label: string; lines: string[] }> = [
 	{
 		lang: "hi",
-		label: "हिंदी + English",
+		label: "हिंदी",
 		lines: [
 			"Aaj ka bid haal batao.",
 			"Doosra wala match kyun hai?",

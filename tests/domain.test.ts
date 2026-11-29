@@ -15,7 +15,7 @@ import {
 	sampleTenders,
 } from "@/domain/sample";
 import { bandOf, scoreAll } from "@/domain/scoring";
-import { todayFigures } from "@/domain/today";
+import { stageOf, todayFigures } from "@/domain/today";
 import type { ScoredTender } from "@/domain/types";
 
 const tenders = sampleTenders();
@@ -80,6 +80,35 @@ describe("today's figures (overview and sidebar counts)", () => {
 		);
 		expect(f.waiting).toBe(3);
 		expect(f.running).toBeGreaterThan(0);
+	});
+
+	it("counts EMDs due back with the same rule as the spoken answer", () => {
+		const due = scored.filter(
+			(t) =>
+				t.status === "kept" &&
+				t.bid?.emd_paid &&
+				!t.bid.emd_returned &&
+				(t.bid.result === "lost" || t.bid.result === "cancelled"),
+		);
+		expect(f.emdDue.count).toBe(due.length);
+		expect(f.emdDue.amount).toBe(due.reduce((n, t) => n + t.emd, 0));
+	});
+
+	it("places every open tender in one pipeline stage, from matched to won", () => {
+		const total = Object.values(f.pipeline).reduce((a, b) => a + b, 0);
+		expect(total).toBe(scored.filter((t) => stageOf(t) !== null).length);
+		expect(f.pipeline.matched).toBe(
+			scored.filter(
+				(t) =>
+					(t.status === "new" || t.status === "seen") && t.band === "matched",
+			).length,
+		);
+		expect(
+			f.pipeline.kept + f.pipeline.go + f.pipeline.submitted,
+		).toBeGreaterThan(0);
+		const notForUs = scored.find((t) => t.status === "not_for_us");
+		if (notForUs) expect(stageOf(notForUs)).toBeNull();
+		expect(f.valueInPlay).toBeGreaterThan(0);
 	});
 
 	it("lists what closes within 3 days, soonest first, never a closed one", () => {

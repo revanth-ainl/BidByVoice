@@ -25,7 +25,9 @@ import {
 	IconSearch,
 	IconX,
 } from "../icons";
+import { DeadlineStrip } from "../talk/DeadlineStrip";
 import { cx } from "../ui";
+import { askHere } from "../voice/VoiceLayer";
 import {
 	FlagText,
 	filterChips,
@@ -297,6 +299,15 @@ export function TendersView() {
 					</div>
 				))}
 			</dl>
+
+			{scored && (
+				<DeadlineStrip
+					tenders={scored}
+					language={language}
+					onAsk={askHere}
+					className="mt-6"
+				/>
+			)}
 
 			<div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
 				<LayoutGroup>

@@ -42,6 +42,7 @@ import { LogoMark } from "../Logo";
 import { PageActions } from "../PageActions";
 import { StatusLabel, sourceLine } from "../tenders/parts";
 import { Button, cx } from "../ui";
+import { DeadlineStrip } from "./DeadlineStrip";
 import { MicStatus, MicToggle } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
 
@@ -444,12 +445,15 @@ function Overview({
 	tenders,
 	requests,
 	onTap,
+	onAsk,
 }: {
 	language: Language;
 	company: string;
 	tenders: ScoredTender[];
 	requests: PendingRequest[];
 	onTap: (k: SampleKey) => void;
+	/** Ask a sentence as if spoken (a day on the deadline strip). */
+	onAsk: (text: string) => void;
 }) {
 	const f = todayFigures(tenders, requests);
 	const now = new Date();
@@ -530,6 +534,13 @@ function Overview({
 					</button>
 				))}
 			</div>
+
+			<DeadlineStrip
+				tenders={tenders}
+				language={language}
+				onAsk={onAsk}
+				className="mt-8"
+			/>
 
 			<Pipeline pipeline={f.pipeline} language={language} onTap={onTap} />
 
@@ -653,6 +664,10 @@ export function TalkView() {
 						tenders={scored}
 						requests={requests ?? []}
 						onTap={tap}
+						onAsk={(text) => {
+							stopSpeaking();
+							void handle(text, "tapped");
+						}}
 					/>
 				) : (
 					<ol

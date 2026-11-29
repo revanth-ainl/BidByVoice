@@ -26,6 +26,9 @@ export function classifyHttp(status: number, body = ""): VoiceErrorKind {
 	const b = body.toLowerCase();
 	if (/quota|credit|balance|insufficient|billing|payment|exceeded your/.test(b))
 		return "no_credit";
+	// Google answers a wrong API key with 400 "API key not valid".
+	if (/api key not valid|api_key_invalid|invalid api key/.test(b))
+		return "bad_key";
 	if (status === 401 || status === 403) return "bad_key";
 	if (status === 402) return "no_credit";
 	if (status === 429) return "rate_limited";

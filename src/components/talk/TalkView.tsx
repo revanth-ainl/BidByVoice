@@ -2,48 +2,35 @@
 // The Talk screen: one calm conversation and one mic. Everything else is one tap away.
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { respond, sampleText } from "@/conversation/engine";
-import {
-	addMessage,
-	clearMessages,
-	type Message,
-	useMessages,
-} from "@/conversation/messages";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { sampleText } from "@/conversation/engine";
+import { type Message, useMessages } from "@/conversation/messages";
+import { markSpoken, useHasSpoken } from "@/conversation/spoken";
+import { runTurn } from "@/conversation/turn";
 import { daysLeftText, inrShort, isUrgent } from "@/domain/format";
 import { todayFigures } from "@/domain/today";
 import {
-	type ActivitySource,
 	LANGUAGE_LABEL,
 	type Language,
 	type PendingRequest,
 	type ScoredTender,
 } from "@/domain/types";
-import { detectLanguage, listenLanguage } from "@/language/detect";
+import { listenLanguage } from "@/language/detect";
 import { FLOW, SAMPLES, type SampleKey } from "@/language/samples";
-import { liveReady } from "@/speech/resolve";
-import { useVoiceSettings } from "@/speech/settings";
 import {
 	afterReply,
-	done,
 	listen,
-	loadHandsFree,
-	onHeard,
-	onLiveTurn,
 	setHandsFree,
-	setLiveConfig,
-	setRate,
-	speak,
-	stopLive,
 	stopSpeaking,
 	useVoice,
 } from "@/speech/voice";
-import { setLanguage, useDemo, useDemoSelect, useScored } from "@/state/store";
+import { getState, useDemo, useDemoSelect, useScored } from "@/state/store";
 import {
 	IconArrowRight,
 	IconChevronRight,
 	IconHeadphones,
 	IconKeyboard,
+	IconMic,
 	IconShield,
 	IconSidebar,
 	IconX,
@@ -57,7 +44,7 @@ import { MicStatus, MicToggle } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
 
 /** The tenders an answer talks about, as one grouped list, numbered to match "pehla / doosra". */
-function TenderList({
+export function TenderList({
 	tenders,
 	numberFrom,
 }: {
@@ -312,6 +299,53 @@ function greeting(now: Date): string {
 			: "Good evening";
 }
 
+/** The first visit: show how to talk, before anything else. Gone after the first spoken sentence. */
+function FirstRun({ language }: { language: Language }) {
+	const spoken = useHasSpoken();
+	if (spoken) return null;
+	return (
+		<section
+			aria-label="Start by speaking"
+			className="relative mt-6 overflow-hidden rounded-3xl bg-voice-soft p-5 sm:p-6"
+		>
+			<button
+				type="button"
+				onClick={markSpoken}
+				aria-label="Close"
+				className="absolute right-3 top-3 grid size-8 place-items-center rounded-full text-voice/70 hover:bg-black/5 hover:text-voice dark:hover:bg-white/10"
+			>
+				<IconX className="size-4" />
+			</button>
+			<p className="text-[13px] font-medium text-voice">Start by speaking</p>
+			<p
+				className="mt-1 pr-8 text-[20px] font-semibold leading-snug"
+				lang={language}
+			>
+				Tap and say “{sampleText("briefing", language)}”
+			</p>
+			<p className="mt-1 text-[14px] text-muted">
+				Your browser asks for the microphone once. Then talk the way you would
+				to a colleague; every change waits for your yes.
+			</p>
+			<Button
+				variant="primary"
+				size="lg"
+				className="mt-4"
+				onClick={() => {
+					stopSpeaking();
+					listen(listenLanguage(getState().languages));
+				}}
+			>
+				<IconMic className="size-4" />
+				Tap and say it
+			</Button>
+			<span className="ml-3 hidden text-[13px] text-muted md:inline">
+				or press space
+			</span>
+		</section>
+	);
+}
+
 /** The first screen: today at a glance. Each figure is a question; tapping it asks it. */
 function Overview({
 	language,
@@ -358,6 +392,8 @@ function Overview({
 			<p className="mt-1 text-[15px] text-muted">
 				Today for {company}. Ask anything by voice, or tap a figure to hear it.
 			</p>
+
+			<FirstRun language={language} />
 
 			<div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
 				{tiles.map((t) => (
@@ -417,97 +453,8 @@ export function TalkView() {
 	const languages: Language[] = demo?.languages ?? ["hi", "en"];
 	const listenIn = listenLanguage(languages);
 
-	const handle = useCallback(
-		async (
-			text: string,
-			source: ActivitySource,
-			confidence = 1,
-		): Promise<string> => {
-			const clean = text.trim();
-			// A Live turn (BBV-75): our engine answers; the Live voice speaks it, so nothing is spoken here.
-			const live = source === "live";
-			if (!clean) {
-				done();
-				return "";
-			}
-			// Answer in the chosen language.
-			const lang = detectLanguage(clean, languages);
-			if (lang !== language) setLanguage(lang);
-			addMessage({
-				who: "you",
-				text: clean,
-				language: lang,
-				source,
-				tenders: [],
-				suggest: [],
-			});
-			const { intent, reply } = respond(clean, confidence, source);
-			if (intent.type === "stop") {
-				setHandsFree(false);
-				stopSpeaking();
-				if (live) stopLive();
-				done();
-				return "";
-			}
-			if (intent.type === "slower") setRate(voice.rate - 0.15);
-			if (!reply.text) {
-				done();
-				return "";
-			}
-			if (reply.reset) clearMessages();
-			addMessage({
-				who: "app",
-				text: reply.text,
-				language: lang,
-				tenders: reply.tenders,
-				suggest: reply.suggest,
-				confirm: reply.confirm,
-				display: reply.display,
-				numberFrom: reply.numberFrom,
-				choices: reply.choices,
-			});
-			if (live) return reply.text;
-			if (reply.speak) await speak(reply.text, lang);
-			else done();
-			// A read-back or a question: listen for the answer without another tap (F17), when speaking.
-			if (source === "voice" && (reply.confirm || reply.choices.length > 0))
-				listen(listenIn);
-			// Hands-free: listen for the next sentence after every answer (task 31).
-			else afterReply(listenIn);
-			return reply.text;
-		},
-		[language, languages, listenIn, voice.rate],
-	);
-
-	// Final sentences from the mic come here.
-	useEffect(() => {
-		onHeard((text, confidence) => {
-			void handle(text, "voice", confidence);
-		});
-		return () => onHeard(null);
-	}, [handle]);
-
-	// Live turns go to the same engine (BBV-75).
-	useEffect(() => {
-		onLiveTurn((text) => handle(text, "live", 1));
-		return () => onLiveTurn(null);
-	}, [handle]);
-
-	// Live can be used only when chosen, keyed, and every chosen language is one it handles (BBV-76).
-	const voiceSettings = useVoiceSettings();
-	const live = liveReady(voiceSettings.prefs, voiceSettings.keys, languages);
-	const liveKey = `${live.provider}:${languages.join(",")}`;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the provider and languages only
-	useEffect(() => {
-		setLiveConfig(
-			live.provider ? { provider: live.provider, languages } : null,
-		);
-	}, [liveKey]);
-	useEffect(() => () => setLiveConfig(null), []);
-
-	useEffect(() => {
-		loadHandsFree();
-	}, []);
+	// Every turn (spoken, tapped or typed) runs through the one shared path, as on every other screen.
+	const handle = runTurn;
 
 	// Keep the newest message in view.
 	useEffect(() => {
@@ -625,7 +572,7 @@ export function TalkView() {
 				<div ref={endRef} className="h-4 scroll-mb-48" />
 
 				{/* The composer: sentences to tap, then one pill to type or talk (as in ChatGPT and Gemini). */}
-				<div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 mt-auto bg-gradient-to-t from-background from-70% to-transparent pb-3 pt-6 md:bottom-0 md:pb-6">
+				<div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 mt-auto bg-gradient-to-t from-background from-70% to-transparent pb-9 pt-6 md:bottom-0 md:pb-6">
 					{waitingYes ? (
 						<p className="mb-2 px-2 text-[13px] text-muted" lang={language}>
 							Say “{sampleText("yes", language)}” or “
@@ -756,7 +703,10 @@ export function TalkView() {
 						>
 							<IconHeadphones className="size-[18px]" />
 						</button>
-						<MicToggle language={listenIn} />
+						{/* On phones the raised mic in the tab bar, just below, is the mic. */}
+						<span className="hidden md:contents">
+							<MicToggle language={listenIn} />
+						</span>
 					</form>
 					<p className="mt-2 px-2 text-center text-[12px] text-muted">
 						{voice.handsFree ? (

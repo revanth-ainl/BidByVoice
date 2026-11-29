@@ -49,7 +49,11 @@ function Bars({ active }: { active: boolean }) {
 }
 
 /** Space bar = the mic, unless typing in a field. */
-function useSpaceToTalk(language: Language, disabled?: boolean) {
+function useSpaceToTalk(
+	language: Language,
+	disabled?: boolean,
+	onPress?: () => void,
+) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.code !== "Space" || e.repeat || disabled) return;
@@ -64,30 +68,45 @@ function useSpaceToTalk(language: Language, disabled?: boolean) {
 			)
 				return;
 			e.preventDefault();
+			onPress?.();
 			toggle(language);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [language, disabled]);
+	}, [language, disabled, onPress]);
 }
 
 /** The round mic button at the end of the composer. */
 export function MicToggle({
 	language,
 	disabled,
+	size = "md",
+	spaceKey = true,
+	onPress,
 }: {
 	language: Language;
 	disabled?: boolean;
+	/** md in the composer; lg for the floating and tab-bar mics. */
+	size?: "md" | "lg";
+	/** Only one mic on a screen answers the space bar. */
+	spaceKey?: boolean;
+	/** Called on every press (e.g. to open the voice sheet). */
+	onPress?: () => void;
 }) {
 	const { state, live } = useVoice();
 	const reduce = useReducedMotion();
-	useSpaceToTalk(language, disabled);
+	useSpaceToTalk(language, disabled || !spaceKey, onPress);
 	const listening = state === "listening";
 	const speaking = state === "speaking";
 	const busy = state === "understanding";
 
 	return (
-		<div className="relative grid size-11 shrink-0 place-items-center">
+		<div
+			className={cx(
+				"relative grid shrink-0 place-items-center",
+				size === "lg" ? "size-16" : "size-11",
+			)}
+		>
 			<AnimatePresence>
 				{listening &&
 					!reduce &&
@@ -109,7 +128,10 @@ export function MicToggle({
 			</AnimatePresence>
 			<motion.button
 				type="button"
-				onClick={() => toggle(language)}
+				onClick={() => {
+					onPress?.();
+					toggle(language);
+				}}
 				disabled={disabled || busy}
 				aria-label={
 					live
@@ -121,23 +143,26 @@ export function MicToggle({
 				whileTap={{ scale: 0.92 }}
 				transition={{ type: "spring", stiffness: 400, damping: 22 }}
 				className={cx(
-					"relative grid size-10 place-items-center rounded-full text-white outline-offset-4 transition-colors disabled:opacity-60",
+					"relative grid place-items-center rounded-full text-white outline-offset-4 transition-colors disabled:opacity-60",
+					size === "lg"
+						? "size-14 shadow-[0_8px_24px_rgba(0,113,227,0.35)]"
+						: "size-10",
 					listening || live
 						? "bg-danger"
 						: "bg-voice-solid hover:brightness-110",
 				)}
 			>
 				{listening || live ? (
-					<IconStop className="size-4" />
+					<IconStop className={size === "lg" ? "size-5" : "size-4"} />
 				) : speaking ? (
-					<IconSpeaker className="size-5" />
+					<IconSpeaker className={size === "lg" ? "size-6" : "size-5"} />
 				) : busy ? (
 					<span
 						className="size-4 rounded-full border-2 border-white/40 border-t-white motion-safe:animate-spin"
 						aria-hidden
 					/>
 				) : (
-					<IconMic className="size-5" />
+					<IconMic className={size === "lg" ? "size-7" : "size-5"} />
 				)}
 			</motion.button>
 		</div>

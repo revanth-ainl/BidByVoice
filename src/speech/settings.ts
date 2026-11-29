@@ -11,6 +11,7 @@ import {
 	type VoiceKind,
 } from "./catalog";
 import { SKIP_MS, type VoiceErrorKind } from "./errors";
+import { playClip } from "./player";
 import {
 	type Choice,
 	DEFAULT_PREFS,
@@ -18,9 +19,24 @@ import {
 	type Resolved,
 	resolve,
 	type VoicePrefs,
+	voiceOf,
 } from "./resolve";
 
-export type Health = { result: VoiceErrorKind | "ok"; at: number; ms?: number };
+export type Health = {
+	result: VoiceErrorKind | "ok";
+	at: number;
+	ms?: number;
+	/** For a speaking test: whether the sample was heard here. */
+	played?: "played" | "blocked" | "failed";
+};
+
+/** What a speaking test says, in each language. */
+const TEST_LINE: Record<Language, string> = {
+	hi: "नमस्ते, यह BidByVoice की आवाज़ है।",
+	te: "నమస్తే, ఇది BidByVoice గొంతు.",
+	kn: "ನಮಸ್ಕಾರ, ಇದು BidByVoice ಧ್ವನಿ.",
+	en: "Hello, this is the BidByVoice voice.",
+};
 
 export type Usage = { seconds: number; chars: number; liveSeconds?: number };
 
@@ -210,25 +226,65 @@ export async function removeKey(family: KeyFamily): Promise<boolean> {
 }
 
 /** The Test button (BBV-60). */
-export async function testProvider(
+async function testListening(
 	id: ProviderId,
-	kind: VoiceKind,
 	language: Language,
 ): Promise<Health> {
 	const res = await fetch("/api/voice/test", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ provider: id, kind, language }),
+		body: JSON.stringify({ provider: id, kind: "listen", language }),
 	}).catch(() => null);
 	const data = (await res?.json().catch(() => null)) as {
 		result?: Health["result"];
 		ms?: number;
 	} | null;
-	const h: Health = {
+	return {
 		result: data?.result ?? "unreachable",
 		at: Date.now(),
 		ms: data?.ms,
 	};
+}
+
+/** A speaking test makes a real sample with the chosen voice and plays it, so "Working" means heard. */
+async function testSpeaking(
+	id: ProviderId,
+	language: Language,
+): Promise<Health> {
+	const text = TEST_LINE[language];
+	const started = Date.now();
+	const res = await fetch("/api/speech/synthesize", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({
+			provider: id,
+			language,
+			text,
+			voice: voiceOf(id, language, state.prefs) ?? "",
+			rate: 1,
+		}),
+	}).catch(() => null);
+	const ms = Date.now() - started;
+	if (!res?.ok) {
+		const d = (await res?.json().catch(() => null)) as {
+			error?: VoiceErrorKind;
+		} | null;
+		return { result: d?.error ?? "unreachable", at: Date.now(), ms };
+	}
+	recordUsage(id, 0, text.length);
+	const played = await playClip(await res.blob());
+	return { result: "ok", at: Date.now(), ms, played };
+}
+
+export async function testProvider(
+	id: ProviderId,
+	kind: VoiceKind,
+	language: Language,
+): Promise<Health> {
+	const h =
+		kind === "speak"
+			? await testSpeaking(id, language)
+			: await testListening(id, language);
 	emit({ health: { ...state.health, [`${id}:${kind}`]: h } });
 	if (h.result === "ok") {
 		for (const k of Object.keys(skips))

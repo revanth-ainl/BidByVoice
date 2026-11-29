@@ -34,6 +34,11 @@ export function addMessage(m: Omit<Message, "id" | "at">): Message {
 	return full;
 }
 
+/** How many messages there are now, outside React (the voice sheet notes where its turns begin). */
+export function messageCount(): number {
+	return messages.length;
+}
+
 export function clearMessages() {
 	messages = [];
 	for (const l of listeners) l();

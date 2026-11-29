@@ -5,7 +5,7 @@
 // narrows the list you are looking at; "isko rakh lo" in a tender panel means that tender).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { sampleText } from "@/conversation/engine";
 import { useMessages } from "@/conversation/messages";
 import { listenIn, runTurn, wireVoice } from "@/conversation/turn";
@@ -13,7 +13,7 @@ import { LANGUAGE_LABEL, type Language } from "@/domain/types";
 import type { SampleKey } from "@/language/samples";
 import { liveReady } from "@/speech/resolve";
 import { useVoiceSettings } from "@/speech/settings";
-import { setSheetOpen, useSheetOpen } from "@/speech/sheet";
+import { setSheetOpen, sheetFrom, useSheetOpen } from "@/speech/sheet";
 import {
 	listen,
 	setHandsFree,
@@ -104,12 +104,6 @@ export function VoiceSheet() {
 	const messages = useMessages();
 	const scored = useScored();
 	const language = useLanguage();
-	const since = useRef(0);
-	const wasOpen = useRef(false);
-
-	// Only this session's turns are shown; the full conversation is on Talk.
-	if (open && !wasOpen.current) since.current = messages.length;
-	wasOpen.current = open;
 
 	// Listening on another screen (hands-free, or after a read-back) opens the sheet by itself.
 	useEffect(() => {
@@ -120,7 +114,8 @@ export function VoiceSheet() {
 	}, [path]);
 
 	if (!open || onTalk(path)) return null;
-	const turns = messages.slice(since.current);
+	// Only this sheet's turns are shown; the full conversation is on Talk.
+	const turns = messages.slice(sheetFrom());
 	const app = [...turns].reverse().find((m) => m.who === "app") ?? null;
 	const you = [...turns].reverse().find((m) => m.who === "you") ?? null;
 	const latest = turns[turns.length - 1];
@@ -320,4 +315,11 @@ export function listenHere() {
 	setSheetOpen(true);
 	stopSpeaking();
 	void listen(listenIn());
+}
+
+/** Run a sentence on any screen as if it were spoken, with the answer in the voice sheet. */
+export function askHere(text: string) {
+	setSheetOpen(true);
+	stopSpeaking();
+	void runTurn(text, "tapped");
 }

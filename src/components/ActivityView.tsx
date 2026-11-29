@@ -3,13 +3,14 @@
 // searchable, and filtered by how the change was given (spoken, tapped, typed).
 import { motion } from "motion/react";
 import { type ComponentType, type SVGProps, useMemo, useState } from "react";
+import { sampleText } from "@/conversation/engine";
 import { timeOnly } from "@/domain/format";
 import {
 	type Activity,
 	type ActivitySource,
 	LANGUAGE_LABEL,
 } from "@/domain/types";
-import { useDemoSelect } from "@/state/store";
+import { lastUndoable, useDemoSelect } from "@/state/store";
 import {
 	IconHand,
 	IconKeyboard,
@@ -18,7 +19,7 @@ import {
 	IconSearch,
 } from "./icons";
 import { Button, cx } from "./ui";
-import { listenHere } from "./voice/VoiceLayer";
+import { askHere, listenHere } from "./voice/VoiceLayer";
 
 const SOURCE: Record<
 	ActivitySource,
@@ -66,6 +67,9 @@ type Show = "all" | ActivitySource;
 
 export function ActivityView() {
 	const activity = useDemoSelect((s) => s.activity);
+	// The latest change that can still be undone gets an Undo, which asks for a yes like a spoken undo.
+	const undoable = useDemoSelect((s) => lastUndoable(s)?.id ?? null);
+	const language = useDemoSelect((s) => s.language) ?? "hi";
 	const [query, setQuery] = useState("");
 	const [show, setShow] = useState<Show>("all");
 
@@ -213,12 +217,25 @@ export function ActivityView() {
 													<span>{LANGUAGE_LABEL[a.language]}</span>
 												</p>
 											</div>
-											<time
-												dateTime={a.at}
-												className="shrink-0 text-[13px] tabular-nums text-muted"
-											>
-												{timeOnly(a.at)}
-											</time>
+											<div className="flex shrink-0 flex-col items-end gap-1">
+												<time
+													dateTime={a.at}
+													className="text-[13px] tabular-nums text-muted"
+												>
+													{timeOnly(a.at)}
+												</time>
+												{a.id === undoable && (
+													<button
+														type="button"
+														onClick={() =>
+															askHere(sampleText("undo", language))
+														}
+														className="rounded-full px-2 py-0.5 text-[13px] font-medium text-voice hover:bg-voice-soft"
+													>
+														Undo
+													</button>
+												)}
+											</div>
 										</motion.li>
 									);
 								})}

@@ -44,8 +44,8 @@ export default function OpengraphImage() {
 				Find government tenders by speaking.
 			</div>
 			<div style={{ marginTop: 24, fontSize: 32, color: "#6e6e73" }}>
-				Matched tenders, eligibility, Go / No-Go and results, in Hindi, Telugu,
-				Kannada or English. No login.
+				Matched tenders, eligibility, Go / No-Go and results, in Hindi, Telugu
+				or English. No login.
 			</div>
 		</div>,
 		size,

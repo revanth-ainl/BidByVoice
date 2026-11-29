@@ -51,10 +51,42 @@ export type KeyStatus = Partial<Record<KeyFamily, KeyState>>;
 
 /** Order for "auto": Indian-language specialists first for Indian languages. */
 const AUTO_ORDER: Record<Language, ProviderId[]> = {
-	hi: ["sarvam", "google", "azure", "openai", "elevenlabs", "deepgram"],
-	te: ["sarvam", "google", "azure", "openai", "elevenlabs", "deepgram"],
-	kn: ["sarvam", "google", "azure", "openai", "elevenlabs", "deepgram"],
-	en: ["sarvam", "google", "azure", "openai", "deepgram", "elevenlabs"],
+	hi: [
+		"sarvam",
+		"google",
+		"azure",
+		"gemini",
+		"openai",
+		"elevenlabs",
+		"deepgram",
+	],
+	te: [
+		"sarvam",
+		"google",
+		"azure",
+		"gemini",
+		"openai",
+		"elevenlabs",
+		"deepgram",
+	],
+	kn: [
+		"sarvam",
+		"google",
+		"azure",
+		"gemini",
+		"openai",
+		"elevenlabs",
+		"deepgram",
+	],
+	en: [
+		"sarvam",
+		"google",
+		"azure",
+		"gemini",
+		"openai",
+		"deepgram",
+		"elevenlabs",
+	],
 };
 
 export function hasKey(id: ProviderId, keys: KeyStatus): boolean {

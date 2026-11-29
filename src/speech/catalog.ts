@@ -227,15 +227,38 @@ export const CATALOG: ProviderInfo[] = [
 		id: "gemini",
 		name: "Google Gemini",
 		blurb:
-			"Live voice-to-voice in Hindi, Telugu and English, with natural turn-taking.",
+			"One key for listening, natural Hindi, Telugu and English voices, and Live voice-to-voice.",
 		keyFamily: "gemini",
+		listen: {
+			languages: ALL,
+			streaming: false,
+			model: "gemini-3.5-transcribe",
+		},
+		speak: {
+			languages: ALL,
+			voices: Object.fromEntries(
+				ALL.map((l) => [
+					l,
+					[
+						{ id: "Kore", name: "Kore (firm)" },
+						{ id: "Sulafat", name: "Sulafat (warm)" },
+						{ id: "Achird", name: "Achird (friendly)" },
+						{ id: "Charon", name: "Charon (informative)" },
+						{ id: "Puck", name: "Puck (upbeat)" },
+						{ id: "Aoede", name: "Aoede (breezy)" },
+					],
+				]),
+			),
+		},
 		live: {
 			languages: ALL,
-			model: "gemini-2.5-flash-native-audio-preview-09-2025",
-			voice: "Puck",
+			model: "gemini-3.8-live",
+			voice: "Kore",
 		},
 		price: {
 			currency: "USD",
+			listenPerMin: 0.006,
+			speakPer1k: 0.02,
 			livePerMin: 0.03,
 			source: "https://ai.google.dev/gemini-api/docs/pricing",
 		},

@@ -41,7 +41,6 @@ import { LogoMark } from "../Logo";
 import { PageActions } from "../PageActions";
 import { StatusLabel, sourceLine } from "../tenders/parts";
 import { Button, cx } from "../ui";
-import { NoKeyBanner } from "../voice/NoKeyBanner";
 import { MicStatus, MicToggle } from "./MicButton";
 import { SpeechNotice } from "./SpeechNotice";
 
@@ -549,10 +548,7 @@ export function TalkView() {
 			</PageActions>
 
 			<div className="flex min-h-[calc(100dvh-8rem)] min-w-0 flex-col">
-				<div className="space-y-3">
-					<NoKeyBanner />
-					<SpeechNotice error={voice.error} language={language} />
-				</div>
+				<SpeechNotice error={voice.error} language={language} />
 
 				{messages.length === 0 ? (
 					<Overview
@@ -746,7 +742,7 @@ export function TalkView() {
 						animate={{ opacity: 1, x: 0 }}
 						exit={{ opacity: 0, x: 12 }}
 						transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-						className="lg:sticky lg:top-20 lg:self-start"
+						className="lg:sticky lg:top-28 lg:self-start"
 					>
 						<TodayPanel
 							language={language}

@@ -19,6 +19,7 @@ import { IconClock, IconList, IconMic, IconSpeaker } from "./icons";
 import { LogoMark } from "./Logo";
 import { PAGE_ACTIONS_ID } from "./PageActions";
 import { cx } from "./ui";
+import { NoKeyBanner } from "./voice/NoKeyBanner";
 import {
 	FloatingMic,
 	TabBarMic,
@@ -171,16 +172,20 @@ export function AppShell({
 			</aside>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Top bar: the screen's title and actions, then language and settings. */}
-				<header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl md:px-6">
-					<LogoMark size={24} className="shrink-0 md:hidden" />
-					<h1 className="text-[15px] font-semibold">{title}</h1>
-					<div id={PAGE_ACTIONS_ID} className="flex items-center gap-2" />
-					<div className="ml-auto flex items-center gap-2">
-						<TopBarVoice />
-						{topBarExtra}
-					</div>
-				</header>
+				{/* Top bar and, until a voice key is set, the red strip under it: both stay in view. */}
+				<div className="sticky top-0 z-20">
+					{/* Top bar: the screen's title and actions, then language and settings. */}
+					<header className="flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl md:px-6">
+						<LogoMark size={24} className="shrink-0 md:hidden" />
+						<h1 className="text-[15px] font-semibold">{title}</h1>
+						<div id={PAGE_ACTIONS_ID} className="flex items-center gap-2" />
+						<div className="ml-auto flex items-center gap-2">
+							<TopBarVoice />
+							{topBarExtra}
+						</div>
+					</header>
+					<NoKeyBanner />
+				</div>
 
 				<main
 					id="main"
